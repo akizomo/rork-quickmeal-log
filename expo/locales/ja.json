@@ -379,6 +379,7 @@
   },
   "dayLog": {
     "todayTitle": "今日のログ",
+    "cue": "ログ {{count}}件",
     "dayTitle": "{{day}} のログ",
     "emptyTitle": "まだ記録はありません",
     "emptyText": "上のボタンから、その日の食事をすばやく残せます。",
@@ -738,6 +739,16 @@
   },
   "home": {
     "today": "今日",
+    "backToToday": "今日へ ›",
+    "status": {
+      "remaining": "のこり",
+      "over": "こえた",
+      "ofTarget": "/ {{kcal}} kcal"
+    },
+    "notice": {
+      "balanceOver": "今週、ここまで少し多め",
+      "balanceUnder": "今週、ここまで少し少なめ"
+    },
     "weekDays": [
       "月",
       "火",

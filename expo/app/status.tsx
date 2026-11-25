@@ -242,6 +242,13 @@ export default function StatusRoute() {
                   onPress={() => router.push('/settings')}
                   testID="status-link-settings"
                 />
+                <SettingsDivider />
+                {/* ヘルプはホームのヘッダーから外し、ここに置く (PRD v1.25 §6.10。アバター → プロフィール画面の2タップ) */}
+                <SettingsLinkRow
+                  label={t('nav.help')}
+                  onPress={() => router.push('/help')}
+                  testID="status-link-help"
+                />
               </SettingsListCard>
             </View>
           </ScrollView>

@@ -1,28 +1,48 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Svg, { Circle, Text as SvgText } from 'react-native-svg';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useT } from '@/hooks/useT';
 
 import { DayLogBottomSheet, type DayLogBottomSheetRef } from '@/components/DayLogBottomSheet';
-import { FloatingFeedback } from '@/components/FloatingFeedback';
 import { HomeDatePager, type HomeDatePagerRef } from '@/components/HomeDatePager';
 import { UndoToast } from '@/components/UndoToast';
-import { Icon, IconButton, Label, useTheme, type Theme } from '@/design-system';
+import { IconButton, Label, useTheme, type Theme } from '@/design-system';
 import { spring } from '@/design-system/tokens/primitives/motion';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { useDayStatus } from '@/hooks/useDayStatus';
 import { useAppState } from '@/providers/app-state-provider';
 import { useHealthSyncContext } from '@/providers/health-sync-provider';
 import { TRIAL_DURATION_DAYS, TRIAL_REMINDER_DAYS } from '@/constants/onboarding';
 import { getEffectiveSubscriptionStatus, trialDaysRemaining, adjustedTargetKcal, calcBaselineActiveKcal, stepsToActiveKcal } from '@/utils/goals';
 import { formatDateKey } from '@/utils/nutrition';
-import { formatDayLabel, sumForDate } from '@/utils/history';
+import { formatShortDay, isSameDay, sumForDate } from '@/utils/history';
 
-const TOLERANCE = 0.15;
+/** 目標ちょうどのときの水位 (画面の高さに対する割合)。腹八分目 = 8割。超えても上に2割の余白がある (PRD v1.25 §6.10) */
+const GOAL_LEVEL = 0.8;
 
-const Header = memo(function Header({ viewedDate }: { viewedDate?: Date }) {
+const Header = memo(function Header({
+  viewedDate,
+  today,
+  logs,
+  exerciseLogs,
+  baseTargetKcal,
+  profile,
+  dailyActivities,
+  weeklyAdjustmentKcal,
+  onDayPress,
+}: {
+  viewedDate: Date;
+  today: Date;
+  logs: import('@/types/nutrition').FoodLog[];
+  exerciseLogs: import('@/types/nutrition').ExerciseLog[];
+  baseTargetKcal: number;
+  profile: import('@/types/nutrition').UserProfile;
+  dailyActivities?: import('@/types/nutrition').DailyActivitySummary[];
+  weeklyAdjustmentKcal: number;
+  onDayPress: (dateKey: string) => void;
+}) {
   const router = useRouter();
   const t = useTheme();
   const tr = useT();
@@ -38,10 +58,8 @@ const Header = memo(function Header({ viewedDate }: { viewedDate?: Date }) {
     }).start();
   }, [avatarScale]);
 
-  const dateLabel = useMemo(
-    () => (viewedDate ? formatDayLabel(viewedDate, new Date(), settings.uiLanguage) : tr('home.today')),
-    [viewedDate, tr, settings.uiLanguage]
-  );
+  const isToday = isSameDay(viewedDate, today);
+  const dateLabel = useMemo(() => formatShortDay(viewedDate, settings.uiLanguage), [viewedDate, settings.uiLanguage]);
 
   const showTrialBadge = useMemo(() => {
     if (getEffectiveSubscriptionStatus(settings, TRIAL_DURATION_DAYS) !== 'trialing') return false;
@@ -63,32 +81,45 @@ const Header = memo(function Header({ viewedDate }: { viewedDate?: Date }) {
           {showTrialBadge ? <View style={styles.avatarBadge} testID="avatar-trial-badge" /> : null}
         </IconButton>
       </Animated.View>
-      <View style={styles.headerCenter} pointerEvents="none">
-        <Text style={styles.headerDate} testID="header-date-label">{dateLabel}</Text>
-      </View>
-      <View style={styles.headerRight}>
-        <IconButton
-          icon="help"
-          size="lg"
-          variant="ghost"
-          onPress={() => router.push('/help')}
-          testID="help-link"
-          accessibilityLabel={tr('home.a11y.help')}
+      {/* 週の7本のバーと、その上に日付。過去日は日付が太字になり「今日へ ›」が出る */}
+      <View style={styles.headerCenter}>
+        <View style={styles.dateRow}>
+          <Text style={[styles.headerDate, !isToday && styles.headerDatePast]} testID="header-date-label">{dateLabel}</Text>
+          {!isToday ? (
+            <Pressable onPress={() => onDayPress(formatDateKey(today))} hitSlop={8} accessibilityRole="button" testID="header-back-to-today">
+              <Label size="sm" tone="link">{tr('home.backToToday')}</Label>
+            </Pressable>
+          ) : null}
+        </View>
+        <WeekBars
+          today={today}
+          viewedDate={viewedDate}
+          logs={logs}
+          exerciseLogs={exerciseLogs}
+          baseTargetKcal={baseTargetKcal}
+          profile={profile}
+          dailyActivities={dailyActivities}
+          weeklyAdjustmentKcal={weeklyAdjustmentKcal}
+          onDayPress={onDayPress}
         />
-        <IconButton
-          icon="barChart"
-          size="lg"
-          variant="ghost"
-          onPress={() => router.push('/stats')}
-          testID="stats-link"
-          accessibilityLabel={tr('home.a11y.stats')}
-        />
       </View>
+      <IconButton
+        icon="barChart"
+        size="lg"
+        variant="ghost"
+        onPress={() => router.push('/stats')}
+        testID="stats-link"
+        accessibilityLabel={tr('home.a11y.stats')}
+      />
     </View>
   );
 });
 
-function WeeklyRingsRow({
+/**
+ * 週の7本の細いバー (PRD v1.25 §6.10)。各日の水位の縮図: 目標に対して食べたぶんだけ塗る。
+ * 目標を超えた日は暖色。曜日の文字は置かない。タップでその日へ。表示中の日は少し太い。
+ */
+function WeekBars({
   today,
   viewedDate,
   logs,
@@ -131,7 +162,7 @@ function WeeklyRingsRow({
   const baselineActiveKcal = useMemo(() => calcBaselineActiveKcal(profile), [profile]);
 
   return (
-    <View style={styles.weeklyRingsRow}>
+    <View style={styles.weekBars}>
       {weekDays.map((day, i) => {
         const dk = formatDateKey(day);
         const isToday = dk === todayKey;
@@ -152,75 +183,36 @@ function WeeklyRingsRow({
         const target = adjustedTargetKcal(baseTargetKcal, exerciseLogs, dk, activityCtx)
           + (isToday ? weeklyAdjustmentKcal : 0);
 
-        const size = 36;
-        const stroke = 5;
-        const cx = size / 2;
-        const r = (size - stroke) / 2;
-        const circ = 2 * Math.PI * r;
-        const rot = `rotate(-90 ${cx} ${cx})`;
-
         const ratio = !isFuture && consumed > 0 && target > 0 ? consumed / target : 0;
-        const firstLap = Math.min(ratio, 1);
-        const secondLap = ratio > 1 ? Math.min(ratio - 1, 1) : 0;
-        const isPastTolerance = ratio > 1 + TOLERANCE;
-        const progressColor = t.colors.nutrition.calorie.within.graphic;
-        const toleranceColor = t.colors.nutrition.calorie.within.text;
-        const overflowColor = t.colors.nutrition.calorie.severeExceed.graphic;
-
-        const labelColor = isToday ? t.colors.action.text.default : t.colors.content.secondary;
-        const dotColor = isToday ? t.colors.action.primary.default : t.colors.content.secondary;
-        const fontSize = 11;
-
+        const fill = Math.min(ratio, 1);
+        const over = ratio > 1;
         const tappable = !isFuture;
         return (
           <Pressable
             key={dk}
-            style={({ pressed }) => [styles.weeklyRingItem, pressed && tappable && { opacity: 0.6 }]}
+            style={({ pressed }) => [styles.weekBarHit, pressed && tappable && { opacity: 0.6 }]}
             onPress={tappable ? () => onDayPress?.(dk) : undefined}
+            hitSlop={{ top: 10, bottom: 10, left: 2, right: 2 }}
             accessibilityRole={tappable ? 'button' : undefined}
             accessibilityLabel={tappable ? tr('home.a11y.dayRecord', { day: weekDayLabels[i] }) : undefined}
           >
-            <Svg width={size} height={size}>
-              {/* track */}
-              <Circle cx={cx} cy={cx} r={r} fill="none" stroke={t.colors.nutrition.calorie.track} strokeWidth={stroke} />
-              {/* first lap */}
-              {firstLap > 0 && (
-                <Circle
-                  cx={cx} cy={cx} r={r} fill="none"
-                  stroke={progressColor}
-                  strokeWidth={stroke}
-                  strokeLinecap="round"
-                  strokeDasharray={`${circ} ${circ}`}
-                  strokeDashoffset={circ * (1 - firstLap)}
-                  transform={rot}
-                />
-              )}
-              {/* overflow second lap */}
-              {secondLap > 0 && (
-                <Circle
-                  cx={cx} cy={cx} r={r} fill="none"
-                  stroke={isPastTolerance ? overflowColor : toleranceColor}
-                  strokeWidth={stroke}
-                  strokeLinecap="round"
-                  strokeDasharray={`${circ} ${circ}`}
-                  strokeDashoffset={circ * (1 - secondLap)}
-                  transform={rot}
-                />
-              )}
-              <SvgText
-                x={cx}
-                y={cx + fontSize * 0.38}
-                textAnchor="middle"
-                fontSize={fontSize}
-                fontWeight="600"
-                fontFamily='PlusJakartaSans_400Regular, "Plus Jakarta Sans", -apple-system, sans-serif'
-                fill={labelColor}
-              >
-                {weekDayLabels[i]}
-              </SvgText>
-            </Svg>
-            <View style={styles.weeklyRingDot}>
-              {isViewed && <View style={[styles.weeklyRingDotInner, { backgroundColor: dotColor }]} />}
+            <View
+              style={[
+                styles.weekBarTrack,
+                isViewed && styles.weekBarTrackViewed,
+                { backgroundColor: t.colors.nutrition.calorie.track, opacity: isFuture ? 0.5 : 1 },
+              ]}
+            >
+              <View
+                style={{
+                  width: `${fill * 100}%`,
+                  height: '100%',
+                  borderRadius: radius.full,
+                  backgroundColor: over
+                    ? t.colors.nutrition.calorie.mildExceed.graphic
+                    : t.colors.nutrition.calorie.within.graphic,
+                }}
+              />
             </View>
           </Pressable>
         );
@@ -229,6 +221,41 @@ function WeeklyRingsRow({
   );
 }
 
+/**
+ * 画面全体の水位 (PRD v1.25 §6.10)。下から、目標に対して食べたぶんだけ満ちる。
+ * 目標ちょうどで画面の8割。超えたら暖色。記録で水位が変わるときは、バネで弾むように上がって静まる。
+ * 目標の位置は、画面右端の小さな刻みで示す。
+ */
+const HomeWater = memo(function HomeWater({ ratio, height }: { ratio: number; height: number }) {
+  const t = useTheme();
+  const level = Math.max(0, Math.min(1, ratio * GOAL_LEVEL));
+  const [fill] = useState(() => new Animated.Value(level));
+  const reduceMotion = useRef(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduceMotion.current = v; }).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion.current) {
+      fill.setValue(level);
+      return;
+    }
+    Animated.spring(fill, { toValue: level, useNativeDriver: true, ...spring.enter }).start();
+  }, [fill, level]);
+
+  if (height <= 0) return null;
+  const translateY = fill.interpolate({ inputRange: [0, 1], outputRange: [height, 0] });
+  const over = ratio > 1;
+  const color = over ? t.colors.nutrition.calorie.mildExceed.background : t.colors.nutrition.calorie.within.background;
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="home-water">
+      <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height, backgroundColor: color, transform: [{ translateY }] }} />
+      <View style={{ position: 'absolute', right: 0, bottom: height * GOAL_LEVEL, width: 14, height: 2, borderTopLeftRadius: 1, borderBottomLeftRadius: 1, backgroundColor: t.colors.action.primary.default, opacity: 0.45 }} />
+    </View>
+  );
+});
+
 export function HomeScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -236,7 +263,7 @@ export function HomeScreen() {
   const dayLogSheetRef = useRef<DayLogBottomSheetRef>(null);
   const homeDatePagerRef = useRef<HomeDatePagerRef>(null);
   const openDayLogSheet = useCallback(() => {
-    dayLogSheetRef.current?.snapToHalf();
+    dayLogSheetRef.current?.snapToFull();
   }, []);
   const { logs, exerciseLogs, profile, dailyActivities, weeklyAdjustmentKcal } = useAppState();
   const today = useMemo(() => new Date(), []);
@@ -251,14 +278,22 @@ export function HomeScreen() {
     }, [healthSync])
   );
 
+  // 画面全体の水位 (表示中の日の 食べた量 ÷ 目標)
+  const { ratio } = useDayStatus(viewedDate);
+  const [pageHeight, setPageHeight] = useState(0);
+  const onPageLayout = useCallback((e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    setPageHeight((prev) => (Math.abs(prev - h) > 0.5 ? h : prev));
+  }, []);
+
   return (
-    <View style={styles.page} testID="home-screen">
+    <View style={styles.page} testID="home-screen" onLayout={onPageLayout}>
+      <HomeWater ratio={ratio} height={pageHeight} />
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.headerWrap}>
-          <Header viewedDate={viewedDate} />
-          <WeeklyRingsRow
-            today={today}
+          <Header
             viewedDate={viewedDate}
+            today={today}
             logs={logs}
             exerciseLogs={exerciseLogs}
             baseTargetKcal={profile.targetCalories}
@@ -271,7 +306,6 @@ export function HomeScreen() {
         <HomeDatePager ref={homeDatePagerRef} onViewedDateChange={setViewedDate} onFoodPress={openDayLogSheet} />
       </SafeAreaView>
       <DayLogBottomSheet ref={dayLogSheetRef} viewedDate={viewedDate} />
-      <FloatingFeedback />
       <UndoToast />
     </View>
   );
@@ -281,18 +315,11 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: t.colors.surface.default },
   safeArea: { flex: 1 },
   headerWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', position: 'relative' },
-  headerCenter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  headerDate: { fontSize: fs.md, fontWeight: '700', color: t.colors.action.text.default },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  headerCenter: { flex: 1, alignItems: 'center', gap: 8 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 18 },
+  headerDate: { fontSize: fs.xs, fontWeight: '500', color: t.colors.content.secondary },
+  headerDatePast: { fontWeight: '700', color: t.colors.content.primary },
   avatarBadge: {
     position: 'absolute',
     top: -2,
@@ -304,8 +331,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     borderWidth: 2,
     borderColor: t.colors.surface.default,
   },
-  weeklyRingsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 16 },
-  weeklyRingItem: { alignItems: 'center', paddingHorizontal: 4, paddingVertical: 4, borderRadius: radius.md },
-  weeklyRingDot: { height: 5, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  weeklyRingDotInner: { width: 4, height: 4, borderRadius: 2 },
+  weekBars: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  weekBarHit: { paddingVertical: 6 },
+  weekBarTrack: { width: 20, height: 4, borderRadius: radius.full, overflow: 'hidden' },
+  weekBarTrackViewed: { height: 6, width: 24 },
 });

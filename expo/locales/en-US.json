@@ -380,6 +380,7 @@
   },
   "dayLog": {
     "todayTitle": "Today's log",
+    "cue": "Log · {{count}}",
     "dayTitle": "{{day}}'s log",
     "emptyTitle": "No entries yet",
     "emptyText": "Use the buttons above to quickly log your meals.",
@@ -738,6 +739,16 @@
   },
   "home": {
     "today": "Today",
+    "backToToday": "Today ›",
+    "status": {
+      "remaining": "Left",
+      "over": "Over",
+      "ofTarget": "/ {{kcal}} kcal"
+    },
+    "notice": {
+      "balanceOver": "A bit over this week so far",
+      "balanceUnder": "A bit under this week so far"
+    },
     "weekDays": [
       "M",
       "T",

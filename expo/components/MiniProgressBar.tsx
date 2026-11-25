@@ -5,7 +5,7 @@ import { useTheme, type Theme } from '@/design-system';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 
-export function MiniProgressBar({ letter, label, current, target, textColor, graphicColor, trackColor }: {
+export function MiniProgressBar({ letter, label, current, target, textColor, graphicColor, trackColor, compact = false }: {
   letter: string;
   label: string;
   current: number;
@@ -16,10 +16,37 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
   graphicColor: string;
   /** 空バーの下地色。nutrition.*.background (マクロごとの薄いトーン) を渡す。 */
   trackColor: string;
+  /**
+   * ホーム用の細い表示 (PRD v1.25 §6.10): 「P 42/100」の1行 + 細いバーだけ。名前と g は出さない。
+   * 目標を超えたら、超えたぶんを暖色 (calorie.mildExceed) でバーの右端に足す。バーの幅は目標の1.5倍まで。
+   */
+  compact?: boolean;
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
+  if (compact) {
+    const over = target > 0 && current > target;
+    const scaleMax = over ? Math.min(current, target * 1.5) : target;
+    const fill = over ? target / scaleMax : progress;
+    const overFill = over ? 1 - fill : 0;
+    return (
+      <View style={styles.miniBarItem}>
+        <Text style={styles.compactLabel} accessibilityLabel={`${label} ${Math.round(current)} / ${Math.round(target)} g`}>
+          <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}</Text>
+          {' '}
+          <Text style={[styles.compactValue, over && { color: t.colors.nutrition.calorie.mildExceed.text }]}>{Math.round(current)}</Text>
+          <Text style={styles.compactTarget}>/{Math.round(target)}</Text>
+        </Text>
+        <View style={[styles.compactTrack, { backgroundColor: trackColor }]}>
+          <View style={[styles.miniBarFill, { width: `${fill * 100}%`, backgroundColor: graphicColor }]} />
+          {overFill > 0 ? (
+            <View style={[styles.compactOver, { width: `${overFill * 100}%`, backgroundColor: t.colors.nutrition.calorie.mildExceed.graphic }]} />
+          ) : null}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.miniBarItem}>
       <Text style={styles.miniBarLabel}>
@@ -46,4 +73,9 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   miniBarFill: { height: '100%', borderRadius: radius.full },
   miniBarValue: { fontSize: fs.sm, color: t.colors.content.primary, fontWeight: '600' },
   miniBarValueTarget: { color: t.colors.content.secondary, fontWeight: '600' },
+  compactLabel: { fontSize: fs.xs, color: t.colors.content.secondary, fontWeight: '600' },
+  compactValue: { color: t.colors.content.primary, fontWeight: '700' },
+  compactTarget: { color: t.colors.content.secondary, fontWeight: '500' },
+  compactTrack: { height: 4, borderRadius: radius.full, overflow: 'hidden', flexDirection: 'row' },
+  compactOver: { height: '100%' },
 });

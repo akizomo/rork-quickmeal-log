@@ -1,41 +1,19 @@
 import React, { memo, useCallback, useMemo } from 'react';
-import Svg, { Circle } from 'react-native-svg';
-import { Alert, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CalorieOverflowRing } from '@/components/CalorieOverflowRing';
 import { MiniProgressBar } from '@/components/MiniProgressBar';
-import { ACTIVITY_LEVEL_I18N_KEY, TRIAL_DURATION_DAYS } from '@/constants/onboarding';
-import { Body, Button, Caption, Icon, IconButton, Label, SheetScreen, useTheme, type Theme } from '@/design-system';
+import { ACTIVITY_LEVEL_I18N_KEY } from '@/constants/onboarding';
+import { Body, Button, Caption, Icon, Label, SheetScreen, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs, letterSpacing as ls } from '@/design-system/tokens/primitives/typography';
 import { useAppState } from '@/providers/app-state-provider';
 import { useRouter } from 'expo-router';
+import { HomeNoticeSlot } from '@/components/HomeNoticeSlot';
+import { useDayStatus } from '@/hooks/useDayStatus';
 import { useProvideSheetProps, useSheetProps } from '@/utils/sheet-props';
-import { adjustedTargetKcal, calcBaselineActiveKcal, CARRYOVER_HARD_FLOOR_KCAL, carryoverSoftFloorKcal, getAdjustedPfcForDate, getEffectiveSubscriptionStatus, getTdeeExerciseKcalForDate, stepsToActiveKcal, trialDaysRemaining } from '@/utils/goals';
+import { CARRYOVER_HARD_FLOOR_KCAL, carryoverSoftFloorKcal } from '@/utils/goals';
 import { isWeeklyBalanceWorthProposing, type WeeklyBalance } from '@/utils/weekly-balance';
-import { formatDateKey, formatMacroText } from '@/utils/nutrition';
-import { isSameDay, sumForDate } from '@/utils/history';
-import { computeWeeklyRecap } from '@/utils/weekly-recap';
-
-// 水玉の装飾。コーナーに近いほど大きく、内側 (テキスト側) に向かって縮む。
-// 1粒だけ薄く抜くのは Logo マーク自身の「20%不透明の8番目のドット」へのオマージュ。
-const RECAP_TEASER_DOTS: { cx: number; cy: number; r: number; opacity: number }[] = [
-  { cx: 12, cy: 8, r: 4, opacity: 0.16 },
-  { cx: 46, cy: 10, r: 6, opacity: 0.2 },
-  { cx: 82, cy: 8, r: 8, opacity: 0.24 },
-  { cx: 120, cy: 10, r: 10, opacity: 0.26 },
-  { cx: 158, cy: 10, r: 13, opacity: 0.28 },
-  { cx: 30, cy: 44, r: 5, opacity: 0.14 },
-  { cx: 66, cy: 46, r: 7, opacity: 0.09 },
-  { cx: 104, cy: 44, r: 9, opacity: 0.25 },
-  { cx: 142, cy: 46, r: 12, opacity: 0.27 },
-  { cx: 12, cy: 80, r: 4, opacity: 0.14 },
-  { cx: 46, cy: 82, r: 6, opacity: 0.18 },
-  { cx: 82, cy: 80, r: 8, opacity: 0.22 },
-  { cx: 120, cy: 82, r: 10, opacity: 0.25 },
-  { cx: 158, cy: 82, r: 13, opacity: 0.27 },
-];
 
 /**
  * リング中央タップで開く「収支」モーダル。
@@ -402,207 +380,25 @@ function WeeklyBalanceSheet({
   );
 }
 
-function WeeklyBalanceBanner({
-  active,
-  balanceKcal,
-  remainingDays,
-  todayAdjustmentKcal,
-  onOpenSheet,
-  onDismiss,
-}: {
-  active: boolean;
-  balanceKcal: number;
-  remainingDays: number;
-  todayAdjustmentKcal: number;
-  onOpenSheet: () => void;
-  onDismiss: () => void;
-}) {
-  const t = useTheme();
-  const tr = useT();
-  const title = active
-    ? todayAdjustmentKcal === 0
-      ? tr('statusCard.weeklyBalanceBanner.activeEven')
-      : tr('statusCard.weeklyBalanceBanner.active', { kcal: formatSignedKcal(todayAdjustmentKcal) })
-    : balanceKcal > 0
-      ? tr('statusCard.weeklyBalanceBanner.proposeOver')
-      : tr('statusCard.weeklyBalanceBanner.proposeUnder');
-  return (
-    <View
-      style={{
-        backgroundColor: t.colors.surface.raised,
-        borderRadius: t.radius.md,
-        paddingHorizontal: t.spacing['4'],
-        paddingTop: t.spacing['3'],
-        paddingBottom: t.spacing['2'],
-        marginBottom: t.spacing['2'],
-      }}
-      accessibilityRole="alert"
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing['2'] }}>
-        <Text style={{ fontSize: 14, lineHeight: 16 }}>🍽️</Text>
-        <View style={{ flex: 1, gap: t.spacing['0.5'] }}>
-          <Label tone="primary">{title}</Label>
-          {!active ? (
-            <Body size="sm" tone="secondary">
-              {tr('statusCard.weeklyBalanceBanner.proposeBody', { days: remainingDays })}
-            </Body>
-          ) : null}
-          <Pressable
-            onPress={onOpenSheet}
-            hitSlop={8}
-            style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: pressed ? 0.5 : 1, marginTop: t.spacing['0.5'] })}
-            accessibilityRole="button"
-            accessibilityLabel={active ? tr('statusCard.weeklyBalance.detailsA11y') : tr('statusCard.weeklyBalance.startA11y')}
-          >
-            <Label size="sm" tone="link">
-              {active ? tr('statusCard.weeklyBalance.details') : tr('statusCard.weeklyBalanceBanner.look')}
-            </Label>
-          </Pressable>
-        </View>
-        <IconButton icon="close" size="sm" tone="tertiary" onPress={onDismiss} accessibilityLabel={tr('common.close')} />
-      </View>
-    </View>
-  );
-}
-
-/**
- * 週次振り返り (旧称「週次リカップ」) の teaser カード。WeeklyBalanceBanner と同じスロット・同じ構造。
- * データ (kcal/PFC等) はここでは出さない — 中身はタップ後のストーリー側に委ねる。
- * dismiss は「見た」を意味し、週が変わると自然に再度表示対象になる
- * (weeklyRecapDismissedWeekKey は振り返り画面を開いた時点でも更新される)。
- */
-function WeeklyRecapTeaser() {
-  const t = useTheme();
-  const tr = useT();
-  const router = useRouter();
-  const { logs, profile, exerciseLogs, dailyActivities, settings, updateSettingsValues } = useAppState();
-
-  const recap = useMemo(
-    () => computeWeeklyRecap(logs, profile, exerciseLogs, dailyActivities, new Date(), settings.uiLanguage),
-    [logs, profile, exerciseLogs, dailyActivities, settings.uiLanguage]
-  );
-
-  if (!recap || settings.weeklyRecapDismissedWeekKey === recap.weekKey) return null;
-
-  const dismiss = () => updateSettingsValues({ weeklyRecapDismissedWeekKey: recap.weekKey });
-  const open = () => router.push('/weekly-recap');
-
-  return (
-    <Pressable
-      onPress={open}
-      style={({ pressed }) => [
-        {
-          backgroundColor: t.colors.surface.raised,
-          borderRadius: t.radius.md,
-          paddingHorizontal: t.spacing['4'],
-          paddingTop: t.spacing['3'],
-          paddingBottom: t.spacing['3'],
-          marginBottom: t.spacing['2'],
-          overflow: 'hidden',
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={tr('statusCard.weeklyRecap.a11y')}
-    >
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 170 }}>
-        <Svg width="100%" height="100%" viewBox="0 0 170 100" preserveAspectRatio="xMaxYMid slice">
-          {RECAP_TEASER_DOTS.map((d) => (
-            <Circle
-              key={`${d.cx}-${d.cy}`}
-              cx={d.cx}
-              cy={d.cy}
-              r={d.r}
-              fill={t.tokens.colors.sage[800]}
-              opacity={d.opacity}
-            />
-          ))}
-        </Svg>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1 }}>
-          <Label tone="primary">{tr('statusCard.weeklyRecap.title')}</Label>
-          <Caption tone="secondary">{recap.weekRangeLabel}</Caption>
-        </View>
-        <IconButton
-          icon="close"
-          size="sm"
-          tone="tertiary"
-          onPress={dismiss}
-          accessibilityLabel={tr('common.close')}
-        />
-        <Icon name="chevronRight" size={16} color={t.colors.content.tertiary} />
-      </View>
-    </Pressable>
-  );
-}
-
 export const StatusCard = memo(function StatusCard({
   viewedDate,
   onFoodPress,
 }: {
   viewedDate?: Date;
-  /** 左「食事」エリアタップ時のコールバック (例: DayLogBottomSheet を half に展開) */
+  /** 「食べた量 / 目標」タップ時のコールバック (ログのページを開く) */
   onFoodPress?: () => void;
 }) {
   const {
-    profile, todayMacro, logs, exerciseLogs, dailyActivities,
+    profile,
     weeklyBalance, weeklyBalanceActive, weeklyAdjustmentKcal,
-    showWeeklyBalanceBanner,
-    startWeeklyBalance, stopWeeklyBalance, dismissWeeklyBalanceBanner,
+    startWeeklyBalance, stopWeeklyBalance,
   } = useAppState();
   const t = useTheme();
   const tr = useT();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const { width: screenWidth } = useWindowDimensions();
   const router = useRouter();
 
-  const today = useMemo(() => new Date(), []);
-  const targetDate = viewedDate ?? today;
-  const isToday = isSameDay(targetDate, today);
-  const dateKey = formatDateKey(targetDate);
-  const dayMacro = useMemo(
-    () => (isToday ? todayMacro : sumForDate(logs, dateKey)),
-    [isToday, todayMacro, logs, dateKey]
-  );
-
-  const activityCtx = useMemo(() => {
-    const baseline = calcBaselineActiveKcal(profile);
-    const da = (dailyActivities ?? []).find((d) => d.date === dateKey);
-    const measured = da
-      ? da.activeKcal > 0
-        ? da.activeKcal
-        : stepsToActiveKcal(da.steps, profile.currentWeightKg)
-      : null;
-    return {
-      measuredActiveKcal: measured,
-      baselineActiveKcal: baseline,
-      rawActiveKcal: da?.activeKcal ?? 0,
-    };
-  }, [profile, dailyActivities, dateKey]);
-
-  const effectiveTarget = useMemo(
-    () => adjustedTargetKcal(profile.targetCalories, exerciseLogs, dateKey, activityCtx)
-      + (isToday ? weeklyAdjustmentKcal : 0),
-    [profile.targetCalories, exerciseLogs, dateKey, activityCtx, isToday, weeklyAdjustmentKcal]
-  );
-  const effectiveExerciseKcal = useMemo(
-    () => Math.round(
-      getTdeeExerciseKcalForDate(exerciseLogs, dateKey, activityCtx.rawActiveKcal ?? 0) +
-      (activityCtx.measuredActiveKcal ?? 0)
-    ),
-    [exerciseLogs, dateKey, activityCtx]
-  );
-  const effectivePfc = useMemo(() => {
-    const base = profile.targetCalories;
-    if (base <= 0) return { protein: profile.targetProtein, fat: profile.targetFat, carbs: profile.targetCarbs };
-    const ratio = effectiveTarget / base;
-    return {
-      protein: Math.round(profile.targetProtein * ratio),
-      fat: Math.round(profile.targetFat * ratio),
-      carbs: Math.round(profile.targetCarbs * ratio),
-    };
-  }, [profile, effectiveTarget]);
+  const { dateKey, isToday, dayMacro, effectiveTarget, effectiveExerciseKcal, effectivePfc } = useDayStatus(viewedDate);
 
   const openExerciseSheet = useCallback(
     () => router.push({ pathname: '/exercise', params: { dateKey } }),
@@ -650,127 +446,113 @@ export const StatusCard = memo(function StatusCard({
   );
   useProvideSheetProps('balance', balanceSheetProps);
 
-  const ringSize = Math.round(Math.min(180, Math.max(120, screenWidth * 0.38)));
-  const ringStroke = Math.round(ringSize * 0.11);
+  const remaining = effectiveTarget - Math.round(dayMacro.kcal);
+  const overTarget = remaining < 0;
 
   return (
     <View style={styles.statusCard}>
-      {isToday && showWeeklyBalanceBanner ? (
-        <WeeklyBalanceBanner
-          active={weeklyBalanceActive}
-          balanceKcal={weeklyBalance.balanceKcal}
-          remainingDays={weeklyBalance.remainingDays}
-          todayAdjustmentKcal={weeklyAdjustmentKcal}
-          onOpenSheet={() => router.push('/weekly-balance')}
-          onDismiss={dismissWeeklyBalanceBanner}
-        />
-      ) : null}
-      {isToday ? <WeeklyRecapTeaser /> : null}
-      {/* 3-column: 食事 | Ring(残り) | 消費 */}
-      <View style={styles.ringRow}>
-        {/* Left: 食事 (タップで食事ログシート half) */}
-        <Pressable
-          style={({ pressed }) => [styles.sideColumn, pressed && styles.sideColumnPressed]}
-          onPress={onFoodPress}
-          testID="status-food-area"
-          accessibilityRole="button"
-          accessibilityLabel={tr('statusCard.a11y.openMealLog')}
-          accessibilityHint={tr('statusCard.a11y.openMealLogHint')}
-          disabled={!onFoodPress}
-        >
-          <View style={styles.sideLabelRow}>
-            <View style={styles.sideLabelChevronSpacer} />
-            <Label size="sm" tone="secondary">{tr('statusCard.meals')}</Label>
-            <Icon name="chevronRight" size={12} color={t.colors.content.secondary} />
-          </View>
-          <Text style={styles.sideValue}>{Math.round(dayMacro.kcal).toLocaleString()}</Text>
-          <Text style={styles.sideUnit}>kcal</Text>
-        </Pressable>
+      {/* お知らせの席 (今日だけ)。1枚だけ出し、閉じると次が出る */}
+      {isToday ? <HomeNoticeSlot /> : null}
 
-        {/* Center: Ring (タップで収支表示) */}
-        <Pressable
-          onPress={() => router.push('/balance')}
-          testID="status-ring-area"
-          accessibilityRole="button"
-          accessibilityLabel={tr('statusCard.a11y.showBalance')}
-          accessibilityHint={tr('statusCard.a11y.showBalanceHint')}
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-        >
-          <CalorieOverflowRing
-            consumedKcal={dayMacro.kcal}
-            targetKcal={effectiveTarget}
-            size={ringSize}
-            strokeWidth={ringStroke}
-            statusMode="auto"
-            centerMode="remaining"
-            showStatusText={false}
+      <View style={styles.bottomGroup}>
+        {/* 数値まわり: のこり (大) / 「食べた量 / 目標 kcal」 · 「消費 +N ›」 (PRD v1.25 §6.10) */}
+        <View style={styles.numberBlock}>
+          <Pressable
+            onPress={() => router.push('/balance')}
+            testID="status-ring-area"
+            accessibilityRole="button"
+            accessibilityLabel={tr('statusCard.a11y.showBalance')}
+            accessibilityHint={tr('statusCard.a11y.showBalanceHint')}
+            style={({ pressed }) => [styles.heroPress, pressed && { opacity: 0.6 }]}
+          >
+            <Caption tone="secondary">{overTarget ? tr('home.status.over') : tr('home.status.remaining')}</Caption>
+            {/* 画面でいちばん大きい数字。アプリ最大の文字 (display 44px を超える) の意図的なヒーロー例外 (balanceHeroValue と同じ扱い) */}
+            <Text style={styles.heroValue} testID="status-remaining-value">{Math.abs(remaining).toLocaleString()}</Text>
+          </Pressable>
+
+          <View style={styles.subRow}>
+            <Pressable
+              onPress={onFoodPress}
+              disabled={!onFoodPress}
+              testID="status-food-area"
+              accessibilityRole="button"
+              accessibilityLabel={tr('statusCard.a11y.openMealLog')}
+              accessibilityHint={tr('statusCard.a11y.openMealLogHint')}
+              style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
+            >
+              <Label size="sm" tone="primary">{Math.round(dayMacro.kcal).toLocaleString()}</Label>
+              <Body size="sm" tone="secondary">{' '}{tr('home.status.ofTarget', { kcal: effectiveTarget.toLocaleString() })}</Body>
+            </Pressable>
+            <Body size="sm" tone="secondary">·</Body>
+            <Pressable
+              onPress={openExerciseSheet}
+              testID="exercise-add-button"
+              accessibilityRole="button"
+              accessibilityLabel={tr('statusCard.a11y.viewExerciseDetail')}
+              accessibilityHint={tr('statusCard.a11y.viewExerciseDetailHint')}
+              style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
+            >
+              <Body size="sm" tone="secondary">{tr('statusCard.burned')}{' '}</Body>
+              <Label size="sm" tone="primary">{effectiveExerciseKcal > 0 ? `+${effectiveExerciseKcal.toLocaleString()}` : '—'}</Label>
+              <Icon name="chevronRight" size={12} color={t.colors.content.secondary} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* PFC: 「P 42/100」+ 細いバー。超えたぶんは暖色 */}
+        <View style={styles.pfcMiniRow}>
+          <MiniProgressBar
+            compact
+            letter="P"
+            label={tr('common.macros.protein')}
+            current={dayMacro.protein}
+            target={effectivePfc.protein}
+            textColor={t.colors.nutrition.protein.text}
+            graphicColor={t.colors.nutrition.protein.graphic}
+            trackColor={t.colors.nutrition.protein.background}
           />
-        </Pressable>
-
-        {/* Right: 消費 (タップで運動シート) */}
-        <Pressable
-          style={({ pressed }) => [styles.sideColumn, pressed && styles.sideColumnPressed]}
-          onPress={openExerciseSheet}
-          testID="exercise-add-button"
-          accessibilityRole="button"
-          accessibilityLabel={tr('statusCard.a11y.viewExerciseDetail')}
-          accessibilityHint={tr('statusCard.a11y.viewExerciseDetailHint')}
-        >
-          <View style={styles.sideLabelRow}>
-            <View style={styles.sideLabelChevronSpacer} />
-            <Label size="sm" tone="secondary">{tr('statusCard.burned')}</Label>
-            <Icon name="chevronRight" size={12} color={t.colors.content.secondary} />
-          </View>
-          <Text style={styles.sideValue}>{effectiveExerciseKcal > 0 ? effectiveExerciseKcal.toLocaleString() : '—'}</Text>
-          <Text style={styles.sideUnit}>kcal</Text>
-        </Pressable>
+          <MiniProgressBar
+            compact
+            letter="F"
+            label={tr('common.macros.fat')}
+            current={dayMacro.fat}
+            target={effectivePfc.fat}
+            textColor={t.colors.nutrition.fat.text}
+            graphicColor={t.colors.nutrition.fat.graphic}
+            trackColor={t.colors.nutrition.fat.background}
+          />
+          <MiniProgressBar
+            compact
+            letter="C"
+            label={tr('common.macros.carbs')}
+            current={dayMacro.carbs}
+            target={effectivePfc.carbs}
+            textColor={t.colors.nutrition.carbs.text}
+            graphicColor={t.colors.nutrition.carbs.graphic}
+            trackColor={t.colors.nutrition.carbs.background}
+          />
+        </View>
       </View>
-
-      {/* PFC mini bars */}
-      <View style={styles.pfcMiniRow}>
-        <MiniProgressBar
-          letter="P"
-          label={tr('common.macros.protein')}
-          current={dayMacro.protein}
-          target={effectivePfc.protein}
-          textColor={t.colors.nutrition.protein.text}
-          graphicColor={t.colors.nutrition.protein.graphic}
-          trackColor={t.colors.nutrition.protein.background}
-        />
-        <MiniProgressBar
-          letter="F"
-          label={tr('common.macros.fat')}
-          current={dayMacro.fat}
-          target={effectivePfc.fat}
-          textColor={t.colors.nutrition.fat.text}
-          graphicColor={t.colors.nutrition.fat.graphic}
-          trackColor={t.colors.nutrition.fat.background}
-        />
-        <MiniProgressBar
-          letter="C"
-          label={tr('common.macros.carbs')}
-          current={dayMacro.carbs}
-          target={effectivePfc.carbs}
-          textColor={t.colors.nutrition.carbs.text}
-          graphicColor={t.colors.nutrition.carbs.graphic}
-          trackColor={t.colors.nutrition.carbs.background}
-        />
-      </View>
-
     </View>
   );
 });
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  statusCard: { paddingVertical: 4, gap: 16 },
-  ringRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sideColumn: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: radius.md },
-  sideColumnPressed: { opacity: 0.6 },
-  sideLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 2, justifyContent: 'center' },
-  /** chevron と同幅の透明スペーサーで Label を視覚的に中央寄せ */
-  sideLabelChevronSpacer: { width: 12 + 2 /* chevron size + gap */ },
-  sideValue: { fontSize: fs.lg, fontWeight: '700', color: t.colors.content.primary, letterSpacing: ls.tight },
-  sideUnit: { fontSize: fs.xs, fontWeight: '500', color: t.colors.content.secondary },
+  // 上にお知らせの席、のこりの数字と PFC は下 (タブ・キーのすぐ上) に寄せる。間は水位が見える空き
+  statusCard: { flexGrow: 1, paddingVertical: 4 },
+  bottomGroup: { marginTop: 'auto', gap: 20 },
+  numberBlock: { alignItems: 'center', gap: 6 },
+  heroPress: { alignItems: 'center' },
+  // 64px (display 44px を超える)。アプリで最大の文字。ホームの主役 (のこり) だけの意図的な例外。weight 300 で軽く見せる
+  heroValue: {
+    fontSize: 64,
+    fontWeight: '300',
+    color: t.colors.content.primary,
+    letterSpacing: -2,
+    lineHeight: 68,
+  },
+  subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  subItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   pfcMiniRow: { flexDirection: 'row', gap: 12, marginHorizontal: 12 },
   balanceCloseButton: {
     alignSelf: 'flex-end',

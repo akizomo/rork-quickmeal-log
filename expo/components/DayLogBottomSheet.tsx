@@ -12,11 +12,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MealLogCard, useTheme } from '@/design-system';
+import { Icon, IconButton, Label, MealLogCard, useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { spring } from '@/design-system/tokens/primitives/motion';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { radius } from '@/design-system/tokens/primitives/radius';
+import { useDayStatus } from '@/hooks/useDayStatus';
 import { useAppState } from '@/providers/app-state-provider';
 import { FoodLog } from '@/types/nutrition';
 import { formatShortDay, isSameDay, logsForDate, sumForDate } from '@/utils/history';
@@ -24,19 +25,16 @@ import { getLogDisplayInfo } from '@/utils/log-display';
 import { resolveLogEditRoute } from '@/utils/log-edit-route';
 import { formatDateKey } from '@/utils/nutrition';
 
-type SnapStage = 'peek' | 'half' | 'full';
+type SnapStage = 'peek' | 'full';
 
 /**
- * peek は画面サイズに依らず親指圏内 (画面下端から ~120px) で固定。
- * 画面が大きいほど上部に空白ができるが、操作可能エリアが届かない位置に
- * ずれることを防ぐため、ratio ではなく固定 px 値を使う。
+ * ログのページ (PRD v1.25 §6.10)。画面の一番下の peek は「︿ ログ N件」の1行だけ (ホームバーのすぐ上)。
+ * 上スワイプかタップで full (画面の9割) に開き、下スワイプ・閉じるボタンで peek に戻る。
+ * peek は画面サイズに依らず親指圏内で固定 (ratio ではなく固定 px)。half は廃止した (2段 = peek / full)。
  */
-export const PEEK_HEIGHT_PX = 88;
+export const PEEK_HEIGHT_PX = 76;
 
-const SNAP_RATIOS: Record<Exclude<SnapStage, 'peek'>, number> = {
-  half: 0.45,
-  full: 0.88,
-};
+const FULL_RATIO = 0.92;
 
 function formatTime(timestamp: string): string {
   const date = new Date(timestamp);
@@ -97,7 +95,7 @@ interface Props {
 
 export interface DayLogBottomSheetRef {
   /** half スナップを呼び出す (親からのタップで開く用途) */
-  snapToHalf: () => void;
+  snapToFull: () => void;
 }
 
 export const DayLogBottomSheet = memo(
@@ -108,6 +106,7 @@ export const DayLogBottomSheet = memo(
   const { logs, todayLogs, todayMacro, settings } = useAppState();
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { effectiveTarget } = useDayStatus(viewedDate);
 
   // 数値で編集する記録は formSheet ルート (/direct-input) を編集モードで開く。
   const handleEditNumeric = useCallback(
@@ -136,8 +135,7 @@ export const DayLogBottomSheet = memo(
   const titleText = isToday ? tr('dayLog.todayTitle') : tr('dayLog.dayTitle', { day: formatShortDay(viewedDate, settings.uiLanguage) });
 
   const peekHeight = PEEK_HEIGHT_PX;
-  const halfHeight = Math.round(screenHeight * SNAP_RATIOS.half);
-  const fullHeight = Math.round(screenHeight * SNAP_RATIOS.full);
+  const fullHeight = Math.round(screenHeight * FULL_RATIO);
 
   const sheetMaxHeight = fullHeight;
   const translateY = useRef(new Animated.Value(sheetMaxHeight - peekHeight)).current;
@@ -146,9 +144,8 @@ export const DayLogBottomSheet = memo(
 
   const snapTargets = useMemo(() => ({
     peek: sheetMaxHeight - peekHeight,
-    half: sheetMaxHeight - halfHeight,
     full: 0,
-  }), [sheetMaxHeight, peekHeight, halfHeight]);
+  }), [sheetMaxHeight, peekHeight]);
 
   useEffect(() => {
     const id = translateY.addListener(({ value }) => {
@@ -172,7 +169,7 @@ export const DayLogBottomSheet = memo(
   );
 
   useImperativeHandle(ref, () => ({
-    snapToHalf: () => animateTo('half'),
+    snapToFull: () => animateTo('full'),
   }), [animateTo]);
 
   useEffect(() => {
@@ -197,16 +194,16 @@ export const DayLogBottomSheet = memo(
           const velocity = gesture.vy;
           const targets: { stage: SnapStage; y: number }[] = [
             { stage: 'peek', y: snapTargets.peek },
-            { stage: 'half', y: snapTargets.half },
             { stage: 'full', y: snapTargets.full },
           ];
 
           let chosen: SnapStage = stage;
           if (velocity > 0.9) {
-            // full からの素早い下スワイプは half を経由せず一気に peek (閉じる) へ。
+            // 素早い下スワイプは peek (閉じる) へ。
             chosen = 'peek';
           } else if (velocity < -0.9) {
-            chosen = stage === 'peek' ? 'half' : 'full';
+            // 素早い上スワイプは full (ログのページ) へ。
+            chosen = 'full';
           } else {
             let minDist = Number.POSITIVE_INFINITY;
             for (const t of targets) {
@@ -223,24 +220,24 @@ export const DayLogBottomSheet = memo(
     [animateTo, peekHeight, sheetMaxHeight, snapTargets, stage, translateY]
   );
 
-  // half スナップでは sheet 自体は fullHeight 固定で translateY で隠しているため、
-  // ScrollView のビューポート下端が画面外 (fullHeight - 可視高さ ぶん下) に伸びる。
-  // そのままだと最大スクロール時に最後の項目が画面外領域に留まり可達できないので、
-  // はみ出し量ぶんだけ paddingBottom を足し、末尾を可視窓まで引き上げられるようにする。
-  const visibleHeight =
-    stage === 'peek' ? peekHeight : stage === 'half' ? halfHeight : fullHeight;
-  const listBottomPad = insets.bottom + 24 + (fullHeight - visibleHeight);
+  // sheet 自体は fullHeight 固定で translateY で隠しているため、peek のとき ScrollView のビューポート下端が
+  // 画面外 (fullHeight - 可視高さ ぶん下) に伸びる (peek では scroll しないが念のため)。末尾が閉じるボタンに隠れないよう余白も足す。
+  const visibleHeight = stage === 'peek' ? peekHeight : fullHeight;
+  const listBottomPad = insets.bottom + 24 + 72 + (fullHeight - visibleHeight);
 
+  const bgOpacity = translateY.interpolate({
+    inputRange: [snapTargets.full, snapTargets.peek],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  });
   const overlayOpacity = translateY.interpolate({
-    inputRange: [snapTargets.full, snapTargets.half],
+    inputRange: [snapTargets.full, snapTargets.peek],
     outputRange: [0.35, 0],
     extrapolate: 'clamp',
   });
 
   const handleHandlePress = () => {
-    if (stage === 'peek') animateTo('half');
-    else if (stage === 'half') animateTo('full');
-    else animateTo('peek');
+    animateTo(stage === 'peek' ? 'full' : 'peek');
   };
 
   return (
@@ -252,49 +249,51 @@ export const DayLogBottomSheet = memo(
         // シートを開くと逆に背景が明転するバグだった (2026-08-07指摘)。
         style={[styles.backdrop, { backgroundColor: '#000', opacity: overlayOpacity }]}
       >
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => animateTo('half')} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => animateTo('peek')} />
       </Animated.View>
       <Animated.View
         style={[
           styles.sheet,
           {
-            ...t.elevation.xl,
-            // シートは画面下端から立ち上がるので、影は上方向に出す (t.elevation.xlの
-            // shadowColorは既にテーマ対応済みなので上書きしない。旧実装は
-            // surface.inverse で上書きしており、darkでは意図せず正しく見えていただけの
-            // 偶然の一致だった)。
-            shadowOffset: { width: 0, height: -6 },
-            backgroundColor: t.colors.surface.default,
             height: sheetMaxHeight,
             transform: [{ translateY }],
           },
         ]}
         testID="day-log-sheet"
       >
+        {/* 地と影は別レイヤー。peek (「︿ ログ N件」だけ見えている間) は透明にして、背面の水位が見えるようにする。
+            開くにつれて不透明になる。影は上方向に出す (t.elevation.xl の shadowColor はテーマ対応済みなので上書きしない) */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            styles.sheetBg,
+            { ...t.elevation.xl, shadowOffset: { width: 0, height: -6 }, backgroundColor: t.colors.surface.default, opacity: bgOpacity },
+          ]}
+        />
         <View style={styles.handleArea} {...panResponder.panHandlers}>
-          <Pressable onPress={handleHandlePress} style={styles.handlePressable}>
-            <View style={[styles.handle, { backgroundColor: t.colors.content.disabled }]} />
+          {/* peek: 「︿ ログ N件」(上スワイプかタップで開く) / full: 下向きの矢印 (下スワイプかタップで戻る) */}
+          <Pressable
+            onPress={handleHandlePress}
+            style={styles.cue}
+            accessibilityRole="button"
+            accessibilityLabel={stage === 'peek' ? tr('dayLog.open') : tr('dayLog.close')}
+            testID="sheet-stage-toggle"
+          >
+            <Icon name={stage === 'peek' ? 'chevronUp' : 'chevronDown'} size={20} color={t.colors.content.secondary} />
+            {stage === 'peek' ? (
+              <Label size="sm" tone="secondary">{tr('dayLog.cue', { count: dayLogs.length })}</Label>
+            ) : null}
           </Pressable>
-          <View style={styles.headerRow}>
-            <View>
-              <Text style={[styles.title, { color: t.colors.content.primary }]}>{titleText}</Text>
-              <Text style={[styles.subtitle, { color: t.colors.content.secondary }]}>
-                {tr('dayLog.countSummary', { count: dayLogs.length, kcal: Math.round(dayMacro.kcal) })}
+          {stage === 'full' ? (
+            <View style={styles.headerRow}>
+              <Text style={[styles.total, { color: t.colors.content.primary }]}>
+                {Math.round(dayMacro.kcal).toLocaleString()}
+                <Text style={[styles.totalTarget, { color: t.colors.content.secondary }]}> / {effectiveTarget.toLocaleString()} kcal</Text>
               </Text>
+              <Text style={[styles.subtitle, { color: t.colors.content.secondary }]}>{titleText}</Text>
             </View>
-            <Pressable
-              onPress={handleHandlePress}
-              // 主要CTAではない開閉トグルなのでテキストボタンにする (2026-08-07指摘)。
-              // 塗り面(surface.raised/action.primary.container等)は目立ちすぎたり
-              // シートと同化したりを繰り返したため、そもそも塗らない方針にした。
-              style={styles.stagePill}
-              testID="sheet-stage-toggle"
-            >
-              <Text style={[styles.stagePillText, { color: t.colors.action.text.default }]}>
-                {stage === 'peek' ? tr('dayLog.open') : stage === 'half' ? tr('dayLog.fullscreen') : tr('dayLog.close')}
-              </Text>
-            </Pressable>
-          </View>
+          ) : null}
         </View>
         <ScrollView
           style={styles.scroll}
@@ -314,6 +313,11 @@ export const DayLogBottomSheet = memo(
             dayLogs.map((log) => <LogListItem key={log.id} log={log} onEditNumeric={handleEditNumeric} onEditMyFood={handleEditMyFood} />)
           )}
         </ScrollView>
+        {stage === 'full' ? (
+          <View style={[styles.closeWrap, { bottom: insets.bottom + 12 }]} pointerEvents="box-none">
+            <IconButton icon="close" size="lg" variant="filled" tone="secondary" onPress={() => animateTo('peek')} accessibilityLabel={tr('dayLog.close')} testID="sheet-close" />
+          </View>
+        ) : null}
       </Animated.View>
     </>
   );
@@ -332,43 +336,45 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
   },
+  sheetBg: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+  },
   handleArea: {
-    paddingTop: 8,
+    paddingTop: 6,
     paddingHorizontal: 20,
     paddingBottom: 4,
   },
-  handlePressable: {
+  cue: {
+    alignSelf: 'center',
     alignItems: 'center',
-    paddingVertical: 2,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: radius.full,
+    paddingHorizontal: 32,
+    paddingTop: 2,
+    paddingBottom: 6,
   },
   headerRow: {
     marginTop: 4,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    gap: 2,
   },
-  title: {
-    fontSize: fs.lg,
-    fontWeight: '700',
+  // 48px 級の数字。ホームの「のこり」と同じ、アプリ最大級の意図的なヒーロー例外 (weight 300 で軽く見せる)
+  total: {
+    fontSize: fs.display,
+    fontWeight: '300',
+    letterSpacing: -1,
+  },
+  totalTarget: {
+    fontSize: fs.sm,
+    fontWeight: '500',
+    letterSpacing: 0,
   },
   subtitle: {
-    marginTop: 1,
     fontSize: fs.sm,
   },
-  stagePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.full,
-  },
-  // Badge md 相当のジオメトリ (paddingH 12 / radius full) なのでサイズも Badge md に揃える
-  stagePillText: {
-    fontSize: fs.sm,
-    fontWeight: '700',
+  closeWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
   },
   scroll: {
     flex: 1,

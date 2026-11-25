@@ -16,7 +16,7 @@ import { useT } from '@/hooks/useT';
 import { Body, Button, Icon, IconButton, Label, useTheme } from '@/design-system';
 import { duration } from '@/design-system/tokens/primitives/motion';
 import { radius } from '@/design-system/tokens/primitives/radius';
-import { SegmentedControl } from '@/design-system';
+import { Tabs } from '@/design-system';
 import { useAppState } from '@/providers/app-state-provider';
 import { useLocale } from '@/hooks/useLocale';
 import type { BucketDef, BucketKey } from '@/types/identity';
@@ -31,14 +31,13 @@ export const QUICK_LOG_TOKENS = {
   sectionPaddingTop: 8,
   sectionPaddingBottom: 8,
   segmentHeight: 42, // 右の検索ボタン (IconButton lg = 42) と高さをそろえる
-  segmentRadius: 21,
   segmentBottomSpacing: 8,
   gridColumns: 3,
   gridGap: 8,
   buttonHeightCompact: 52,
   buttonHeightDefault: 56,
   buttonHeightLarge: 68,
-  buttonRadius: 15,
+  buttonRadius: 16,
   iconContainerSize: 24,
   iconContainerRadius: 12,
   iconSize: 19,
@@ -46,70 +45,6 @@ export const QUICK_LOG_TOKENS = {
   labelFontSize: 11,
   labelLineHeight: 14,
 };
-
-/** ウィジェット追加ナッジバナーの高さ (paddingTop + content + paddingBottom + marginBottom)。
- *  HomeDatePager の bottomReserve 計算に使う。 */
-export const WIDGET_NUDGE_HEIGHT = 84;
-
-function WidgetNudgeBanner() {
-  const t = useTheme();
-  const tr = useT();
-  const { settings, updateSettingsValues } = useAppState();
-
-  const history = settings.quickLogHistory as Record<string, unknown[]> | undefined;
-  const totalEntries = history
-    ? Object.values(history).reduce((sum, arr) => sum + arr.length, 0)
-    : 0;
-
-  if (
-    Platform.OS !== 'android' ||
-    !!settings.widgetNudgeDismissedAtISO ||
-    totalEntries < FREQUENT_TAB_MIN_LOGS
-  ) {
-    return null;
-  }
-
-  const handleDismiss = () => {
-    updateSettingsValues({ widgetNudgeDismissedAtISO: new Date().toISOString() });
-  };
-
-  const handleAdd = () => {
-    void widgetRequestPin();
-    updateSettingsValues({ widgetNudgeDismissedAtISO: new Date().toISOString() });
-  };
-
-  return (
-    <View
-      style={{
-        backgroundColor: t.colors.action.primary.container,
-        borderRadius: t.radius.md,
-        paddingHorizontal: t.spacing['4'],
-        paddingTop: t.spacing['3'],
-        paddingBottom: t.spacing['2'],
-        marginBottom: t.spacing['2'],
-      }}
-      accessibilityRole="alert"
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: t.spacing['2'] }}>
-        <Icon name="widget" size={18} color={t.colors.action.primary.default} />
-        <View style={{ flex: 1, gap: t.spacing['0.5'] }}>
-          <Label tone="primary">{tr('quicklog.widget.title')}</Label>
-          <Body size="sm" tone="secondary">{tr('quicklog.widget.body')}</Body>
-          <Pressable
-            onPress={handleAdd}
-            hitSlop={8}
-            style={({ pressed }) => ({ alignSelf: 'flex-start', opacity: pressed ? 0.5 : 1, marginTop: t.spacing['0.5'] })}
-            accessibilityRole="button"
-            accessibilityLabel={tr('quicklog.widget.title')}
-          >
-            <Label size="sm" tone="link">{tr('quicklog.widget.add')}</Label>
-          </Pressable>
-        </View>
-        <IconButton icon="close" size="sm" tone="tertiary" onPress={handleDismiss} accessibilityLabel={tr('common.close')} />
-      </View>
-    </View>
-  );
-}
 
 export function getQuickLogButtonHeight(screenWidth: number): number {
   if (screenWidth <= 360) return QUICK_LOG_TOKENS.buttonHeightCompact;
@@ -473,23 +408,21 @@ export const QuickLogSection = memo(function QuickLogSection() {
 
   return (
     <View style={styles.section} testID="quick-log-section">
-      <WidgetNudgeBanner />
       <View style={styles.segmentRow}>
-        <SegmentedControl
-          options={segmentOptions}
+        {/* 文字のタブ (食材 / 一皿料理 / ⭐️)。選択中は下線 (PRD v1.25 §6.10)。 */}
+        <Tabs
+          items={segmentOptions}
           value={activeTab}
           onChange={handleTabChange}
-          height={QUICK_LOG_TOKENS.segmentHeight}
-          borderRadius={QUICK_LOG_TOKENS.segmentRadius}
           style={{ flex: 1 }}
           testID="mode-tab"
         />
-        {/* 検索は記録の主要な入口なので、アイコンだけの ghost では見つけにくかった (2026-10-19 フィードバック)。
-            塗りほど主張させず、枠線で「押せるボタン」だと分かるようにし、アイコンも一段大きくする */}
+        {/* 検索は 9キーで届かないときの最後の砦なので、目立たせない (ghost)。2026-10-19 に枠線で目立たせたが、
+            ホーム再設計 (PRD v1.25) で、ほかの要素より主張しないことを優先して ghost に戻した */}
         <IconButton
           icon="search"
           size="lg"
-          variant="outlined"
+          variant="ghost"
           tone="secondary"
           onPress={handleOpenSearch}
           accessibilityLabel={tr('quicklog.a11y.search')}
