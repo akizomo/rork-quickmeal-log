@@ -19,8 +19,7 @@ import { useDayStatus } from '@/hooks/useDayStatus';
 import { useAppState } from '@/providers/app-state-provider';
 import { useHealthSyncContext } from '@/providers/health-sync-provider';
 import { TRIAL_DURATION_DAYS, TRIAL_REMINDER_DAYS } from '@/constants/onboarding';
-import { getEffectiveSubscriptionStatus, trialDaysRemaining, adjustedTargetKcal, calcBaselineActiveKcal, stepsToActiveKcal } from '@/utils/goals';
-import { isPastTolerance } from '@/utils/calorie-tolerance';
+import { calorieBudgetLevel, getEffectiveSubscriptionStatus, trialDaysRemaining, adjustedTargetKcal, calcBaselineActiveKcal, stepsToActiveKcal } from '@/utils/goals';
 import { formatDateKey } from '@/utils/nutrition';
 import { formatShortDay, isSameDay, sumForDate } from '@/utils/history';
 
@@ -191,7 +190,7 @@ function WeekBars({
 
         const ratio = !isFuture && consumed > 0 && target > 0 ? consumed / target : 0;
         const fill = Math.min(ratio, 1);
-        const over = isPastTolerance(ratio);
+        const level = calorieBudgetLevel(ratio);
         const tappable = !isFuture;
         return (
           <Pressable
@@ -213,9 +212,7 @@ function WeekBars({
                 fraction={fill}
                 style={{
                   borderRadius: radius.full,
-                  backgroundColor: over
-                    ? t.colors.nutrition.calorie.mildExceed.graphic
-                    : t.colors.nutrition.calorie.within.graphic,
+                  backgroundColor: t.colors.nutrition.calorie[level].graphic,
                 }}
               />
             </View>

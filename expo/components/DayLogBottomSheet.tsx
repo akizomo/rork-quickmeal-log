@@ -26,8 +26,8 @@ import { FoodLog } from '@/types/nutrition';
 import { formatShortDay, isSameDay, logsForDate } from '@/utils/history';
 import { getLogDisplayInfo } from '@/utils/log-display';
 import { resolveLogEditRoute } from '@/utils/log-edit-route';
-import { isPastTolerance } from '@/utils/calorie-tolerance';
 import { formatDateKey } from '@/utils/nutrition';
+import { calorieBudgetLevel } from '@/utils/goals';
 
 type SnapStage = 'peek' | 'full';
 
@@ -270,11 +270,11 @@ export const DayLogBottomSheet = memo(
         style={[
           StyleSheet.absoluteFill,
           {
-            // 地は水の色。ホームの水の中へ潜っていくように見せる (試作どおり)。許容幅を超えた日は暖色。
+            // 地は水の色。ホームの水の中へ潜っていくように見せる (試作どおり)。超えた日は黄・赤。
             // 何も食べていない日は水が無いので、地も無地にする
             backgroundColor: ratio <= 0
               ? t.colors.surface.default
-              : isPastTolerance(ratio) ? t.colors.nutrition.calorie.mildExceed.background : t.colors.nutrition.calorie.within.background,
+              : t.colors.nutrition.calorie[calorieBudgetLevel(ratio)].background,
             opacity: bgOpacity,
           },
         ]}

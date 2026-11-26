@@ -41,6 +41,7 @@ import {
   type WeeklyFoodFact,
   type WeeklyRecap,
 } from '@/utils/weekly-recap';
+import { calorieBudgetLevel } from '@/utils/goals';
 
 type CardBg = 'light' | 'deep';
 type Tr = (key: string, opts?: Record<string, unknown> & { returnObjects?: boolean }) => any;
@@ -600,9 +601,7 @@ function DailyKcalChart({ recap, t }: { recap: WeeklyRecap; t: Theme }) {
     if (kcal <= 0) return t.colors.nutrition.calorie.track;
     if (dayTarget <= 0) return t.colors.nutrition.calorie.within.graphic;
     const ratio = kcal / dayTarget;
-    if (ratio <= 1.1) return t.colors.nutrition.calorie.within.graphic;
-    if (ratio <= 1.3) return t.colors.nutrition.calorie.mildExceed.graphic;
-    return t.colors.nutrition.calorie.severeExceed.graphic;
+    return t.colors.nutrition.calorie[calorieBudgetLevel(ratio)].graphic;
   };
 
   const hasTarget = recap.days.some((d) => d.targetKcal > 0);

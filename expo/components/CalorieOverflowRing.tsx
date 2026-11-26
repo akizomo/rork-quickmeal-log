@@ -6,6 +6,7 @@ import { useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { duration, easing } from '@/design-system/tokens/primitives/motion';
 import { fontSize, fontWeight, letterSpacing } from '@/design-system/tokens/primitives/typography';
+import { CALORIE_WITHIN_RATIO, calorieBudgetLevel } from '@/utils/goals';
 
 export type RingStatusMode = 'auto' | 'remaining' | 'over' | 'percent';
 
@@ -43,14 +44,14 @@ export interface CalorieOverflowRingProps {
   progressColor?: string;
   /** 許容バンド内の第2周リング色。デフォルトは 1周目より少し濃い moss[600] */
   toleranceColor?: string;
-  /** 許容バンドを超えた第2周リング色。デフォルトは theme.colors.nutrition.calorie.severeExceed */
+  /** 許容バンドを超えた第2周リング色。30% を超えたときの色。デフォルトは theme.colors.nutrition.calorie.severeExceed */
   overflowColor?: string;
   /** デフォルトは theme.colors.content.primary */
   centerTextColor?: string;
   /** デフォルトは theme.colors.content.secondary */
   subTextColor?: string;
 
-  /** 許容バンド: この割合まで超過してもオーバー表示を出さない (デフォルト 0.15 = 15%)
+  /** 許容バンド: この割合まで超過してもオーバー表示を出さない (デフォルト 0.1 = 10%)
    *  例: 目標 2000kcal → 2300kcal まではリング・ラベルが変化しない */
   toleranceFraction?: number;
 
@@ -109,11 +110,14 @@ export const CalorieOverflowRing = memo(function CalorieOverflowRing(props: Calo
     accessibilityLabel,
     testID,
   } = props;
+  // 超過の弧は3段階 (110% まで濃い緑 / 130% まで黄 / それより上は赤)。
   // 「オーバー」ラベルは常にリング (graphic) と別に text 用の濃い段を使う。
   // overflowColor prop は誰も override していないため、ここで独立に解決してよい。
-  const overflowTextColor = t.colors.nutrition.calorie.severeExceed.text;
+  const overflowTextColor = calorieBudgetLevel(props.consumedKcal / Math.max(props.targetKcal, 1)) === 'severeExceed'
+    ? t.colors.nutrition.calorie.severeExceed.text
+    : t.colors.nutrition.calorie.mildExceed.text;
 
-  const toleranceFraction = props.toleranceFraction ?? 0.15;
+  const toleranceFraction = props.toleranceFraction ?? CALORIE_WITHIN_RATIO - 1;
 
   const safeTarget = Math.max(targetKcal, 1);
   const safeConsumed = Math.max(consumedKcal, 0);
@@ -262,7 +266,9 @@ export const CalorieOverflowRing = memo(function CalorieOverflowRing(props: Calo
             cx={center}
             cy={center}
             r={radius}
-            stroke={isPastTolerance ? overflowColor : toleranceColor}
+            stroke={!isPastTolerance
+              ? toleranceColor
+              : calorieBudgetLevel(rawProgress) === 'severeExceed' ? overflowColor : t.colors.nutrition.calorie.mildExceed.graphic}
             strokeWidth={strokeWidth}
             strokeLinecap="round"
             fill="none"

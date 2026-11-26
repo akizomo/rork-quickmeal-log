@@ -10,7 +10,7 @@ import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { CalorieOverflowRing } from '@/components/CalorieOverflowRing';
 import { MiniProgressBar } from '@/components/MiniProgressBar';
 import { useAppState } from '@/providers/app-state-provider';
-import { adjustedTargetKcal, getTdeeExerciseKcalForDate } from '@/utils/goals';
+import { calorieBudgetLevel, adjustedTargetKcal, getTdeeExerciseKcalForDate } from '@/utils/goals';
 import { formatDateKey } from '@/utils/nutrition';
 import {
   addDays,
@@ -240,14 +240,7 @@ export function MonthlyStatsView() {
             // (theme非依存の固定濃色) を使う。content.primaryはページ背景用の色で、
             // ドット色(moss/amber/clay系の固定400番)との組み合わせは想定しておらず
             // コントラストが不足していた (dark: CR1.7〜3.2、2026-08-07指摘)。
-            const tier =
-              kcal === 0 || dayTarget === 0
-                ? 'within'
-                : kcal / dayTarget <= 1.1
-                  ? 'within'
-                  : kcal / dayTarget <= 1.3
-                    ? 'mildExceed'
-                    : 'severeExceed';
+            const tier = kcal === 0 || dayTarget === 0 ? 'within' : calorieBudgetLevel(kcal / dayTarget);
             const color = kcal === 0 ? 'transparent' : t.colors.nutrition.calorie[tier].graphic;
             const onGraphicColor = t.colors.nutrition.calorie[tier].onGraphic;
             const dim = !cell.inMonth || future;

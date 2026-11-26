@@ -806,14 +806,24 @@ export function calcGoalAdditionKcal(exerciseGrossKcal: number, ctx?: ActivityCo
   return Math.max(0, Math.round(activityDelta + exerciseGrossKcal));
 }
 
+/** カロリー超過の境目。ここまでは目標どおり / ここまでは軽い超過 / それより上は大きい超過 */
+export const CALORIE_WITHIN_RATIO = 1.1;
+export const CALORIE_MILD_RATIO = 1.3;
+
 /**
- * 期間集計のカロリー目標比 (実績合計 ÷ 調整後目標合計) を3段階に分類する。
- * MonthlyStatsView のカレンダードット色と同じ閾値 (〜110% / 110-130% / 130%超) を共有する。
+ * 食べた量 ÷ 目標 を3段階に分類する (色トークン `nutrition.calorie.*` のキー)。
+ * ホーム (水位・週のバー・ログの地・収支) と実績 (棒・ドット・リング・週次リキャップ) で共有する。
  */
+export function calorieBudgetLevel(ratio: number): 'within' | 'mildExceed' | 'severeExceed' {
+  if (ratio <= CALORIE_WITHIN_RATIO) return 'within';
+  if (ratio <= CALORIE_MILD_RATIO) return 'mildExceed';
+  return 'severeExceed';
+}
+
+/** 期間集計のカロリー目標比 (実績合計 ÷ 調整後目標合計) を status の3段階で返す。 */
 export function calorieRatioTone(ratio: number): 'success' | 'warning' | 'danger' {
-  if (ratio <= 1.1) return 'success';
-  if (ratio <= 1.3) return 'warning';
-  return 'danger';
+  const level = calorieBudgetLevel(ratio);
+  return level === 'within' ? 'success' : level === 'mildExceed' ? 'warning' : 'danger';
 }
 
 // i18n-ignore-start: not called from UI (dead code candidate). Future: remove or add locale param.

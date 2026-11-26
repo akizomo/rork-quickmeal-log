@@ -6,7 +6,7 @@ import { useCountUp } from '@/components/motion/useCountUp';
 import { useTheme, type Theme } from '@/design-system';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
-import { isPastTolerance } from '@/utils/calorie-tolerance';
+import { CALORIE_WITHIN_RATIO } from '@/utils/goals';
 
 export function MiniProgressBar({ letter, label, current, target, textColor, graphicColor, trackColor, compact = false }: {
   letter: string;
@@ -21,7 +21,7 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
   trackColor: string;
   /**
    * ホーム用の細い表示 (PRD v1.25 §6.10): 「P 42/100」の1行 + 細いバーだけ。名前と g は出さない。
-   * 目標を許容幅 (15%) より超えたら、超えたぶんを暖色 (calorie.mildExceed) でバーの右端に足す。バーの幅は目標の1.5倍まで。
+   * 目標を10%より超えたら、超えたぶんを暖色 (calorie.mildExceed) でバーの右端に足す。バーの幅は目標の1.5倍まで。
    */
   compact?: boolean;
 }) {
@@ -31,7 +31,7 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
   if (compact) {
     // 少しの超過は満タンのまま。許容幅を超えて初めて超過分を足す
-    const over = target > 0 && isPastTolerance(current / target);
+    const over = target > 0 && current / target > CALORIE_WITHIN_RATIO;
     const scaleMax = over ? Math.min(current, target * 1.5) : target;
     const fill = over ? target / scaleMax : progress;
     const overFill = over ? 1 - fill : 0;

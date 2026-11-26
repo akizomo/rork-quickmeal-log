@@ -13,7 +13,7 @@ import { useRouter } from 'expo-router';
 import { HomeNoticeSlot } from '@/components/HomeNoticeSlot';
 import { useDayStatus } from '@/hooks/useDayStatus';
 import { useProvideSheetProps, useSheetProps } from '@/utils/sheet-props';
-import { CARRYOVER_HARD_FLOOR_KCAL, carryoverSoftFloorKcal } from '@/utils/goals';
+import { calorieBudgetLevel, CARRYOVER_HARD_FLOOR_KCAL, carryoverSoftFloorKcal } from '@/utils/goals';
 import { isWeeklyBalanceWorthProposing, type WeeklyBalance } from '@/utils/weekly-balance';
 
 /**
@@ -97,14 +97,12 @@ const BalanceSheet = memo(function BalanceSheet({
   const remaining = adjustedTargetKcal - consumedKcal;
   const progress = adjustedTargetKcal > 0 ? Math.min(1, Math.max(0, consumedKcal / adjustedTargetKcal)) : 0;
   const overshoot = remaining < 0;
-  // リングと同じ tolerance ルール: 15% 超えるまでは danger 色にしない
-  const TOLERANCE = 0.15;
-  const isPastTolerance = adjustedTargetKcal > 0 && consumedKcal > adjustedTargetKcal * (1 + TOLERANCE);
+  // 色の境目はホーム・実績と同じ3段階
+  const level = calorieBudgetLevel(adjustedTargetKcal > 0 ? consumedKcal / adjustedTargetKcal : 0);
+  const isSevere = level === 'severeExceed';
   const barColor = !overshoot
     ? t.colors.nutrition.calorie.within.graphic
-    : isPastTolerance
-      ? t.colors.nutrition.calorie.severeExceed.graphic
-      : t.colors.nutrition.calorie.within.text;
+    : level === 'within' ? t.colors.nutrition.calorie.within.text : t.colors.nutrition.calorie[level].graphic;
   const hasExercise = exerciseAdded > 0;
   return (
     // 中身の高さに合わせる小さいシート。右上の × は SheetScreen が出す
@@ -112,7 +110,7 @@ const BalanceSheet = memo(function BalanceSheet({
 
       <View style={styles.balanceHero}>
         <Label size="sm" tone="secondary">{overshoot ? tr('statusCard.balance.over') : tr('statusCard.balance.remaining')}</Label>
-        <Text style={[styles.balanceHeroValue, isPastTolerance && { color: t.colors.nutrition.calorie.severeExceed.text }]}>
+        <Text style={[styles.balanceHeroValue, level !== 'within' && { color: t.colors.nutrition.calorie[level].text }]}>
           {Math.abs(remaining).toLocaleString()}
         </Text>
         <Text style={styles.balanceHeroUnit}>kcal</Text>
@@ -157,7 +155,7 @@ const BalanceSheet = memo(function BalanceSheet({
           label={tr('statusCard.balance.remaining')}
           value={remaining}
           emphasis="strong"
-          tone={isPastTolerance ? 'alert' : undefined}
+          tone={isSevere ? 'alert' : undefined}
         />
       </View>
 

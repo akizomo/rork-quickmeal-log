@@ -11,7 +11,7 @@ import { radius } from '@/design-system/tokens/primitives/radius';
 import { CalorieOverflowRing } from '@/components/CalorieOverflowRing';
 import { MiniProgressBar } from '@/components/MiniProgressBar';
 import { useAppState } from '@/providers/app-state-provider';
-import { adjustedTargetKcal, getTdeeExerciseKcalForDate } from '@/utils/goals';
+import { CALORIE_WITHIN_RATIO, calorieBudgetLevel, adjustedTargetKcal, getTdeeExerciseKcalForDate } from '@/utils/goals';
 import { formatDateKey } from '@/utils/nutrition';
 import {
   addDays,
@@ -199,9 +199,7 @@ export function WeeklyStatsView() {
       if (kcal <= 0) return t.colors.nutrition.calorie.track;
       if (dayTarget <= 0) return t.colors.nutrition.calorie.within.graphic;
       const ratio = kcal / dayTarget;
-      if (ratio <= 1.1) return t.colors.nutrition.calorie.within.graphic;
-      if (ratio <= 1.3) return t.colors.nutrition.calorie.mildExceed.graphic;
-      return t.colors.nutrition.calorie.severeExceed.graphic;
+      return t.colors.nutrition.calorie[calorieBudgetLevel(ratio)].graphic;
     },
     [t]
   );
@@ -221,7 +219,7 @@ export function WeeklyStatsView() {
     const total = logged.reduce((sum, [, macro]) => sum + macro.kcal, 0);
     const avg = Math.round(total / logged.length);
     const exceeded = dailyEntries.filter(
-      ([, macro], i) => macro.kcal > 0 && dayTargets[i] > 0 && macro.kcal / dayTargets[i] > 1.1
+      ([, macro], i) => macro.kcal > 0 && dayTargets[i] > 0 && macro.kcal / dayTargets[i] > CALORIE_WITHIN_RATIO
     ).length;
     const days = dailyEntries
       .map(([key, macro]) => {
