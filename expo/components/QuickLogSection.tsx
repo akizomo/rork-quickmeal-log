@@ -45,7 +45,7 @@ export const QUICK_LOG_TOKENS = {
   buttonHeightCompact: 52,
   buttonHeightDefault: 56,
   buttonHeightLarge: 68,
-  buttonRadius: 16,
+  buttonRadius: radius['2xl'],
   iconContainerSize: 24,
   iconContainerRadius: 12,
   iconSize: 19,
