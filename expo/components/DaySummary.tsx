@@ -14,6 +14,7 @@ import { useCountUp } from '@/components/motion/useCountUp';
 import { Body, Caption, Icon, Label, useTheme, type Theme } from '@/design-system';
 import { useDayStatus } from '@/hooks/useDayStatus';
 import { useT } from '@/hooks/useT';
+import { isPastTolerance } from '@/utils/calorie-tolerance';
 
 type MotionStyle = Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
 
@@ -23,6 +24,7 @@ export const DaySummary = memo(function DaySummary({
   heroStyle,
   restStyle,
   onHeroLayout,
+  passThrough,
 }: {
   viewedDate?: Date;
   /** 「食べた量 / 目標」タップ時のコールバック (ログのページを開く) */
@@ -30,6 +32,8 @@ export const DaySummary = memo(function DaySummary({
   heroStyle?: MotionStyle;
   restStyle?: MotionStyle;
   onHeroLayout?: (height: number) => void;
+  /** ログのページに重ねるとき: 押せる場所以外の指は下のページに通す (どこからでも下へ引いて閉じられる) */
+  passThrough?: boolean;
 }) {
   const t = useTheme();
   const tr = useT();
@@ -43,39 +47,42 @@ export const DaySummary = memo(function DaySummary({
   );
 
   const remaining = effectiveTarget - Math.round(dayMacro.kcal);
+  // 少しの超過は「こえた」と言わず、+N だけにする (旧リングと同じ許容幅)
+  const pastTolerance = isPastTolerance(effectiveTarget > 0 ? dayMacro.kcal / effectiveTarget : 0);
   const overTarget = remaining < 0;
   // 記録・取り消し・削除のたびに、数字が前の値から数えて移る
   const shownRemaining = useCountUp(remaining);
   const shownEaten = useCountUp(Math.round(dayMacro.kcal));
 
   return (
-    <View>
-      <View>
+    <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
+      <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
           <Pressable
             onPress={() => router.push('/balance')}
             testID="status-ring-area"
             accessibilityRole="button"
             // ラベルは子の文字の読み上げを置き換えるので、数字も入れる
-            accessibilityLabel={`${overTarget ? tr('home.status.over') : tr('home.status.remaining')} ${Math.abs(remaining)} kcal、${tr('statusCard.a11y.showBalance')}`}
+            accessibilityLabel={`${pastTolerance ? tr('home.status.over') : overTarget ? '+' : tr('home.status.remaining')} ${Math.abs(remaining)} kcal、${tr('statusCard.a11y.showBalance')}`}
             accessibilityHint={tr('statusCard.a11y.showBalanceHint')}
             style={({ pressed }) => [styles.heroPress, pressed && { opacity: 0.6 }]}
           >
             {/* 言葉は数えている途中の値に合わせる (最終値に合わせると、超えた瞬間に「こえた 200」と読める) */}
-            <Caption tone="secondary">{shownRemaining < 0 ? tr('home.status.over') : tr('home.status.remaining')}</Caption>
+            <Caption tone="secondary">{shownRemaining >= 0 ? tr('home.status.remaining') : pastTolerance ? tr('home.status.over') : 'kcal'}</Caption>
             {/* 画面でいちばん大きい数字。アプリ最大の文字 (display 44px を超える) の意図的なヒーロー例外 (balanceHeroValue と同じ扱い) */}
             {/* 64px はもともと大きいので、文字サイズ設定による拡大は 1.2 倍まで (これ以上は横幅と下の行を壊す) */}
             {/* 縮めるのは大きい数字だけ (言葉まで縮めると読めなくなる) */}
             <Animated.View style={heroStyle} onLayout={(e) => onHeroLayout?.(e.nativeEvent.layout.height)}>
-              <Text style={styles.heroValue} maxFontSizeMultiplier={1.2} testID="status-remaining-value">{Math.abs(shownRemaining).toLocaleString()}</Text>
+              <Text style={styles.heroValue} maxFontSizeMultiplier={1.2} testID="status-remaining-value">{shownRemaining < 0 && !pastTolerance ? '+' : ''}{Math.abs(shownRemaining).toLocaleString()}</Text>
             </Animated.View>
           </Pressable>
 
       </View>
-      <Animated.View style={[styles.rest, restStyle]}>
-          <View style={styles.subRow}>
+      <Animated.View style={[styles.rest, restStyle]} pointerEvents={passThrough ? 'box-none' : 'auto'}>
+          <View style={styles.subRow} pointerEvents={passThrough ? 'box-none' : 'auto'}>
             <Pressable
               onPress={onFoodPress}
               disabled={!onFoodPress}
+              pointerEvents={onFoodPress ? 'auto' : 'none'}
               testID="status-food-area"
               accessibilityRole="button"
               accessibilityLabel={`${Math.round(dayMacro.kcal)} ${tr('home.status.ofTarget', { kcal: effectiveTarget })}、${tr('statusCard.a11y.openMealLog')}`}
@@ -102,7 +109,7 @@ export const DaySummary = memo(function DaySummary({
             </Pressable>
           </View>
         {/* PFC: 「P 42/100」+ 細いバー。超えたぶんは暖色 */}
-        <View style={styles.pfcMiniRow}>
+        <View style={styles.pfcMiniRow} pointerEvents={passThrough ? 'none' : 'auto'}>
           <MiniProgressBar
             compact
             letter="P"

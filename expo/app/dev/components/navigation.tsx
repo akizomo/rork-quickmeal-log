@@ -109,7 +109,7 @@ export default function NavigationScreen() {
             />
           </View>
 
-          <Text style={subTitle(t)}>variant=&quot;compact&quot; (実装例: ホームのタブ行。左詰め・選択中だけ太字と下線)</Text>
+          <Text style={subTitle(t)}>variant=&quot;compact&quot; (実装例: ホームのタブ行。左詰め・選択中はうしろにピル)</Text>
           <View style={{ backgroundColor: t.colors.surface.default, borderRadius: t.radius['2xl'], padding: t.spacing['4'] }}>
             <Tabs
               variant="compact"

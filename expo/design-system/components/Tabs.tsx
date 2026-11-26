@@ -41,11 +41,11 @@ interface Props<T extends string = string> {
   testID?: string;
   /**
    * primary (既定): M3 Primary tabs。幅を等分し、行の下に区切り線、選択中の下線がスライドする。
-   * compact: 小さな文字のタブを左から詰めて並べる。選択中だけ太字 + 細い下線。区切り線なし。
+   * compact: 小さな文字のタブを左から詰めて並べる。選択中はうしろに丸いピル (YouTube 風)。区切り線なし。
    *   ほかの要素 (例: ホームのキー) より主張させたくない場所用 (PRD v1.25 §6.10 のホームのタブ行)。
    */
   variant?: 'primary' | 'compact';
-  /** compact のみ: 下線の位置を「何番目か」の小数で外から動かす (ページを指で送る画面と同じ値を渡すと、下線も指に付いてくる) */
+  /** compact のみ: ピルの位置を「何番目か」の小数で外から動かす (ページを指で送る画面と同じ値を渡すと、ピルも指に付いてくる) */
   position?: SharedValue<number>;
 }
 
@@ -80,6 +80,8 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
 
   return (
     <View style={[styles.compactRow, style]} testID={testID} accessibilityRole="tablist">
+      {/* ピルは文字のうしろ (先に描く) */}
+      <Reanimated.View pointerEvents="none" style={[styles.compactIndicator, { backgroundColor: t.colors.surface.raised }, indicator]} />
       {items.map((item) => {
         const selected = item.key === value;
         return (
@@ -91,7 +93,7 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
               setLayouts((prev) =>
                 prev[item.key]?.x === x && prev[item.key]?.width === width ? prev : { ...prev, [item.key]: { x, width } });
             }}
-            hitSlop={{ top: 12, bottom: 8, left: 10, right: 10 }}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             style={({ pressed }) => [styles.compactTab, pressed && { transform: [{ scale: 0.94 }] }]}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
@@ -101,7 +103,8 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
               maxFontSizeMultiplier={1.4}
               style={[
                 styles.compactLabel,
-                { color: selected ? t.colors.content.primary : t.colors.content.secondary, fontWeight: selected ? '700' : '500' },
+                // 太さは変えない (切り替えで幅が変わると、ピルと隣の文字が揺れる)
+                { color: selected ? t.colors.content.primary : t.colors.content.secondary },
               ]}
             >
               {item.label}
@@ -109,7 +112,6 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
           </Pressable>
         );
       })}
-      <Reanimated.View pointerEvents="none" style={[styles.compactIndicator, { backgroundColor: t.colors.content.primary }, indicator]} />
     </View>
   );
 }
@@ -246,23 +248,25 @@ const styles = StyleSheet.create({
   },
   compactRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 20,
+    alignItems: 'center',
+    gap: 4,
   },
   compactTab: {
     alignItems: 'center',
-    paddingTop: 8,
-    paddingBottom: 8,
+    justifyContent: 'center',
+    minHeight: 36,
+    paddingHorizontal: 14,
   },
   compactLabel: {
     fontSize: fs.sm,
+    fontWeight: '600',
   },
   compactIndicator: {
     position: 'absolute',
     left: 0,
+    top: 0,
     bottom: 0,
-    height: 2,
-    borderRadius: 1,
+    borderRadius: 9999,
   },
   indicator: {
     position: 'absolute',

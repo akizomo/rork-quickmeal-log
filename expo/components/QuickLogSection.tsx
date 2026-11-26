@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  type GestureResponderEvent,
   type LayoutChangeEvent,
   Pressable,
   ScrollView,
@@ -101,6 +102,7 @@ function QuickLogButton({
   // 押した手応えは UI スレッドで動かす。記録すると画面全体が描き直されて JS が一瞬忙しくなるので、
   // JS 駆動 (RN Animated) だと指を離してもキーが沈んだまま固まって見えた
   const scale = useSharedValue(1);
+  const swiped = React.useContext(SwipedContext);
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const registry = useMemo(() => buildRegistry(locale, uiLanguage), [locale, uiLanguage]);
@@ -118,6 +120,7 @@ function QuickLogButton({
   };
 
   const handlePress = () => {
+    if (swiped.current) return;
     if (hasIdentities) {
       const first = bucketIdentities[0];
       if (item.quickTapDisabled || first?.quickTapDisabled) {
@@ -133,6 +136,7 @@ function QuickLogButton({
   };
 
   const handleLongPress = () => {
+    if (swiped.current) return;
     if (hasIdentities) {
       openIdentityLogSheet(bucketKey, { sourceTab: mode });
     }
@@ -175,6 +179,12 @@ function QuickLogButton({
 
 const FREQUENT_TAB_OPTION = { key: 'frequent' as const, label: '⭐️' };
 
+/** これ以上指が動いたら、タップ・長押しではなくスワイプとみなす (面が動き出す SWIPE_START_PX より小さくする) */
+const TAP_SLOP_PX = 8;
+
+/** いまの指の動きがスワイプかどうか。キーの面が書き、キーとピルが押す前に読む */
+const SwipedContext = React.createContext<React.RefObject<boolean>>({ current: false });
+
 /**
  * ⭐️ の候補数の上限。実際に並ぶ数は「9ボタングリッドの高さに収まる行まで」で、
  * 画面幅と名前の長さで変わる (ROADMAP §3.0 2026-10-10)。
@@ -212,6 +222,8 @@ const FrequentPills = memo(function FrequentPills({
   const router = useRouter();
   const t = useTheme();
   const tr = useT();
+  const swiped = React.useContext(SwipedContext);
+  const tap = (action: () => void) => () => { if (!swiped.current) action(); };
   // 測定の進行。親が key で作り直すので、ここでは初期値だけ持つ。
   // autoCount: いま並べている自動分の数 / pass: 測り直しの回数 (子を作り直すための key)
   const [autoCount, setAutoCount] = useState(auto.length);
@@ -264,8 +276,8 @@ const FrequentPills = memo(function FrequentPills({
           // 長い名前は1行で切る (ピルが枠の幅を超えないように)
           style={styles.pillButton}
           labelStyle={styles.pillLabel}
-          onPress={() => void recordMyFood(item.myFoodId, 1, 'frequent')}
-          onLongPress={() => router.push({ pathname: '/my-food-log', params: { id: item.myFoodId, source: 'frequent' } })}
+          onPress={tap(() => void recordMyFood(item.myFoodId, 1, 'frequent'))}
+          onLongPress={tap(() => router.push({ pathname: '/my-food-log', params: { id: item.myFoodId, source: 'frequent' } }))}
           delayLongPress={320}
           testID={`frequent-pill-myfood-${item.myFoodId}`}
         />
@@ -274,13 +286,13 @@ const FrequentPills = memo(function FrequentPills({
           label={item.label}
           variant="raised"
           size="sm"
-          onPress={() => void quickLogIdentity(item.identityId, 'frequent', { frequentSource: item.source })}
-          onLongPress={() =>
+          onPress={tap(() => void quickLogIdentity(item.identityId, 'frequent', { frequentSource: item.source }))}
+          onLongPress={tap(() =>
             openIdentityLogSheet(item.bucketKey as BucketKey, {
               identityId: item.identityId,
               sourceTab: 'frequent',
               frequentSource: item.source,
-            })
+            }))
           }
           delayLongPress={320}
           testID={`frequent-pill-${item.identityId}`}
@@ -311,7 +323,7 @@ const FrequentPills = memo(function FrequentPills({
             label={tr('quicklog.frequent.edit')}
             variant="plain"
             size="sm"
-            onPress={() => router.push('/frequent-edit')}
+            onPress={tap(() => router.push('/frequent-edit'))}
             accessibilityLabel={tr('quicklog.frequent.editA11y')}
             testID="frequent-edit-open"
           />
@@ -404,7 +416,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
   const panelHeight = buttonHeight * 3 + gridGap * 2;
 
   // キーの面は横に並んだページ。指に 1:1 で付いてきて、隣の面が見えたまま切り替わる (中身が消えない)。
-  // タブの下線も同じ値 (position = 何ページ目か) で動く。端では重くなる。
+  // タブのピルも同じ値 (position = 何ページ目か) で動く。端では重くなる。
   // この面は日付ページャーの兄弟 (上に重ねた層) なので、ここの横スワイプで日は変わらない。
   const tabIndex = Math.max(0, segmentOptions.findIndex((o) => o.key === activeTab));
   const pageCount = segmentOptions.length;
@@ -445,6 +457,18 @@ export const QuickLogSection = memo(function QuickLogSection() {
       scheduleOnRN(selectPage, target);
     });
 
+  // 指が少しでも流れたら、離したときに下のキーを記録しない
+  const swiped = React.useRef(false);
+  const touchStart = React.useRef({ x: 0, y: 0 });
+  const onTouchStart = useCallback((e: GestureResponderEvent) => {
+    touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+    swiped.current = false;
+  }, []);
+  const onTouchMove = useCallback((e: GestureResponderEvent) => {
+    const { pageX, pageY } = e.nativeEvent;
+    if (Math.hypot(pageX - touchStart.current.x, pageY - touchStart.current.y) > TAP_SLOP_PX) swiped.current = true;
+  }, []);
+
   const stripStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -position.get() * stride }] }), [stride]);
 
   const renderGrid = (mode: 'ingredient' | 'dish') => {
@@ -478,7 +502,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
   return (
     <View style={styles.section} testID="quick-log-section">
       <View style={styles.segmentRow}>
-        {/* 小さな文字のタブ (食材 / 一皿料理 / ⭐️)。左詰め・選択中だけ太字と下線 (PRD v1.25 §6.10) */}
+        {/* 小さな文字のタブ (食材 / 一皿料理 / ⭐️)。左詰め・選択中はうしろにピル (PRD v1.25 §6.10) */}
         <Tabs
           variant="compact"
           items={segmentOptions}
@@ -501,8 +525,11 @@ export const QuickLogSection = memo(function QuickLogSection() {
         />
       </View>
 
+      <SwipedContext.Provider value={swiped}>
       <GestureDetector gesture={pan}>
         <View
+          onTouchStart={onTouchStart}
+          onTouchMove={onTouchMove}
           style={{ height: panelHeight }}
           onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
           testID="quick-log-panel"
@@ -534,6 +561,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
           </Reanimated.View>
         </View>
       </GestureDetector>
+      </SwipedContext.Provider>
     </View>
   );
 });

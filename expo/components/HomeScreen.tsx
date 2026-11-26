@@ -20,6 +20,7 @@ import { useAppState } from '@/providers/app-state-provider';
 import { useHealthSyncContext } from '@/providers/health-sync-provider';
 import { TRIAL_DURATION_DAYS, TRIAL_REMINDER_DAYS } from '@/constants/onboarding';
 import { getEffectiveSubscriptionStatus, trialDaysRemaining, adjustedTargetKcal, calcBaselineActiveKcal, stepsToActiveKcal } from '@/utils/goals';
+import { isPastTolerance } from '@/utils/calorie-tolerance';
 import { formatDateKey } from '@/utils/nutrition';
 import { formatShortDay, isSameDay, sumForDate } from '@/utils/history';
 
@@ -190,7 +191,7 @@ function WeekBars({
 
         const ratio = !isFuture && consumed > 0 && target > 0 ? consumed / target : 0;
         const fill = Math.min(ratio, 1);
-        const over = ratio > 1;
+        const over = isPastTolerance(ratio);
         const tappable = !isFuture;
         return (
           <Pressable
@@ -213,7 +214,7 @@ function WeekBars({
                 style={{
                   borderRadius: radius.full,
                   backgroundColor: over
-                    ? t.colors.nutrition.calorie.mildExceed.graphic
+                    ? t.colors.nutrition.calorie.severeExceed.graphic
                     : t.colors.nutrition.calorie.within.graphic,
                 }}
               />
@@ -324,9 +325,9 @@ export function HomeScreen() {
         onOpenChange={setLogOpen}
       />
       {anchor ? (
-        // 見るためだけの複製。触る操作は下のページに通す (この上から下へ引いてもログが閉じる)
+        // 画面に残る複製。ログが開いている間は数字と消費を押せる。それ以外の指は下のページに通す
         <Animated.View
-          pointerEvents="none"
+          pointerEvents={logOpen ? 'box-none' : 'none'}
           accessibilityElementsHidden={!logOpen}
           style={[
             styles.floatingSummary,
@@ -339,6 +340,7 @@ export function HomeScreen() {
         >
           <DaySummary
             viewedDate={viewedDate}
+            passThrough
             onHeroLayout={setHeroHeight}
             heroStyle={{ transformOrigin: '50% 0%', transform: [{ scale: logPageY.interpolate({ ...progressRange, outputRange: [SUMMARY_HERO_SCALE, 1] }) }] }}
             restStyle={{ transform: [{ translateY: logPageY.interpolate({ ...progressRange, outputRange: [-heroShrink, 0] }) }] }}

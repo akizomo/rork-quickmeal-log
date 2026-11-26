@@ -4,19 +4,20 @@ import {
   Animated,
   PanResponder,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-import Reanimated, { FadeOutLeft, LinearTransition, ReduceMotion } from 'react-native-reanimated';
+// 一覧は gesture-handler の ScrollView を使う。標準の ScrollView だと横の指の動きも先に奪われ、行の左スワイプが始まらない
+import { ScrollView } from 'react-native-gesture-handler';
+import Reanimated, { Easing, FadeOutLeft, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SwipeToDelete } from '@/components/SwipeToDelete';
 import { Icon, IconButton, Label, MealLogCard, useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
-import { duration, spring } from '@/design-system/tokens/primitives/motion';
-import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
+import { duration, easing, spring } from '@/design-system/tokens/primitives/motion';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { useDayStatus } from '@/hooks/useDayStatus';
@@ -25,6 +26,7 @@ import { FoodLog } from '@/types/nutrition';
 import { formatShortDay, isSameDay, logsForDate } from '@/utils/history';
 import { getLogDisplayInfo } from '@/utils/log-display';
 import { resolveLogEditRoute } from '@/utils/log-edit-route';
+import { isPastTolerance } from '@/utils/calorie-tolerance';
 import { formatDateKey } from '@/utils/nutrition';
 
 type SnapStage = 'peek' | 'full';
@@ -57,6 +59,8 @@ function LogListItem({
   onEditMyFood: (log: FoodLog) => void;
 }) {
   const { deleteLog, openIdentityLogSheet, settings } = useAppState();
+  const t = useTheme();
+  const tr = useT();
   const display = getLogDisplayInfo(log, settings.uiLanguage);
   const handlePress = () => {
     // 編集の入口は resolveLogEditRoute が必ず 1 つに決める (utils/log-edit-route.ts)。
@@ -72,6 +76,8 @@ function LogListItem({
     onEditNumeric(log);
   };
   return (
+    // 左へ引いて離すと消える (ゴミ箱アイコンと同じ。取り消せる)
+    <SwipeToDelete onDelete={() => deleteLog(log.id)} accessibilityLabel={tr('common.delete')} testID={`log-swipe-${log.id}`}>
     <MealLogCard onPress={handlePress} testID={`log-item-${log.id}`}>
       <MealLogCard.Header
         title={display.title}
@@ -92,6 +98,7 @@ function LogListItem({
         addonsTestID={`log-topping-${log.id}`}
       />
     </MealLogCard>
+    </SwipeToDelete>
   );
 }
 
@@ -263,8 +270,11 @@ export const DayLogBottomSheet = memo(
         style={[
           StyleSheet.absoluteFill,
           {
-            // 地は水の色。ホームの水の中へ潜っていくように見せる (試作どおり)。目標を超えた日は暖色
-            backgroundColor: ratio > 1 ? t.colors.nutrition.calorie.mildExceed.background : t.colors.nutrition.calorie.within.background,
+            // 地は水の色。ホームの水の中へ潜っていくように見せる (試作どおり)。許容幅を超えた日は暖色。
+            // 何も食べていない日は水が無いので、地も無地にする
+            backgroundColor: ratio <= 0
+              ? t.colors.surface.default
+              : isPastTolerance(ratio) ? t.colors.nutrition.calorie.severeExceed.background : t.colors.nutrition.calorie.within.background,
             opacity: bgOpacity,
           },
         ]}
@@ -316,12 +326,12 @@ export const DayLogBottomSheet = memo(
               <Text style={[styles.emptyText, { color: t.colors.content.secondary }]}>{tr('dayLog.emptyText')}</Text>
             </View>
           ) : (
-            // 消した行は薄れて抜け、下の行がバネで詰まる
+            // 消した行は薄れて抜け、下の行が弾まずに詰まる
             dayLogs.map((log) => (
               <Reanimated.View
                 key={log.id}
                 exiting={FadeOutLeft.duration(duration.short).reduceMotion(ReduceMotion.System)}
-                layout={LinearTransition.springify().damping(physicalSpring.settle.damping).stiffness(physicalSpring.settle.stiffness).reduceMotion(ReduceMotion.System)}
+                layout={LinearTransition.duration(duration.medium).easing(Easing.bezierFn(...easing.standard)).reduceMotion(ReduceMotion.System)}
               >
                 <LogListItem log={log} onEditNumeric={handleEditNumeric} onEditMyFood={handleEditMyFood} />
               </Reanimated.View>

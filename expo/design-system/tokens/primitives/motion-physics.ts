@@ -3,8 +3,8 @@
  * 物理パラメータで指定する Reanimated にはこちらを使う。用途の分け方は motion.ts と同じ。
  */
 export const physicalSpring = {
-  /** 指を離したあとのページ送り・下線: 素早く、ほぼ行き過ぎない */
-  snap: { damping: 22, stiffness: 240, mass: 0.9 },
+  /** 指を離したあとのページ送り・タブのピル: 素早く、行き過ぎない */
+  snap: { damping: 30, stiffness: 240, mass: 0.9 },
   /** 数値バー: なめらかに伸びて、ごくわずかに行き過ぎる */
   settle: { damping: 16, stiffness: 120, mass: 1 },
   /** 押したキーが戻る: 軽く弾む */

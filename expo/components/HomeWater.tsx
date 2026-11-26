@@ -1,6 +1,6 @@
 /**
  * HomeWater — 画面全体の水位 (PRD v1.25 §6.10)。下から、今日の目標に対して食べたぶんだけ満ちる。
- * 目標ちょうどで画面の8割。超えたら暖色。目標の位置は、画面右端の小さな刻みで示す。
+ * 目標ちょうどで画面の8割。許容幅 (15%) を超えたら暖色。目標の位置は、画面右端の小さな刻みで示す。
  *
  * 描画は Skia、動きは Reanimated で、すべて UI スレッドで計算する (JS スレッドを使わない)。
  * 液体らしさ:
@@ -27,6 +27,7 @@ import {
 import { useTheme } from '@/design-system';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { isPastTolerance } from '@/utils/calorie-tolerance';
 
 /** 目標ちょうどのときの水位 (画面の高さに対する割合)。腹八分目 = 8割。超えても上に2割の余白がある */
 export const GOAL_LEVEL = 0.8;
@@ -101,7 +102,7 @@ export const HomeWater = memo(function HomeWater({ ratio, height }: { ratio: num
   const depthStart = useDerivedValue(() => vec(0, base.get()));
 
   if (height <= 0) return null;
-  const tone = ratio > 1 ? t.colors.nutrition.calorie.mildExceed : t.colors.nutrition.calorie.within;
+  const tone = isPastTolerance(ratio) ? t.colors.nutrition.calorie.severeExceed : t.colors.nutrition.calorie.within;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="home-water" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

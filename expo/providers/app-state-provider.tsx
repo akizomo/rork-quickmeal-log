@@ -14,7 +14,6 @@ import { AppSettings, BodyFatEntry, DailyActivitySummary, ExerciseLog, FoodLog, 
 import type { DiagnosticsData } from '@/types/diagnostics';
 import { ENTITLEMENT_ID } from '@/constants/iap';
 import { addCustomerInfoListener, getCustomerInfo, restorePurchases as iapRestore } from '@/utils/iap';
-import { usualAmountForIdentity } from '@/utils/usual-amount';
 import { QuickLogHistoryMap, QuickLogSelection, QuickLogTabKey } from '@/types/quick-log';
 import { formatDateKey, generateId, getDefaultModeByTime, getMealSlot, sumToday } from '@/utils/nutrition';
 import { adjustedTargetKcal, calcBaselineActiveKcal, calcExerciseGrossKcal, calcExerciseNetKcal, EXERCISE_TYPES, stepsToActiveKcal } from '@/utils/goals';
@@ -38,7 +37,7 @@ import { track } from '@/utils/analytics';
 import type { MealLogSource } from '@/types/analytics';
 import { isDeletedHealthWorkout, pruneDeletedHealthWorkouts, toDeletedHealthWorkout } from '@/utils/health-sync/deleted-workouts';
 import { widgetUpdateKcal, widgetDrainPendingQueue, widgetUpdateCategories, widgetUpdateUiLanguage } from '@/utils/widget-bridge';
-import { resolveLog, ResolveInput, ResolveResult } from '@/utils/identity-resolver';
+import { resolveLog, ResolveResult } from '@/utils/identity-resolver';
 import { logDraftToFoodLog } from '@/utils/identity-log-bridge';
 import { buildRegistry, getBucketDef, getIdentity } from '@/constants/identity';
 import { resolveWidgetEntryIdentityId } from '@/utils/widget-entry';
@@ -723,15 +722,12 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
         console.log('[app-state] quickLogIdentity: unknown identity', identityId);
         return null;
       }
-      // 量はシートと同じく いつもの量 → 既定値 の順 (PRD §6.5.1)
-      const input: ResolveInput = {
-        originIdentityId: identityId,
-        amountValue: usualAmountForIdentity(logs, identity, undefined),
-      };
-      const resolved = resolveLog(input);
+      // タップは常に標準の量 (PRD §6.5.1)。人によって変わると、押した結果が予想できなくなる。
+      // 「いつもの量」は長押しのシートで選べる
+      const resolved = resolveLog({ originIdentityId: identityId });
       return submitIdentityLog(resolved, { sourceTab, frequentSource: opts?.frequentSource });
     },
-    [logs, submitIdentityLog]
+    [submitIdentityLog]
   );
 
   const undoLastLog = useCallback(() => {
