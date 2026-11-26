@@ -101,12 +101,22 @@ export const BalanceFormula = memo(function BalanceFormula({ viewedDate }: { vie
           </View>
         </Card>
       ) : proposal ? (
-        <Button
-          label={proposal === 'over' ? tr('statusCard.weeklyBalance.modalProposeOver') : tr('statusCard.weeklyBalance.modalProposeUnder')}
-          accessibilityLabel={tr('statusCard.weeklyBalance.startA11y')}
-          variant="raised"
-          onPress={() => router.push('/weekly-balance')}
-        />
+        // 状況の説明 (読むもの) と、押すものを分ける。長い文をボタンにすると、お知らせかボタンか分からない
+        <Card variant="raised" style={styles.proposal} testID="balance-proposal">
+          <View style={styles.rowName}>
+            <Label size="sm">
+              {proposal === 'over' ? tr('statusCard.weeklyBalanceBanner.proposeOver') : tr('statusCard.weeklyBalanceBanner.proposeUnder')}
+            </Label>
+            <Caption tone="secondary">{tr('statusCard.weeklyBalance.proposeHint')}</Caption>
+          </View>
+          <Button
+            label={tr('statusCard.weeklyBalanceBanner.look')}
+            accessibilityLabel={tr('statusCard.weeklyBalance.startA11y')}
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push('/weekly-balance')}
+          />
+        </Card>
       ) : null}
     </View>
   );
@@ -142,5 +152,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: t.spacing['3'] },
   rowName: { flex: 1, gap: t.spacing['0.5'] },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: t.colors.border.default },
+  proposal: { flexDirection: 'row', alignItems: 'center', gap: t.spacing['3'] },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: t.spacing['2'] },
 });

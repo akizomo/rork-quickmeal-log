@@ -1057,8 +1057,7 @@
     },
     "weeklyBalance": {
       "modalActive": "今週の残りで調整中",
-      "modalProposeOver": "今週は少し多め — 残りの日で合わせる",
-      "modalProposeUnder": "今週は少し少なめ — 残りの日で合わせる",
+      "proposeHint": "残りの日で合わせられます",
       "details": "くわしく",
       "detailsA11y": "今週の調整をくわしく見る",
       "stop": "やめる",

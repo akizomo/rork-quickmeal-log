@@ -1057,8 +1057,7 @@
     },
     "weeklyBalance": {
       "modalActive": "Evening out this week",
-      "modalProposeOver": "A bit high this week — even it out",
-      "modalProposeUnder": "A bit low this week — even it out",
+      "proposeHint": "You can even it out over the rest of the week",
       "details": "Details",
       "detailsA11y": "See this week's balance",
       "stop": "Stop",
