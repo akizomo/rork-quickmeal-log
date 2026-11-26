@@ -1,10 +1,10 @@
-import React, { memo, useCallback, useMemo } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { memo, useContext, useMemo, useRef } from 'react';
+import { Alert, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MiniProgressBar } from '@/components/MiniProgressBar';
-import { useCountUp } from '@/components/motion/useCountUp';
+import { DaySummary } from '@/components/DaySummary';
+import { HomeSummaryContext } from '@/components/home-summary-context';
 import { ACTIVITY_LEVEL_I18N_KEY } from '@/constants/onboarding';
-import { Body, Button, Caption, Icon, Label, SheetScreen, useTheme, type Theme } from '@/design-system';
+import { Body, Button, Caption, Label, SheetScreen, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs, letterSpacing as ls } from '@/design-system/tokens/primitives/typography';
@@ -397,14 +397,8 @@ export const StatusCard = memo(function StatusCard({
   const t = useTheme();
   const tr = useT();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const router = useRouter();
 
-  const { dateKey, isToday, dayMacro, effectiveTarget, effectiveExerciseKcal, effectivePfc } = useDayStatus(viewedDate);
-
-  const openExerciseSheet = useCallback(
-    () => router.push({ pathname: '/exercise', params: { dateKey } }),
-    [router, dateKey],
-  );
+  const { dateKey, isToday, dayMacro, effectiveTarget } = useDayStatus(viewedDate);
 
   const weeklyProposal: 'over' | 'under' | null =
     !weeklyBalanceActive && isWeeklyBalanceWorthProposing(weeklyBalance.balanceKcal, profile.targetCalories)
@@ -447,11 +441,8 @@ export const StatusCard = memo(function StatusCard({
   );
   useProvideSheetProps('balance', balanceSheetProps);
 
-  const remaining = effectiveTarget - Math.round(dayMacro.kcal);
-  const overTarget = remaining < 0;
-  // 記録・取り消しのたびに、数字が前の値から数えて移る
-  const shownRemaining = useCountUp(remaining);
-  const shownEaten = useCountUp(Math.round(dayMacro.kcal));
+  const summary = useContext(HomeSummaryContext);
+  const anchorRef = useRef<React.ComponentRef<typeof View>>(null);
 
   return (
     <View style={styles.statusCard}>
@@ -459,87 +450,19 @@ export const StatusCard = memo(function StatusCard({
       {isToday ? <HomeNoticeSlot /> : null}
 
       <View style={styles.bottomGroup}>
-        {/* 数値まわり: のこり (大) / 「食べた量 / 目標 kcal」 · 「消費 +N ›」 (PRD v1.25 §6.10) */}
-        <View style={styles.numberBlock}>
-          <Pressable
-            onPress={() => router.push('/balance')}
-            testID="status-ring-area"
-            accessibilityRole="button"
-            // ラベルは子の文字の読み上げを置き換えるので、数字も入れる
-            accessibilityLabel={`${overTarget ? tr('home.status.over') : tr('home.status.remaining')} ${Math.abs(remaining)} kcal、${tr('statusCard.a11y.showBalance')}`}
-            accessibilityHint={tr('statusCard.a11y.showBalanceHint')}
-            style={({ pressed }) => [styles.heroPress, pressed && { opacity: 0.6 }]}
-          >
-            {/* 言葉は数えている途中の値に合わせる (最終値に合わせると、超えた瞬間に「こえた 200」と読める) */}
-            <Caption tone="secondary">{shownRemaining < 0 ? tr('home.status.over') : tr('home.status.remaining')}</Caption>
-            {/* 画面でいちばん大きい数字。アプリ最大の文字 (display 44px を超える) の意図的なヒーロー例外 (balanceHeroValue と同じ扱い) */}
-            {/* 64px はもともと大きいので、文字サイズ設定による拡大は 1.2 倍まで (これ以上は横幅と下の行を壊す) */}
-            <Text style={styles.heroValue} maxFontSizeMultiplier={1.2} testID="status-remaining-value">{Math.abs(shownRemaining).toLocaleString()}</Text>
-          </Pressable>
-
-          <View style={styles.subRow}>
-            <Pressable
-              onPress={onFoodPress}
-              disabled={!onFoodPress}
-              testID="status-food-area"
-              accessibilityRole="button"
-              accessibilityLabel={`${Math.round(dayMacro.kcal)} ${tr('home.status.ofTarget', { kcal: effectiveTarget })}、${tr('statusCard.a11y.openMealLog')}`}
-              hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
-              accessibilityHint={tr('statusCard.a11y.openMealLogHint')}
-              style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
-            >
-              <Label size="sm" tone="primary">{shownEaten.toLocaleString()}</Label>
-              <Body size="sm" tone="secondary">{' '}{tr('home.status.ofTarget', { kcal: effectiveTarget.toLocaleString() })}</Body>
-            </Pressable>
-            <Body size="sm" tone="secondary">·</Body>
-            <Pressable
-              onPress={openExerciseSheet}
-              testID="exercise-add-button"
-              accessibilityRole="button"
-              accessibilityLabel={`${tr('statusCard.burned')} ${effectiveExerciseKcal} kcal、${tr('statusCard.a11y.viewExerciseDetail')}`}
-              hitSlop={{ top: 12, bottom: 12, left: 4, right: 12 }}
-              accessibilityHint={tr('statusCard.a11y.viewExerciseDetailHint')}
-              style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
-            >
-              <Body size="sm" tone="secondary">{tr('statusCard.burned')}{' '}</Body>
-              <Label size="sm" tone="primary">{effectiveExerciseKcal > 0 ? `+${effectiveExerciseKcal.toLocaleString()}` : '—'}</Label>
-              <Icon name="chevronRight" size={12} color={t.colors.content.secondary} />
-            </Pressable>
-          </View>
-        </View>
-
-        {/* PFC: 「P 42/100」+ 細いバー。超えたぶんは暖色 */}
-        <View style={styles.pfcMiniRow}>
-          <MiniProgressBar
-            compact
-            letter="P"
-            label={tr('common.macros.protein')}
-            current={dayMacro.protein}
-            target={effectivePfc.protein}
-            textColor={t.colors.nutrition.protein.text}
-            graphicColor={t.colors.nutrition.protein.graphic}
-            trackColor={t.colors.nutrition.protein.background}
-          />
-          <MiniProgressBar
-            compact
-            letter="F"
-            label={tr('common.macros.fat')}
-            current={dayMacro.fat}
-            target={effectivePfc.fat}
-            textColor={t.colors.nutrition.fat.text}
-            graphicColor={t.colors.nutrition.fat.graphic}
-            trackColor={t.colors.nutrition.fat.background}
-          />
-          <MiniProgressBar
-            compact
-            letter="C"
-            label={tr('common.macros.carbs')}
-            current={dayMacro.carbs}
-            target={effectivePfc.carbs}
-            textColor={t.colors.nutrition.carbs.text}
-            graphicColor={t.colors.nutrition.carbs.graphic}
-            trackColor={t.colors.nutrition.carbs.background}
-          />
+        {/* 数値まわり。ログを開いている間は透明にして、縮みながら上へ移る複製 (HomeScreen) に場所を譲る */}
+        <View
+          ref={anchorRef}
+          // 位置を測るための入れ物なので、レイアウト上も消えないようにする
+          collapsable={false}
+          onLayout={() => {
+            const root = summary.rootRef.current;
+            if (root) anchorRef.current?.measureLayout(root, (_x, y, _w, height) => summary.report(dateKey, y, height));
+          }}
+        >
+          <Animated.View style={{ opacity: summary.originalOpacity }}>
+            <DaySummary viewedDate={viewedDate} onFoodPress={onFoodPress} />
+          </Animated.View>
         </View>
       </View>
     </View>
@@ -549,21 +472,7 @@ export const StatusCard = memo(function StatusCard({
 const makeStyles = (t: Theme) => StyleSheet.create({
   // 上にお知らせの席。のこりの数字と PFC は1つのかたまりにして、残りの空きの中央に置く (試作どおり)
   statusCard: { flexGrow: 1, paddingVertical: 4 },
-  bottomGroup: { flex: 1, justifyContent: 'center', gap: 20 },
-  numberBlock: { alignItems: 'center', gap: 6 },
-  heroPress: { alignItems: 'center' },
-  // 64px (display 44px を超える)。アプリで最大の文字。ホームの主役 (のこり) だけの意図的な例外。weight 300 で軽く見せる
-  heroValue: {
-    fontSize: 64,
-    fontWeight: '300',
-    color: t.colors.content.primary,
-    letterSpacing: -2,
-    lineHeight: 68,
-  },
-  // 文字を大きくしたときは折り返す (横に溢れて切れないように)
-  subRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 8 },
-  subItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  pfcMiniRow: { flexDirection: 'row', gap: 12, marginHorizontal: 12 },
+  bottomGroup: { flex: 1, justifyContent: 'center' },
   balanceCloseButton: {
     alignSelf: 'flex-end',
   },

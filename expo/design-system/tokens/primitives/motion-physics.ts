@@ -7,6 +7,8 @@ export const physicalSpring = {
   snap: { damping: 22, stiffness: 240, mass: 0.9 },
   /** 数値バー: なめらかに伸びて、ごくわずかに行き過ぎる */
   settle: { damping: 16, stiffness: 120, mass: 1 },
+  /** 押したキーが戻る: 軽く弾む */
+  pop: { damping: 12, stiffness: 320, mass: 0.7 },
   /** 水位: 液体らしく、重くゆっくり揺り戻す */
   liquid: { damping: 11, stiffness: 55, mass: 1.1 },
 } as const;

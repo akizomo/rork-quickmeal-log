@@ -2,9 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated,
   type LayoutChangeEvent,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,12 +11,12 @@ import {
   View,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useT } from '@/hooks/useT';
 
-import { Body, Button, Icon, IconButton, Label, useTheme } from '@/design-system';
-import { duration, spring } from '@/design-system/tokens/primitives/motion';
+import { Button, IconButton, useTheme } from '@/design-system';
+import { duration } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { Tabs } from '@/design-system';
@@ -26,10 +24,9 @@ import { useAppState } from '@/providers/app-state-provider';
 import { useLocale } from '@/hooks/useLocale';
 import type { BucketDef, BucketKey } from '@/types/identity';
 import { buildRegistry } from '@/constants/identity';
-import { deriveDefaultTab, FREQUENT_TAB_MIN_LOGS } from '@/utils/quick-log-history';
+import { deriveDefaultTab } from '@/utils/quick-log-history';
 import { composeFrequentItems, shouldShowFrequentTab, type FrequentItem } from '@/utils/frequent-pins';
 import type { QuickLogTabKey } from '@/types/quick-log';
-import { widgetRequestPin } from '@/utils/widget-bridge';
 
 /** キーの面の横スワイプ: この距離を超えて横に動いたらスワイプとみなす (それ未満はタップ・長押し) */
 const SWIPE_START_PX = 14;
@@ -101,7 +98,10 @@ function QuickLogButton({
   const t = useTheme();
   const tr = useT();
   const { foodRegion: locale, uiLanguage } = useLocale();
-  const scale = useRef(new Animated.Value(1)).current;
+  // 押した手応えは UI スレッドで動かす。記録すると画面全体が描き直されて JS が一瞬忙しくなるので、
+  // JS 駆動 (RN Animated) だと指を離してもキーが沈んだまま固まって見えた
+  const scale = useSharedValue(1);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const registry = useMemo(() => buildRegistry(locale, uiLanguage), [locale, uiLanguage]);
   const bucketKey = item.key;
@@ -109,16 +109,12 @@ function QuickLogButton({
   const hasIdentities = bucketIdentities.length > 0;
 
   const handlePressIn = () => {
-    Animated.timing(scale, {
-      toValue: 0.92,
-      duration: duration.fast,
-      useNativeDriver: true,
-    }).start();
+    scale.set(withTiming(0.92, { duration: duration.fast }));
   };
 
   const handlePressOut = () => {
     // 指を離すと弾んで戻る
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, ...spring.pop }).start();
+    scale.set(withSpring(1, { ...physicalSpring.pop, reduceMotion: ReduceMotion.System }));
   };
 
   const handlePress = () => {
@@ -130,7 +126,8 @@ function QuickLogButton({
       }
       if (first) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-        void quickLogIdentity(first.id, mode);
+        // 記録は次のフレームから。戻るアニメーションと触覚を先に走らせる
+        requestAnimationFrame(() => void quickLogIdentity(first.id, mode));
       }
     }
   };
@@ -142,7 +139,7 @@ function QuickLogButton({
   };
 
   return (
-    <Animated.View style={[styles.cell, { transform: [{ scale }], height }]}>
+    <Reanimated.View style={[styles.cell, { height }, pressStyle]}>
       <Pressable
         onPress={handlePress}
         onPressIn={handlePressIn}
@@ -172,7 +169,7 @@ function QuickLogButton({
           {item.label}
         </Text>
       </Pressable>
-    </Animated.View>
+    </Reanimated.View>
   );
 }
 

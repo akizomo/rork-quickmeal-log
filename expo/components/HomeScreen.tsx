@@ -1,9 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/hooks/useT';
 
+import { DaySummary } from '@/components/DaySummary';
+import { HomeSummaryContext } from '@/components/home-summary-context';
 import { DayLogBottomSheet, FULL_RATIO, PEEK_HEIGHT_PX, type DayLogBottomSheetRef } from '@/components/DayLogBottomSheet';
 import { HomeDatePager, type HomeDatePagerRef } from '@/components/HomeDatePager';
 import { HomeWater } from '@/components/HomeWater';
@@ -20,6 +22,10 @@ import { TRIAL_DURATION_DAYS, TRIAL_REMINDER_DAYS } from '@/constants/onboarding
 import { getEffectiveSubscriptionStatus, trialDaysRemaining, adjustedTargetKcal, calcBaselineActiveKcal, stepsToActiveKcal } from '@/utils/goals';
 import { formatDateKey } from '@/utils/nutrition';
 import { formatShortDay, isSameDay, sumForDate } from '@/utils/history';
+
+/** ログを開いたとき、数値まわりを置く位置 (安全領域の下から。上端の下向き矢印の下) と、大きい数字の縮み方 */
+const SUMMARY_TOP = 40;
+const SUMMARY_HERO_SCALE = 0.62;
 
 const Header = memo(function Header({
   viewedDate,
@@ -255,10 +261,42 @@ export function HomeScreen() {
   const [logPageY] = useState(() => new Animated.Value(closedY));
   const homeY = logPageY.interpolate({ inputRange: [0, closedY], outputRange: [-closedY, 0], extrapolate: 'clamp' });
 
+  // ログを開くとき、数値まわりだけは画面に残り、縮みながら上へ移る。
+  // 本物は押し出されるホームの中にあるので隠し、同じ値 (logPageY) で動く複製をページの上に重ねる。指に付いてくる。
+  const insets = useSafeAreaInsets();
+  const [anchors, setAnchors] = useState<Record<string, { y: number; height: number }>>({});
+  const [heroHeight, setHeroHeight] = useState(0);
+  const [logOpen, setLogOpen] = useState(false);
+  const slideRef = useRef<React.ComponentRef<typeof View>>(null);
+  const reportSummary = useCallback((dateKey: string, y: number, height: number) => {
+    if (height <= 0) return;
+    setAnchors((prev) => (prev[dateKey]?.y === y && prev[dateKey]?.height === height ? prev : { ...prev, [dateKey]: { y, height } }));
+  }, []);
+  const anchor = anchors[formatDateKey(viewedDate)];
+  const moving = logPageY.interpolate({ inputRange: [closedY - 1, closedY], outputRange: [1, 0], extrapolate: 'clamp' });
+  const still = logPageY.interpolate({ inputRange: [closedY - 1, closedY], outputRange: [0, 1], extrapolate: 'clamp' });
+  const hasAnchor = anchor != null;
+  const summaryContext = useMemo(
+    () => ({ originalOpacity: hasAnchor ? still : 1, rootRef: slideRef, report: reportSummary }),
+    // still は logPageY と closedY だけで決まる
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hasAnchor, closedY, reportSummary],
+  );
+  const progressRange = { inputRange: [0, closedY], extrapolate: 'clamp' as const };
+  // ログのページに残らないもの (ヘッダー・お知らせ・タブ・キー) は、開き始めで消え、閉じる終わりに現れる。
+  // 上へ寄る数値とキーが重なって見えないよう、3割動くまでに消し切る
+  const contentFade = logPageY.interpolate({ inputRange: [closedY * 0.7, closedY], outputRange: [0, 1], extrapolate: 'clamp' });
+  const heroShrink = heroHeight * (1 - SUMMARY_HERO_SCALE);
+  const compactHeight = anchor ? anchor.height - heroShrink : 0;
+
   return (
+    <HomeSummaryContext.Provider value={summaryContext}>
     <View style={styles.page} testID="home-screen" onLayout={onPageLayout}>
-      <Animated.View style={[styles.slide, { transform: [{ translateY: homeY }] }]}>
+      {/* 水は動かさない。ページの地として残り、ログのページの地の色へそのまま重なる (途中に段差を作らない) */}
       <HomeWater ratio={ratio} height={pageHeight} />
+      <Animated.View style={[styles.slide, { transform: [{ translateY: homeY }] }]}>
+      <View ref={slideRef} style={styles.slide} collapsable={false}>
+      <Animated.View style={[styles.safeArea, { opacity: contentFade }]}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.headerWrap}>
           <Header
@@ -276,15 +314,47 @@ export function HomeScreen() {
         <HomeDatePager ref={homeDatePagerRef} onViewedDateChange={setViewedDate} onFoodPress={openDayLogSheet} />
       </SafeAreaView>
       </Animated.View>
-      <DayLogBottomSheet ref={dayLogSheetRef} viewedDate={viewedDate} translateY={logPageY} />
+      </View>
+      </Animated.View>
+      <DayLogBottomSheet
+        ref={dayLogSheetRef}
+        viewedDate={viewedDate}
+        translateY={logPageY}
+        summaryHeight={compactHeight}
+        onOpenChange={setLogOpen}
+      />
+      {anchor ? (
+        // 見るためだけの複製。触る操作は下のページに通す (この上から下へ引いてもログが閉じる)
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden={!logOpen}
+          style={[
+            styles.floatingSummary,
+            {
+              opacity: moving,
+              transform: [{ translateY: logPageY.interpolate({ ...progressRange, outputRange: [insets.top + SUMMARY_TOP, anchor.y] }) }],
+            },
+          ]}
+          testID="floating-summary"
+        >
+          <DaySummary
+            viewedDate={viewedDate}
+            onHeroLayout={setHeroHeight}
+            heroStyle={{ transformOrigin: '50% 0%', transform: [{ scale: logPageY.interpolate({ ...progressRange, outputRange: [SUMMARY_HERO_SCALE, 1] }) }] }}
+            restStyle={{ transform: [{ translateY: logPageY.interpolate({ ...progressRange, outputRange: [-heroShrink, 0] }) }] }}
+          />
+        </Animated.View>
+      ) : null}
       <UndoToast />
     </View>
+    </HomeSummaryContext.Provider>
   );
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: t.colors.surface.default },
   slide: { flex: 1 },
+  floatingSummary: { position: 'absolute', top: 0, left: 16, right: 16 },
   safeArea: { flex: 1 },
   headerWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
