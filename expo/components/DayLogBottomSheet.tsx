@@ -274,7 +274,7 @@ export const DayLogBottomSheet = memo(
             // 何も食べていない日は水が無いので、地も無地にする
             backgroundColor: ratio <= 0
               ? t.colors.surface.default
-              : isPastTolerance(ratio) ? t.colors.nutrition.calorie.severeExceed.background : t.colors.nutrition.calorie.within.background,
+              : isPastTolerance(ratio) ? t.colors.nutrition.calorie.mildExceed.background : t.colors.nutrition.calorie.within.background,
             opacity: bgOpacity,
           },
         ]}

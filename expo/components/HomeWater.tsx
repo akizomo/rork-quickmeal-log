@@ -102,7 +102,7 @@ export const HomeWater = memo(function HomeWater({ ratio, height }: { ratio: num
   const depthStart = useDerivedValue(() => vec(0, base.get()));
 
   if (height <= 0) return null;
-  const tone = isPastTolerance(ratio) ? t.colors.nutrition.calorie.severeExceed : t.colors.nutrition.calorie.within;
+  const tone = isPastTolerance(ratio) ? t.colors.nutrition.calorie.mildExceed : t.colors.nutrition.calorie.within;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="home-water" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

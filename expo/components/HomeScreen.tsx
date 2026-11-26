@@ -214,7 +214,7 @@ function WeekBars({
                 style={{
                   borderRadius: radius.full,
                   backgroundColor: over
-                    ? t.colors.nutrition.calorie.severeExceed.graphic
+                    ? t.colors.nutrition.calorie.mildExceed.graphic
                     : t.colors.nutrition.calorie.within.graphic,
                 }}
               />
