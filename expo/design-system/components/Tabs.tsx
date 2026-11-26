@@ -80,8 +80,9 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
 
   return (
     <View style={[styles.compactRow, style]} testID={testID} accessibilityRole="tablist">
-      {/* ピルは文字のうしろ (先に描く) */}
-      <Reanimated.View pointerEvents="none" style={[styles.compactIndicator, { backgroundColor: t.colors.surface.raised }, indicator]} />
+      {/* ピルは文字のうしろ (先に描く)。ボタン (白い面) より下の階層に見えるよう、白ではなく地を薄く沈める。
+          半透明なので、水の色の上でもなじむ */}
+      <Reanimated.View pointerEvents="none" style={[styles.compactIndicator, { backgroundColor: t.colors.content.primary }, indicator]} />
       {items.map((item) => {
         const selected = item.key === value;
         return (
@@ -267,6 +268,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     borderRadius: 9999,
+    opacity: 0.08,
   },
   indicator: {
     position: 'absolute',
