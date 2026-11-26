@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   type LayoutChangeEvent,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -14,7 +15,8 @@ import {
 import { useT } from '@/hooks/useT';
 
 import { Body, Button, Icon, IconButton, Label, useTheme } from '@/design-system';
-import { duration } from '@/design-system/tokens/primitives/motion';
+import { duration, spring } from '@/design-system/tokens/primitives/motion';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { Tabs } from '@/design-system';
 import { useAppState } from '@/providers/app-state-provider';
@@ -25,6 +27,14 @@ import { deriveDefaultTab, FREQUENT_TAB_MIN_LOGS } from '@/utils/quick-log-histo
 import { composeFrequentItems, shouldShowFrequentTab, type FrequentItem } from '@/utils/frequent-pins';
 import type { QuickLogTabKey } from '@/types/quick-log';
 import { widgetRequestPin } from '@/utils/widget-bridge';
+
+/** タブ切り替えで中身が滑り込む距離 */
+const PANEL_SLIDE_PX = 36;
+/** キーの面の横スワイプ: この距離を超えて横に動いたらスワイプとみなす (それ未満はタップ・長押し) */
+const SWIPE_START_PX = 14;
+/** 指を離したときに、距離か速さのどちらかを超えていれば隣のタブへ */
+const SWIPE_COMMIT_PX = 70;
+const SWIPE_COMMIT_VELOCITY = 0.4;
 
 export const QUICK_LOG_TOKENS = {
   sectionPaddingHorizontal: 16,
@@ -354,6 +364,24 @@ export const QuickLogSection = memo(function QuickLogSection() {
   // ⭐️ タブに出ていなければ (ピン留めを外して 0 件になった等)、食材/一皿料理へ戻す
   const activeTab: QuickLogTabKey = selectedTab === 'frequent' && !showFrequentTab ? selectedMode : selectedTab;
 
+  // タブを切り替えたら、中身が進んだ向きから滑り込む (下線の動きと同じ向き)
+  const reduceMotion = useReduceMotion();
+  const [panelX] = useState(() => new Animated.Value(0));
+  const [panelOpacity] = useState(() => new Animated.Value(1));
+  const tabIndex = segmentOptions.findIndex((o) => o.key === activeTab);
+  const previousTabIndex = useRef(tabIndex);
+  useLayoutEffect(() => {
+    const direction = Math.sign(tabIndex - previousTabIndex.current);
+    previousTabIndex.current = tabIndex;
+    if (direction === 0 || reduceMotion) return;
+    panelX.setValue(direction * PANEL_SLIDE_PX);
+    panelOpacity.setValue(0);
+    Animated.parallel([
+      Animated.spring(panelX, { toValue: 0, useNativeDriver: true, ...spring.enter }),
+      Animated.timing(panelOpacity, { toValue: 1, duration: duration.short, useNativeDriver: true }),
+    ]).start();
+  }, [tabIndex, reduceMotion, panelX, panelOpacity]);
+
   // ⭐️ の並びはタブを開いたときに確定させ、表示中は固定する。
   // 記録のたびに並べ替えると、押したピルが指の下で動いてしまう。
   // 取り直すのは ①空のとき (起動直後の settings 読み込み待ち) ②ピン留め・「表示しない」を変えたとき
@@ -388,6 +416,30 @@ export const QuickLogSection = memo(function QuickLogSection() {
       };
     });
   }, [activeTab, history, frequentPins, frequentHidden, myFoods]);
+
+  // キーの面を横スワイプしてもタブが切り替わる。面は指に付いてきて、端では重くなる。
+  // この面は日付ページャーの兄弟 (上に重ねた層) なので、ここの横スワイプで日は変わらない。
+  // 縦の動き (⭐️の縦スクロール) と、タップ・長押しはそのまま。横に動き始めたときだけ面が受け取る。
+  const swipeResponder = useMemo(() => {
+    const settle = () => Animated.spring(panelX, { toValue: 0, useNativeDriver: true, ...spring.snap }).start();
+    const neighbor = (dx: number) => segmentOptions[tabIndex + (dx < 0 ? 1 : -1)];
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > SWIPE_START_PX && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderMove: (_, g) => panelX.setValue(g.dx * (neighbor(g.dx) ? 0.6 : 0.18)),
+      onPanResponderRelease: (_, g) => {
+        const next = neighbor(g.dx);
+        if (next && (Math.abs(g.dx) > SWIPE_COMMIT_PX || Math.abs(g.vx) > SWIPE_COMMIT_VELOCITY)) {
+          // 切り替え後の滑り込みは、tabIndex の変化を見ている上の useLayoutEffect が行う
+          if (reduceMotion) panelX.setValue(0);
+          handleTabChange(next.key);
+          return;
+        }
+        settle();
+      },
+      onPanResponderTerminate: settle,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, [panelX, segmentOptions, tabIndex, reduceMotion, handleTabChange]);
 
   const effectiveMode = activeTab === 'frequent' ? selectedMode : activeTab;
   const categories = useMemo(
@@ -431,6 +483,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
         />
       </View>
 
+      <Animated.View {...swipeResponder.panHandlers} style={{ opacity: panelOpacity, transform: [{ translateX: panelX }] }} testID="quick-log-panel">
       {activeTab === 'frequent' ? (
         <FrequentPills
           key={`${frequentLayout.pinned.map((i) => i.key).join(',')}/${frequentLayout.auto.map((i) => i.key).join(',')}@${buttonHeight}`}
@@ -467,6 +520,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
           ))}
         </View>
       )}
+      </Animated.View>
     </View>
   );
 });

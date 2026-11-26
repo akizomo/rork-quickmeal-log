@@ -32,7 +32,7 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
     const overFill = over ? 1 - fill : 0;
     return (
       <View style={styles.miniBarItem}>
-        <Text style={styles.compactLabel} accessibilityLabel={`${label} ${Math.round(current)} / ${Math.round(target)} g`}>
+        <Text style={styles.compactLabel} maxFontSizeMultiplier={1.4} numberOfLines={1} accessibilityLabel={`${label} ${Math.round(current)} / ${Math.round(target)} g`}>
           <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}</Text>
           {' '}
           <Text style={[styles.compactValue, over && { color: t.colors.nutrition.calorie.mildExceed.text }]}>{Math.round(current)}</Text>
@@ -73,7 +73,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   miniBarFill: { height: '100%', borderRadius: radius.full },
   miniBarValue: { fontSize: fs.sm, color: t.colors.content.primary, fontWeight: '600' },
   miniBarValueTarget: { color: t.colors.content.secondary, fontWeight: '600' },
-  compactLabel: { fontSize: fs.xs, color: t.colors.content.secondary, fontWeight: '600' },
+  // P/F/C の量は添え物ではなく読ませる値なので 13px (11px は単位・軸ラベル用)
+  compactLabel: { fontSize: fs.sm, color: t.colors.content.secondary, fontWeight: '600' },
   compactValue: { color: t.colors.content.primary, fontWeight: '700' },
   compactTarget: { color: t.colors.content.secondary, fontWeight: '500' },
   compactTrack: { height: 4, borderRadius: radius.full, overflow: 'hidden', flexDirection: 'row' },

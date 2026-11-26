@@ -279,12 +279,12 @@ export const DayLogBottomSheet = memo(
           >
             <Icon name={stage === 'peek' ? 'chevronUp' : 'chevronDown'} size={20} color={t.colors.content.secondary} />
             {stage === 'peek' ? (
-              <Label size="sm" tone="secondary">{tr('dayLog.cue', { count: dayLogs.length })}</Label>
+              <Label size="sm" tone="secondary" maxFontSizeMultiplier={1.3}>{tr('dayLog.cue', { count: dayLogs.length })}</Label>
             ) : null}
           </Pressable>
           {stage === 'full' ? (
             <View style={styles.headerRow}>
-              <Text style={[styles.total, { color: t.colors.content.primary }]}>
+              <Text style={[styles.total, { color: t.colors.content.primary }]} maxFontSizeMultiplier={1.2}>
                 {Math.round(dayMacro.kcal).toLocaleString()}
                 <Text style={[styles.totalTarget, { color: t.colors.content.secondary }]}> / {effectiveTarget.toLocaleString()} kcal</Text>
               </Text>

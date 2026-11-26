@@ -11,8 +11,9 @@ import {
 } from 'react-native';
 
 import { useTheme } from '@/design-system';
-import { duration, easing } from '@/design-system/tokens/primitives/motion';
+import { duration, easing, spring } from '@/design-system/tokens/primitives/motion';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 /**
  * Material 3 "Primary tabs" 風のタブ。
@@ -49,34 +50,77 @@ export function Tabs<T extends string = string>(props: Props<T>) {
   return props.variant === 'compact' ? <CompactTabs {...props} /> : <PrimaryTabs {...props} />;
 }
 
+/** compact の下線の基準幅。実際の幅は scaleX で合わせる (transform だけなのでネイティブ駆動にできる) */
+const COMPACT_INDICATOR_BASE = 100;
+
 function CompactTabs<T extends string = string>({ items, value, onChange, style, testID }: Props<T>) {
   const t = useTheme();
+  const reduceMotion = useReduceMotion();
+  const [layouts, setLayouts] = useState<Record<string, { x: number; width: number }>>({});
+  const [center] = useState(() => new Animated.Value(0));
+  const [scale] = useState(() => new Animated.Value(0));
+  const previous = useRef<{ center: number; width: number } | null>(null);
+  const active = layouts[value];
+
+  useEffect(() => {
+    if (!active) return;
+    const next = { center: active.x + active.width / 2, width: active.width };
+    const from = previous.current;
+    previous.current = next;
+    if (!from || reduceMotion) {
+      center.setValue(next.center - COMPACT_INDICATOR_BASE / 2);
+      scale.setValue(next.width / COMPACT_INDICATOR_BASE);
+      return;
+    }
+    // 液体が引っ張られるように: 動き出しで移動距離のぶん伸び、着地しながら次のタブの幅に縮む
+    const stretched = (Math.abs(next.center - from.center) * 0.7 + next.width) / COMPACT_INDICATOR_BASE;
+    Animated.parallel([
+      Animated.spring(center, { toValue: next.center - COMPACT_INDICATOR_BASE / 2, useNativeDriver: true, ...spring.snap }),
+      Animated.sequence([
+        Animated.timing(scale, { toValue: stretched, duration: duration.fast, easing: Easing.bezier(...easing.standard), useNativeDriver: true }),
+        Animated.spring(scale, { toValue: next.width / COMPACT_INDICATOR_BASE, useNativeDriver: true, ...spring.pop }),
+      ]),
+    ]).start();
+  }, [active?.x, active?.width, reduceMotion, center, scale]);
+
   return (
     <View style={[styles.compactRow, style]} testID={testID} accessibilityRole="tablist">
       {items.map((item) => {
-        const active = item.key === value;
+        const selected = item.key === value;
         return (
           <Pressable
             key={item.key}
             onPress={() => onChange(item.key)}
-            hitSlop={8}
-            style={styles.compactTab}
+            onLayout={(e: LayoutChangeEvent) => {
+              const { x, width } = e.nativeEvent.layout;
+              setLayouts((prev) =>
+                prev[item.key]?.x === x && prev[item.key]?.width === width ? prev : { ...prev, [item.key]: { x, width } });
+            }}
+            hitSlop={{ top: 12, bottom: 8, left: 10, right: 10 }}
+            style={({ pressed }) => [styles.compactTab, pressed && { transform: [{ scale: 0.94 }] }]}
             accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ selected }}
             testID={`${testID ?? 'tabs'}-${item.key}`}
           >
             <Text
+              maxFontSizeMultiplier={1.4}
               style={[
                 styles.compactLabel,
-                { color: active ? t.colors.content.primary : t.colors.content.secondary, fontWeight: active ? '700' : '500' },
+                { color: selected ? t.colors.content.primary : t.colors.content.secondary, fontWeight: selected ? '700' : '500' },
               ]}
             >
               {item.label}
             </Text>
-            <View style={[styles.compactIndicator, { backgroundColor: active ? t.colors.content.primary : 'transparent' }]} />
           </Pressable>
         );
       })}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.compactIndicator,
+          { backgroundColor: t.colors.content.primary, transform: [{ translateX: center }, { scaleX: scale }] },
+        ]}
+      />
     </View>
   );
 }
@@ -219,15 +263,18 @@ const styles = StyleSheet.create({
   compactTab: {
     alignItems: 'center',
     paddingTop: 8,
+    paddingBottom: 8,
   },
   compactLabel: {
     fontSize: fs.sm,
   },
   compactIndicator: {
-    alignSelf: 'stretch',
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    width: COMPACT_INDICATOR_BASE,
     height: 2,
     borderRadius: 1,
-    marginTop: 6,
   },
   indicator: {
     position: 'absolute',

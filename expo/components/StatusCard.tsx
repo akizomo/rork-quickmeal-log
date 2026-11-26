@@ -461,13 +461,15 @@ export const StatusCard = memo(function StatusCard({
             onPress={() => router.push('/balance')}
             testID="status-ring-area"
             accessibilityRole="button"
-            accessibilityLabel={tr('statusCard.a11y.showBalance')}
+            // ラベルは子の文字の読み上げを置き換えるので、数字も入れる
+            accessibilityLabel={`${overTarget ? tr('home.status.over') : tr('home.status.remaining')} ${Math.abs(remaining)} kcal、${tr('statusCard.a11y.showBalance')}`}
             accessibilityHint={tr('statusCard.a11y.showBalanceHint')}
             style={({ pressed }) => [styles.heroPress, pressed && { opacity: 0.6 }]}
           >
             <Caption tone="secondary">{overTarget ? tr('home.status.over') : tr('home.status.remaining')}</Caption>
             {/* 画面でいちばん大きい数字。アプリ最大の文字 (display 44px を超える) の意図的なヒーロー例外 (balanceHeroValue と同じ扱い) */}
-            <Text style={styles.heroValue} testID="status-remaining-value">{Math.abs(remaining).toLocaleString()}</Text>
+            {/* 64px はもともと大きいので、文字サイズ設定による拡大は 1.2 倍まで (これ以上は横幅と下の行を壊す) */}
+            <Text style={styles.heroValue} maxFontSizeMultiplier={1.2} testID="status-remaining-value">{Math.abs(remaining).toLocaleString()}</Text>
           </Pressable>
 
           <View style={styles.subRow}>
@@ -476,7 +478,8 @@ export const StatusCard = memo(function StatusCard({
               disabled={!onFoodPress}
               testID="status-food-area"
               accessibilityRole="button"
-              accessibilityLabel={tr('statusCard.a11y.openMealLog')}
+              accessibilityLabel={`${Math.round(dayMacro.kcal)} ${tr('home.status.ofTarget', { kcal: effectiveTarget })}、${tr('statusCard.a11y.openMealLog')}`}
+              hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
               accessibilityHint={tr('statusCard.a11y.openMealLogHint')}
               style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
             >
@@ -488,7 +491,8 @@ export const StatusCard = memo(function StatusCard({
               onPress={openExerciseSheet}
               testID="exercise-add-button"
               accessibilityRole="button"
-              accessibilityLabel={tr('statusCard.a11y.viewExerciseDetail')}
+              accessibilityLabel={`${tr('statusCard.burned')} ${effectiveExerciseKcal} kcal、${tr('statusCard.a11y.viewExerciseDetail')}`}
+              hitSlop={{ top: 12, bottom: 12, left: 4, right: 12 }}
               accessibilityHint={tr('statusCard.a11y.viewExerciseDetailHint')}
               style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
             >
@@ -551,7 +555,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     letterSpacing: -2,
     lineHeight: 68,
   },
-  subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  // 文字を大きくしたときは折り返す (横に溢れて切れないように)
+  subRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 8 },
   subItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   pfcMiniRow: { flexDirection: 'row', gap: 12, marginHorizontal: 12 },
   balanceCloseButton: {
