@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
   },
   metricInput: {
     fontSize: fs['2xl'],
-    fontWeight: '700',
+    fontWeight: '300',
     padding: 0,
     width: 64,
   },

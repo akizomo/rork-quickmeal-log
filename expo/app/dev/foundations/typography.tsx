@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useTheme, type Theme } from '@/design-system';
+import { numeric } from '@/design-system/tokens/primitives/typography';
 import { Section } from '../_shared';
 
 export default function TypographyScreen() {
@@ -20,6 +21,16 @@ export default function TypographyScreen() {
         contentContainerStyle={{ padding: t.spacing['5'], gap: t.spacing['8'] }}
       >
         <TypographyScale t={t} />
+        <Section title="Typography — numeric (主役の大きい数字)" t={t}>
+          {(Object.keys(numeric) as (keyof typeof numeric)[]).map((k) => (
+            <View key={k}>
+              <Text style={[numeric[k], { color: t.colors.content.primary }]}>1,820</Text>
+              <Text style={{ fontSize: t.typography.fontSize.xs, color: t.colors.content.secondary }}>
+                numeric.{k} — {numeric[k].fontSize}px / weight {numeric[k].fontWeight}
+              </Text>
+            </View>
+          ))}
+        </Section>
       </ScrollView>
     </>
   );

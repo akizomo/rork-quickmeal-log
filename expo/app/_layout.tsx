@@ -86,7 +86,6 @@ function RootLayoutNav() {
       <Stack.Screen name="log-identity" options={tallSheetOptions(t)} />
       <Stack.Screen name="direct-input" options={formSheetOptions(t)} />
       <Stack.Screen name="exercise" options={tallSheetOptions(t)} />
-      <Stack.Screen name="balance" options={formSheetOptions(t)} />
       <Stack.Screen name="weekly-balance" options={formSheetOptions(t)} />
       <Stack.Screen name="search-miss-edit" options={formSheetOptions(t)} />
       <Stack.Screen name="search" options={{ title: tr('search.title') }} />

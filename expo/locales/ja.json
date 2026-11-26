@@ -378,6 +378,8 @@
     "a11yDefault": "目標{{target}}kcalのうち{{consumed}}kcal"
   },
   "dayLog": {
+    "balanceTitle": "今日の収支",
+    "balanceDayTitle": "{{day}} の収支",
     "todayTitle": "今日のログ",
     "cue": "ログ {{count}}件",
     "dayTitle": "{{day}} のログ",

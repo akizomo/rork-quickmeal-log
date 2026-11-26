@@ -14,6 +14,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import Reanimated, { Easing, FadeOutLeft, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BalanceFormula } from '@/components/BalanceFormula';
 import { SwipeToDelete } from '@/components/SwipeToDelete';
 import { Icon, IconButton, Label, MealLogCard, useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
@@ -30,6 +31,8 @@ import { formatDateKey } from '@/utils/nutrition';
 import { calorieBudgetLevel } from '@/utils/goals';
 
 type SnapStage = 'peek' | 'full';
+
+export type LogPageMode = 'log' | 'balance';
 
 /**
  * ログのページ (PRD v1.25 §6.10)。画面の一番下の peek は「︿ ログ N件」の1行だけ (ホームバーのすぐ上)。
@@ -113,6 +116,10 @@ interface Props {
   summaryHeight?: number;
   /** 開く / 閉じるが決まったとき */
   onOpenChange?: (open: boolean) => void;
+  /** ページの中身: その日のログの一覧 / 収支の式 */
+  mode?: LogPageMode;
+  /** 閉じた状態の手がかりから開くとき (常にログ) */
+  onOpenFromCue?: () => void;
 }
 
 export interface DayLogBottomSheetRef {
@@ -121,7 +128,7 @@ export interface DayLogBottomSheetRef {
 }
 
 export const DayLogBottomSheet = memo(
-  forwardRef<DayLogBottomSheetRef, Props>(function DayLogBottomSheet({ viewedDate, translateY: externalY, summaryHeight = 0, onOpenChange }, ref) {
+  forwardRef<DayLogBottomSheetRef, Props>(function DayLogBottomSheet({ viewedDate, translateY: externalY, summaryHeight = 0, onOpenChange, mode = 'log', onOpenFromCue }, ref) {
   const t = useTheme();
   const tr = useT();
   const router = useRouter();
@@ -150,7 +157,10 @@ export const DayLogBottomSheet = memo(
     [isToday, todayLogs, logs, dateKey]
   );
 
-  const titleText = isToday ? tr('dayLog.todayTitle') : tr('dayLog.dayTitle', { day: formatShortDay(viewedDate, settings.uiLanguage) });
+  const day = formatShortDay(viewedDate, settings.uiLanguage);
+  const titleText = mode === 'balance'
+    ? (isToday ? tr('dayLog.balanceTitle') : tr('dayLog.balanceDayTitle', { day }))
+    : (isToday ? tr('dayLog.todayTitle') : tr('dayLog.dayTitle', { day }));
 
   const peekHeight = PEEK_HEIGHT_PX;
   const fullHeight = Math.round(screenHeight * FULL_RATIO);
@@ -203,6 +213,7 @@ export const DayLogBottomSheet = memo(
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 4,
         onPanResponderGrant: () => {
+          if (stage === 'peek') onOpenFromCue?.();
           translateY.stopAnimation((v) => {
             translateYValueRef.current = v;
           });
@@ -239,7 +250,7 @@ export const DayLogBottomSheet = memo(
           animateTo(chosen, velocity);
         },
       }),
-    [animateTo, peekHeight, sheetMaxHeight, snapTargets, stage, translateY]
+    [animateTo, onOpenFromCue, peekHeight, sheetMaxHeight, snapTargets, stage, translateY]
   );
 
   // sheet 自体は fullHeight 固定で translateY で隠しているため、peek のとき ScrollView のビューポート下端が
@@ -258,6 +269,7 @@ export const DayLogBottomSheet = memo(
   });
 
   const handleHandlePress = () => {
+    if (stage === 'peek') onOpenFromCue?.();
     animateTo(stage === 'peek' ? 'full' : 'peek');
   };
 
@@ -320,7 +332,9 @@ export const DayLogBottomSheet = memo(
           showsVerticalScrollIndicator={false}
           scrollEnabled={stage !== 'peek'}
         >
-          {dayLogs.length === 0 ? (
+          {mode === 'balance' ? (
+            <BalanceFormula viewedDate={viewedDate} />
+          ) : dayLogs.length === 0 ? (
             <View style={[styles.emptyState, { backgroundColor: t.colors.surface.raised }]}>
               <Text style={[styles.emptyTitle, { color: t.colors.content.primary }]}>{tr('dayLog.emptyTitle')}</Text>
               <Text style={[styles.emptyText, { color: t.colors.content.secondary }]}>{tr('dayLog.emptyText')}</Text>

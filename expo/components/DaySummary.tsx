@@ -12,6 +12,7 @@ import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewS
 import { MiniProgressBar } from '@/components/MiniProgressBar';
 import { useCountUp } from '@/components/motion/useCountUp';
 import { Body, Caption, Icon, Label, useTheme, type Theme } from '@/design-system';
+import { numeric } from '@/design-system/tokens/primitives/typography';
 import { useDayStatus } from '@/hooks/useDayStatus';
 import { useT } from '@/hooks/useT';
 
@@ -20,6 +21,7 @@ type MotionStyle = Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
 export const DaySummary = memo(function DaySummary({
   viewedDate,
   onFoodPress,
+  onHeroPress,
   heroStyle,
   restStyle,
   onHeroLayout,
@@ -28,6 +30,8 @@ export const DaySummary = memo(function DaySummary({
   viewedDate?: Date;
   /** 「食べた量 / 目標」タップ時のコールバック (ログのページを開く) */
   onFoodPress?: () => void;
+  /** 大きい数字タップ時のコールバック (収支の式を開く) */
+  onHeroPress?: () => void;
   heroStyle?: MotionStyle;
   restStyle?: MotionStyle;
   onHeroLayout?: (height: number) => void;
@@ -55,7 +59,7 @@ export const DaySummary = memo(function DaySummary({
     <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
       <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
           <Pressable
-            onPress={() => router.push('/balance')}
+            onPress={onHeroPress}
             testID="status-ring-area"
             accessibilityRole="button"
             // ラベルは子の文字の読み上げを置き換えるので、数字も入れる
@@ -146,14 +150,8 @@ export const DaySummary = memo(function DaySummary({
 const makeStyles = (t: Theme) => StyleSheet.create({
   rest: { marginTop: 6, gap: 20 },
   heroPress: { alignItems: 'center' },
-  // 64px (display 44px を超える)。アプリで最大の文字。ホームの主役 (のこり) だけの意図的な例外。weight 300 で軽く見せる
-  heroValue: {
-    fontSize: 64,
-    fontWeight: '300',
-    color: t.colors.content.primary,
-    letterSpacing: -2,
-    lineHeight: 68,
-  },
+  // アプリでいちばん大きい数字 (numeric.hero)
+  heroValue: { ...numeric.hero, color: t.colors.content.primary },
   // 文字を大きくしたときは折り返す (横に溢れて切れないように)
   subRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 8 },
   subItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },

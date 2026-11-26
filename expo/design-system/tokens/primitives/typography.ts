@@ -61,6 +61,17 @@ export const lineHeight = {
   display: 52,
 } as const;
 
+/**
+ * 主役の大きい数字。ホームの「のこり」を基準に、細字で軽く見せる (2026-11-26)。
+ *   hero  = 画面の主役 1 つだけ (ホーム / ログ・収支のページ)
+ *   large = 集計の主役 (実績の期間平均など)
+ * 本文の文字はこれを使わない。
+ */
+export const numeric = {
+  hero:  { fontSize: 64, lineHeight: 68, fontWeight: '300', letterSpacing: -2 },
+  large: { fontSize: 44, lineHeight: 50, fontWeight: '300', letterSpacing: -1 },
+} as const;
+
 export const letterSpacing = {
   tighter: -0.8,
   tight: -0.3,

@@ -6,7 +6,7 @@ import { useT } from '@/hooks/useT';
 
 import { DaySummary } from '@/components/DaySummary';
 import { HomeSummaryContext } from '@/components/home-summary-context';
-import { DayLogBottomSheet, FULL_RATIO, PEEK_HEIGHT_PX, type DayLogBottomSheetRef } from '@/components/DayLogBottomSheet';
+import { DayLogBottomSheet, FULL_RATIO, PEEK_HEIGHT_PX, type DayLogBottomSheetRef, type LogPageMode } from '@/components/DayLogBottomSheet';
 import { HomeDatePager, type HomeDatePagerRef } from '@/components/HomeDatePager';
 import { HomeWater } from '@/components/HomeWater';
 import { SpringFill } from '@/components/motion/SpringFill';
@@ -229,7 +229,11 @@ export function HomeScreen() {
   const [viewedDate, setViewedDate] = useState<Date>(() => new Date());
   const dayLogSheetRef = useRef<DayLogBottomSheetRef>(null);
   const homeDatePagerRef = useRef<HomeDatePagerRef>(null);
+  // ログと収支は同じページの中身違い。「のこり」を押すと収支、手がかりと「食べた量」はログ
+  const [pageMode, setPageMode] = useState<LogPageMode>('log');
+  const showLogMode = useCallback(() => setPageMode('log'), []);
   const openDayLogSheet = useCallback(() => {
+    setPageMode('log');
     dayLogSheetRef.current?.snapToFull();
   }, []);
   const { logs, exerciseLogs, profile, dailyActivities, weeklyAdjustmentKcal } = useAppState();
@@ -266,6 +270,7 @@ export function HomeScreen() {
   const [heroHeight, setHeroHeight] = useState(0);
   const [logOpen, setLogOpen] = useState(false);
   const slideRef = useRef<React.ComponentRef<typeof View>>(null);
+  const openBalance = useCallback(() => { setPageMode('balance'); dayLogSheetRef.current?.snapToFull(); }, []);
   const reportSummary = useCallback((dateKey: string, y: number, height: number) => {
     if (height <= 0) return;
     setAnchors((prev) => (prev[dateKey]?.y === y && prev[dateKey]?.height === height ? prev : { ...prev, [dateKey]: { y, height } }));
@@ -275,10 +280,10 @@ export function HomeScreen() {
   const still = logPageY.interpolate({ inputRange: [closedY - 1, closedY], outputRange: [0, 1], extrapolate: 'clamp' });
   const hasAnchor = anchor != null;
   const summaryContext = useMemo(
-    () => ({ originalOpacity: hasAnchor ? still : 1, rootRef: slideRef, report: reportSummary }),
+    () => ({ originalOpacity: hasAnchor ? still : 1, rootRef: slideRef, report: reportSummary, openBalance }),
     // still は logPageY と closedY だけで決まる
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [hasAnchor, closedY, reportSummary],
+    [hasAnchor, closedY, reportSummary, openBalance],
   );
   const progressRange = { inputRange: [0, closedY], extrapolate: 'clamp' as const };
   // ログのページに残らないもの (ヘッダー・お知らせ・タブ・キー) は、開き始めで消え、閉じる終わりに現れる。
@@ -320,6 +325,8 @@ export function HomeScreen() {
         translateY={logPageY}
         summaryHeight={compactHeight}
         onOpenChange={setLogOpen}
+        mode={pageMode}
+        onOpenFromCue={showLogMode}
       />
       {anchor ? (
         // 画面に残る複製。ログが開いている間は数字と消費を押せる。それ以外の指は下のページに通す
@@ -338,6 +345,8 @@ export function HomeScreen() {
           <DaySummary
             viewedDate={viewedDate}
             passThrough
+            onHeroPress={() => setPageMode('balance')}
+            onFoodPress={pageMode === 'balance' ? showLogMode : undefined}
             onHeroLayout={setHeroHeight}
             heroStyle={{ transformOrigin: '50% 0%', transform: [{ scale: logPageY.interpolate({ ...progressRange, outputRange: [SUMMARY_HERO_SCALE, 1] }) }] }}
             restStyle={{ transform: [{ translateY: logPageY.interpolate({ ...progressRange, outputRange: [-heroShrink, 0] }) }] }}

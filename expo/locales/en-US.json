@@ -379,6 +379,8 @@
     "a11yDefault": "{{consumed}} of {{target}} kcal goal"
   },
   "dayLog": {
+    "balanceTitle": "Today's balance",
+    "balanceDayTitle": "Balance · {{day}}",
     "todayTitle": "Today's log",
     "cue": "Log · {{count}}",
     "dayTitle": "{{day}}'s log",

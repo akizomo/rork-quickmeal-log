@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SpringFill } from '@/components/motion/SpringFill';
 import { useCountUp } from '@/components/motion/useCountUp';
 import { useTheme, type Theme } from '@/design-system';
+import { useLocale } from '@/hooks/useLocale';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { CALORIE_WITHIN_RATIO } from '@/utils/goals';
@@ -28,6 +29,9 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const counted = useCountUp(Math.round(current));
+  // P/F/C の文字は日本語では通じにくいので、日本語は名前で出す (英語はこれまでどおり)
+  const { uiLanguage } = useLocale();
+  const named = uiLanguage === 'ja';
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
   if (compact) {
     // 少しの超過は満タンのまま。許容幅を超えて初めて超過分を足す
@@ -37,9 +41,11 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
     const overFill = over ? 1 - fill : 0;
     return (
       <View style={styles.miniBarItem}>
+        {named ? (
+          <Text style={[styles.compactName, { color: textColor }]} maxFontSizeMultiplier={1.4} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no">{label}</Text>
+        ) : null}
         <Text style={styles.compactLabel} maxFontSizeMultiplier={1.4} numberOfLines={1} accessibilityLabel={`${label} ${Math.round(current)} / ${Math.round(target)} g`}>
-          <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}</Text>
-          {' '}
+          {named ? null : <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}{' '}</Text>}
           <Text style={[styles.compactValue, over && { color: t.colors.nutrition.calorie.mildExceed.text }]}>{counted}</Text>
           <Text style={styles.compactTarget}>/{Math.round(target)}</Text>
         </Text>
@@ -53,9 +59,8 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
   return (
     <View style={styles.miniBarItem}>
       <Text style={styles.miniBarLabel}>
-        <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}</Text>
-        {' '}
-        {label}
+        {named ? null : <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}{' '}</Text>}
+        <Text style={named ? { color: textColor } : undefined}>{label}</Text>
       </Text>
       <View style={[styles.miniBarTrack, { backgroundColor: trackColor }]}>
         <View style={[styles.miniBarFill, { width: `${progress * 100}%`, backgroundColor: graphicColor }]} />
@@ -78,6 +83,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   miniBarValueTarget: { color: t.colors.content.secondary, fontWeight: '600' },
   // P/F/C の量は添え物ではなく読ませる値なので 13px (11px は単位・軸ラベル用)
   compactLabel: { fontSize: fs.sm, color: t.colors.content.secondary, fontWeight: '600' },
+  compactName: { fontSize: fs.xs, fontWeight: '700', marginBottom: -2 },
   compactValue: { color: t.colors.content.primary, fontWeight: '700' },
   compactTarget: { color: t.colors.content.secondary, fontWeight: '500' },
   compactTrack: { height: 4, borderRadius: radius.full, overflow: 'hidden', flexDirection: 'row' },

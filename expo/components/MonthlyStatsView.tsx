@@ -6,7 +6,7 @@ import { IconButton, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { colors } from '@/design-system/tokens/primitives/colors';
 import { radius } from '@/design-system/tokens/primitives/radius';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { fontSize as fs, numeric } from '@/design-system/tokens/primitives/typography';
 import { CalorieOverflowRing } from '@/components/CalorieOverflowRing';
 import { MiniProgressBar } from '@/components/MiniProgressBar';
 import { useAppState } from '@/providers/app-state-provider';
@@ -477,8 +477,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     fontWeight: '600',
   },
   summaryKcal: {
-    fontSize: fs['2xl'],
-    fontWeight: '700',
+    ...numeric.large,
     color: t.colors.content.primary,
   },
   summaryKcalTarget: {
