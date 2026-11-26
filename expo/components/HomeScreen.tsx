@@ -1,10 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useT } from '@/hooks/useT';
 
-import { DayLogBottomSheet, type DayLogBottomSheetRef } from '@/components/DayLogBottomSheet';
+import { DayLogBottomSheet, FULL_RATIO, PEEK_HEIGHT_PX, type DayLogBottomSheetRef } from '@/components/DayLogBottomSheet';
 import { HomeDatePager, type HomeDatePagerRef } from '@/components/HomeDatePager';
 import { UndoToast } from '@/components/UndoToast';
 import { IconButton, Label, useTheme, type Theme } from '@/design-system';
@@ -286,8 +286,15 @@ export function HomeScreen() {
     setPageHeight((prev) => (Math.abs(prev - h) > 0.5 ? h : prev));
   }, []);
 
+  // ログのページの縦位置。ページと同じ値でホームを上へ押し出す (TikTok のような縦のページ送り。PRD v1.25 §6.10)
+  const { height: screenHeight } = useWindowDimensions();
+  const closedY = Math.round(screenHeight * FULL_RATIO) - PEEK_HEIGHT_PX;
+  const [logPageY] = useState(() => new Animated.Value(closedY));
+  const homeY = logPageY.interpolate({ inputRange: [0, closedY], outputRange: [-closedY, 0], extrapolate: 'clamp' });
+
   return (
     <View style={styles.page} testID="home-screen" onLayout={onPageLayout}>
+      <Animated.View style={[styles.slide, { transform: [{ translateY: homeY }] }]}>
       <HomeWater ratio={ratio} height={pageHeight} />
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.headerWrap}>
@@ -305,7 +312,8 @@ export function HomeScreen() {
         </View>
         <HomeDatePager ref={homeDatePagerRef} onViewedDateChange={setViewedDate} onFoodPress={openDayLogSheet} />
       </SafeAreaView>
-      <DayLogBottomSheet ref={dayLogSheetRef} viewedDate={viewedDate} />
+      </Animated.View>
+      <DayLogBottomSheet ref={dayLogSheetRef} viewedDate={viewedDate} translateY={logPageY} />
       <UndoToast />
     </View>
   );
@@ -313,6 +321,7 @@ export function HomeScreen() {
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: t.colors.surface.default },
+  slide: { flex: 1 },
   safeArea: { flex: 1 },
   headerWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },

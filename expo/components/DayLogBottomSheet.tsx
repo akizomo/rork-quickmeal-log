@@ -34,7 +34,8 @@ type SnapStage = 'peek' | 'full';
  */
 export const PEEK_HEIGHT_PX = 76;
 
-const FULL_RATIO = 0.92;
+/** full = 画面いっぱい。ホームはこのページに押し出されて上へ抜ける (TikTok のような縦のページ送り。HomeScreen 参照) */
+export const FULL_RATIO = 1;
 
 function formatTime(timestamp: string): string {
   const date = new Date(timestamp);
@@ -91,6 +92,11 @@ function LogListItem({
 
 interface Props {
   viewedDate: Date;
+  /**
+   * ページの縦位置 (0 = 画面いっぱい / fullHeight - PEEK_HEIGHT_PX = 閉じた状態)。
+   * HomeScreen が持ち、同じ値でホームを上へ押し出す。初期値は閉じた位置にしておくこと。
+   */
+  translateY?: Animated.Value;
 }
 
 export interface DayLogBottomSheetRef {
@@ -99,14 +105,14 @@ export interface DayLogBottomSheetRef {
 }
 
 export const DayLogBottomSheet = memo(
-  forwardRef<DayLogBottomSheetRef, Props>(function DayLogBottomSheet({ viewedDate }, ref) {
+  forwardRef<DayLogBottomSheetRef, Props>(function DayLogBottomSheet({ viewedDate, translateY: externalY }, ref) {
   const t = useTheme();
   const tr = useT();
   const router = useRouter();
   const { logs, todayLogs, todayMacro, settings } = useAppState();
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const { effectiveTarget } = useDayStatus(viewedDate);
+  const { effectiveTarget, ratio } = useDayStatus(viewedDate);
 
   // 数値で編集する記録は formSheet ルート (/direct-input) を編集モードで開く。
   const handleEditNumeric = useCallback(
@@ -138,7 +144,8 @@ export const DayLogBottomSheet = memo(
   const fullHeight = Math.round(screenHeight * FULL_RATIO);
 
   const sheetMaxHeight = fullHeight;
-  const translateY = useRef(new Animated.Value(sheetMaxHeight - peekHeight)).current;
+  const [ownY] = useState(() => new Animated.Value(sheetMaxHeight - peekHeight));
+  const translateY = externalY ?? ownY;
   const translateYValueRef = useRef<number>(sheetMaxHeight - peekHeight);
   const [stage, setStage] = useState<SnapStage>('peek');
 
@@ -230,11 +237,6 @@ export const DayLogBottomSheet = memo(
     outputRange: [1, 0],
     extrapolate: 'clamp',
   });
-  const overlayOpacity = translateY.interpolate({
-    inputRange: [snapTargets.full, snapTargets.peek],
-    outputRange: [0.35, 0],
-    extrapolate: 'clamp',
-  });
 
   const handleHandlePress = () => {
     animateTo(stage === 'peek' ? 'full' : 'peek');
@@ -242,15 +244,6 @@ export const DayLogBottomSheet = memo(
 
   return (
     <>
-      <Animated.View
-        pointerEvents={stage === 'full' ? 'auto' : 'none'}
-        // scrim(暗幕)は常に黒固定 (Dialog.tsx/BottomSheet.tsx と同じ規約)。
-        // surface.inverse を使うとdarkテーマでほぼ白(ivory[50])に反転し、
-        // シートを開くと逆に背景が明転するバグだった (2026-08-07指摘)。
-        style={[styles.backdrop, { backgroundColor: '#000', opacity: overlayOpacity }]}
-      >
-        <Pressable style={StyleSheet.absoluteFill} onPress={() => animateTo('peek')} />
-      </Animated.View>
       <Animated.View
         style={[
           styles.sheet,
@@ -261,17 +254,21 @@ export const DayLogBottomSheet = memo(
         ]}
         testID="day-log-sheet"
       >
-        {/* 地と影は別レイヤー。peek (「︿ ログ N件」だけ見えている間) は透明にして、背面の水位が見えるようにする。
-            開くにつれて不透明になる。影は上方向に出す (t.elevation.xl の shadowColor はテーマ対応済みなので上書きしない) */}
+        {/* 地は別レイヤー。peek (「︿ ログ N件」だけ見えている間) は透明にして、背面の水位が見えるようにする。
+            開くにつれて不透明になる。シートではなくページなので、影・角丸・暗幕は付けない */}
         <Animated.View
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
             styles.sheetBg,
-            { ...t.elevation.xl, shadowOffset: { width: 0, height: -6 }, backgroundColor: t.colors.surface.default, opacity: bgOpacity },
+            {
+              // 地は水の色。ホームの水の中へ潜っていくように見せる (試作どおり)。目標を超えた日は暖色
+              backgroundColor: ratio > 1 ? t.colors.nutrition.calorie.mildExceed.background : t.colors.nutrition.calorie.within.background,
+              opacity: bgOpacity,
+            },
           ]}
         />
-        <View style={styles.handleArea} {...panResponder.panHandlers}>
+        <View style={[styles.handleArea, stage === 'full' && { paddingTop: insets.top + 6 }]} {...panResponder.panHandlers}>
           {/* peek: 「︿ ログ N件」(上スワイプかタップで開く) / full: 下向きの矢印 (下スワイプかタップで戻る) */}
           <Pressable
             onPress={handleHandlePress}
@@ -295,6 +292,8 @@ export const DayLogBottomSheet = memo(
             </View>
           ) : null}
         </View>
+        {/* peek の間は一覧を見せない (地を透明にしているので、出したままだと画面下にカードがはみ出す) */}
+        <Animated.View style={[styles.scroll, { opacity: bgOpacity }]} pointerEvents={stage === 'full' ? 'auto' : 'none'}>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={[
@@ -313,6 +312,7 @@ export const DayLogBottomSheet = memo(
             dayLogs.map((log) => <LogListItem key={log.id} log={log} onEditNumeric={handleEditNumeric} onEditMyFood={handleEditMyFood} />)
           )}
         </ScrollView>
+        </Animated.View>
         {stage === 'full' ? (
           <View style={[styles.closeWrap, { bottom: insets.bottom + 12 }]} pointerEvents="box-none">
             <IconButton icon="close" size="lg" variant="filled" tone="secondary" onPress={() => animateTo('peek')} accessibilityLabel={tr('dayLog.close')} testID="sheet-close" />
@@ -325,21 +325,13 @@ export const DayLogBottomSheet = memo(
 DayLogBottomSheet.displayName = 'DayLogBottomSheet';
 
 const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-  },
   sheet: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
   },
-  sheetBg: {
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-  },
+  sheetBg: {},
   handleArea: {
     paddingTop: 6,
     paddingHorizontal: 20,

@@ -538,9 +538,9 @@ export const StatusCard = memo(function StatusCard({
 });
 
 const makeStyles = (t: Theme) => StyleSheet.create({
-  // 上にお知らせの席、のこりの数字と PFC は下 (タブ・キーのすぐ上) に寄せる。間は水位が見える空き
+  // 上にお知らせの席。のこりの数字と PFC は1つのかたまりにして、残りの空きの中央に置く (試作どおり)
   statusCard: { flexGrow: 1, paddingVertical: 4 },
-  bottomGroup: { marginTop: 'auto', gap: 20 },
+  bottomGroup: { flex: 1, justifyContent: 'center', gap: 20 },
   numberBlock: { alignItems: 'center', gap: 6 },
   heroPress: { alignItems: 'center' },
   // 64px (display 44px を超える)。アプリで最大の文字。ホームの主役 (のこり) だけの意図的な例外。weight 300 で軽く見せる

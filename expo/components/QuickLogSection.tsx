@@ -409,8 +409,9 @@ export const QuickLogSection = memo(function QuickLogSection() {
   return (
     <View style={styles.section} testID="quick-log-section">
       <View style={styles.segmentRow}>
-        {/* 文字のタブ (食材 / 一皿料理 / ⭐️)。選択中は下線 (PRD v1.25 §6.10)。 */}
+        {/* 小さな文字のタブ (食材 / 一皿料理 / ⭐️)。左詰め・選択中だけ太字と下線 (PRD v1.25 §6.10) */}
         <Tabs
+          variant="compact"
           items={segmentOptions}
           value={activeTab}
           onChange={handleTabChange}

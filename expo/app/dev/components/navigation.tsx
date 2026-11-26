@@ -108,6 +108,20 @@ export default function NavigationScreen() {
               onChange={() => {}}
             />
           </View>
+
+          <Text style={subTitle(t)}>variant=&quot;compact&quot; (実装例: ホームのタブ行。左詰め・選択中だけ太字と下線)</Text>
+          <View style={{ backgroundColor: t.colors.surface.default, borderRadius: t.radius['2xl'], padding: t.spacing['4'] }}>
+            <Tabs
+              variant="compact"
+              items={[
+                { key: 'ingredient', label: '食材' },
+                { key: 'dish', label: '一皿料理' },
+                { key: 'frequent', label: '⭐️' },
+              ]}
+              value="ingredient"
+              onChange={() => {}}
+            />
+          </View>
         </Section>
       </ScrollView>
     </>

@@ -123,7 +123,7 @@ Next 期以降は **D7 / D30 リテンション** および **週次アクティ
 > **判定は3層を区別する: 「コード有」≠「到達可能」≠「実ユーザー検証済」。**
 
 **🟨 実装中 (専用ブランチ `feat/home-water`):**
-- **ホーム再設計 (水位 + 上スワイプのログ)** — PRD v1.25 §6.10。画面全体が下から目標に対して満ちる (`HomeWater` / `useDayStatus`) / 数値まわりは「のこり」+ 1行「食べた量 / 目標 · 消費」(`StatusCard`) / 週は7本のバー (`WeekBars`) / お知らせは1枚だけの席 (`HomeNoticeSlot`) / ログは上スワイプのページ (`DayLogBottomSheet`。peek と full の2段) / ヘルプはプロフィール画面へ。コード: 有 ✅ / 到達可能: ✅ (Web) / 実ユーザー: 未 / 実機: 未。**リスク**: 上スワイプと、日の横スワイプ・キーの長押し・Health 同期の下プルが実機で干渉しないか (Web では確認できない)。TestFlight で実機検証し、干渉が出たら上スワイプをやめて手がかりのタップだけにする。
+- **ホーム再設計 (水位 + 上スワイプのログ)** — PRD v1.25 §6.10。画面全体が下から目標に対して満ちる (`HomeWater` / `useDayStatus`) / 数値まわりは「のこり」+ 1行「食べた量 / 目標 · 消費」(`StatusCard`) / 週は7本のバー (`WeekBars`) / お知らせは1枚だけの席 (`HomeNoticeSlot`) / ログは上スワイプのページ (`DayLogBottomSheet`。peek と full の2段。full は画面いっぱいで、同じ Animated.Value でホームを上へ押し出す。地は水の色、暗幕・影なし。タブは `Tabs` に足した `variant="compact"`) / ヘルプはプロフィール画面へ。コード: 有 ✅ / 到達可能: ✅ (Web) / 実ユーザー: 未 / 実機: 未。**リスク**: 上スワイプと、日の横スワイプ・キーの長押し・Health 同期の下プルが実機で干渉しないか (Web では確認できない)。TestFlight で実機検証し、干渉が出たら上スワイプをやめて手がかりのタップだけにする。
 
 **✅ 出荷済・実用レベル:**
 - Health Connect 連携 + 歩数/activeKcal + **動的TDEE 差分方式** — `utils/goals.ts` `adjustedTargetKcal` / commit `8eec7df`

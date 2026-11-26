@@ -37,9 +37,51 @@ interface Props<T extends string = string> {
   onChange: (key: T) => void;
   style?: ViewStyle;
   testID?: string;
+  /**
+   * primary (既定): M3 Primary tabs。幅を等分し、行の下に区切り線、選択中の下線がスライドする。
+   * compact: 小さな文字のタブを左から詰めて並べる。選択中だけ太字 + 細い下線。区切り線なし。
+   *   ほかの要素 (例: ホームのキー) より主張させたくない場所用 (PRD v1.25 §6.10 のホームのタブ行)。
+   */
+  variant?: 'primary' | 'compact';
 }
 
-export function Tabs<T extends string = string>({
+export function Tabs<T extends string = string>(props: Props<T>) {
+  return props.variant === 'compact' ? <CompactTabs {...props} /> : <PrimaryTabs {...props} />;
+}
+
+function CompactTabs<T extends string = string>({ items, value, onChange, style, testID }: Props<T>) {
+  const t = useTheme();
+  return (
+    <View style={[styles.compactRow, style]} testID={testID} accessibilityRole="tablist">
+      {items.map((item) => {
+        const active = item.key === value;
+        return (
+          <Pressable
+            key={item.key}
+            onPress={() => onChange(item.key)}
+            hitSlop={8}
+            style={styles.compactTab}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            testID={`${testID ?? 'tabs'}-${item.key}`}
+          >
+            <Text
+              style={[
+                styles.compactLabel,
+                { color: active ? t.colors.content.primary : t.colors.content.secondary, fontWeight: active ? '700' : '500' },
+              ]}
+            >
+              {item.label}
+            </Text>
+            <View style={[styles.compactIndicator, { backgroundColor: active ? t.colors.content.primary : 'transparent' }]} />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function PrimaryTabs<T extends string = string>({
   items,
   value,
   onChange,
@@ -168,6 +210,24 @@ const styles = StyleSheet.create({
   },
   indicatorSlot: {
     height: INDICATOR_HEIGHT,
+  },
+  compactRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 20,
+  },
+  compactTab: {
+    alignItems: 'center',
+    paddingTop: 8,
+  },
+  compactLabel: {
+    fontSize: fs.sm,
+  },
+  compactIndicator: {
+    alignSelf: 'stretch',
+    height: 2,
+    borderRadius: 1,
+    marginTop: 6,
   },
   indicator: {
     position: 'absolute',
