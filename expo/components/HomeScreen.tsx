@@ -1,28 +1,25 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { useT } from '@/hooks/useT';
 
 import { DayLogBottomSheet, FULL_RATIO, PEEK_HEIGHT_PX, type DayLogBottomSheetRef } from '@/components/DayLogBottomSheet';
 import { HomeDatePager, type HomeDatePagerRef } from '@/components/HomeDatePager';
+import { HomeWater } from '@/components/HomeWater';
+import { SpringFill } from '@/components/motion/SpringFill';
 import { UndoToast } from '@/components/UndoToast';
 import { IconButton, Label, useTheme, type Theme } from '@/design-system';
 import { spring } from '@/design-system/tokens/primitives/motion';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { useDayStatus } from '@/hooks/useDayStatus';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useAppState } from '@/providers/app-state-provider';
 import { useHealthSyncContext } from '@/providers/health-sync-provider';
 import { TRIAL_DURATION_DAYS, TRIAL_REMINDER_DAYS } from '@/constants/onboarding';
 import { getEffectiveSubscriptionStatus, trialDaysRemaining, adjustedTargetKcal, calcBaselineActiveKcal, stepsToActiveKcal } from '@/utils/goals';
 import { formatDateKey } from '@/utils/nutrition';
 import { formatShortDay, isSameDay, sumForDate } from '@/utils/history';
-
-/** 目標ちょうどのときの水位 (画面の高さに対する割合)。腹八分目 = 8割。超えても上に2割の余白がある (PRD v1.25 §6.10) */
-const GOAL_LEVEL = 0.8;
 
 const Header = memo(function Header({
   viewedDate,
@@ -205,10 +202,9 @@ function WeekBars({
                 { backgroundColor: t.colors.nutrition.calorie.track, opacity: isFuture ? 0.5 : 1 },
               ]}
             >
-              <View
+              <SpringFill
+                fraction={fill}
                 style={{
-                  width: `${fill * 100}%`,
-                  height: '100%',
                   borderRadius: radius.full,
                   backgroundColor: over
                     ? t.colors.nutrition.calorie.mildExceed.graphic
@@ -222,108 +218,6 @@ function WeekBars({
     </View>
   );
 }
-
-// 水の動きの値。motion トークンは一度きりの遷移用で、繰り返す波の周期にあたる段が無いため、ここで持つ。
-const WAVE_BAND = 200;           // 波の帯の高さ。中央が水面で、下半分は水の本体に重なる (縮めても本体との間に隙間が出ない深さ)
-const WAVE_AMPLITUDE = 14;       // 振幅最大のときの上下 (px)
-const WATER_BODY_TOP = 20;       // 水の本体の上端 (水面から下へ)。波の谷より下にして、谷が隠れないようにする
-const WAVE_FRONT_MS = 4600;      // 手前の波が1波長進む時間
-const WAVE_BACK_MS = 7400;       // 奥の波 (逆向き・ゆっくり。2枚がずれて重なることで液体に見える)
-const SLOSH_MS = 2600;           // 記録して水位が変わったあと、大きな波が静まるまで
-const AMPLITUDE_IDLE = 0.4;      // ふだんのゆらぎ (振幅最大に対する割合)。小さすぎると本体との間が詰まる
-
-/** 2波長ぶんの波の形。translateX で1波長ずらすと継ぎ目なく繰り返す */
-function wavePath(width: number): string {
-  const mid = WAVE_BAND / 2;
-  const q = width / 4;
-  // 2次ベジェの山は制御点の高さの半分になるので、制御点は振幅の2倍の位置に置く
-  const control = mid - WAVE_AMPLITUDE * 2;
-  return `M0 ${mid} Q ${q} ${control} ${q * 2} ${mid} T ${width} ${mid} T ${q * 6} ${mid} T ${width * 2} ${mid} V ${WAVE_BAND} H 0 Z`;
-}
-
-/**
- * 画面全体の水位 (PRD v1.25 §6.10)。下から、目標に対して食べたぶんだけ満ちる。
- * 目標ちょうどで画面の8割。超えたら暖色。目標の位置は、画面右端の小さな刻みで示す。
- *
- * 液体らしさ: 水面は2枚の波 (向きと速さが違う) がゆっくり流れ、水位が変わると波が大きく立ってから静まる。
- * すべて transform だけのネイティブ駆動 (JS スレッドを使わない)。「動きを減らす」設定では水面は動かない。
- */
-const HomeWater = memo(function HomeWater({ ratio, height }: { ratio: number; height: number }) {
-  const t = useTheme();
-  const { width } = useWindowDimensions();
-  const level = Math.max(0, Math.min(1, ratio * GOAL_LEVEL));
-  const [fill] = useState(() => new Animated.Value(level));
-  const [front] = useState(() => new Animated.Value(0));
-  const [back] = useState(() => new Animated.Value(0));
-  const [amplitude] = useState(() => new Animated.Value(AMPLITUDE_IDLE));
-  const reduceMotion = useReduceMotion();
-  const previousLevel = useRef(level);
-
-  // 波の流れ (繰り返し)
-  useEffect(() => {
-    amplitude.setValue(AMPLITUDE_IDLE);
-    if (reduceMotion) return;
-    const loop = (v: Animated.Value, ms: number) =>
-      Animated.loop(Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }));
-    const loops = [loop(front, WAVE_FRONT_MS), loop(back, WAVE_BACK_MS)];
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [reduceMotion, front, back, amplitude]);
-
-  // 水位の変化: バネで上下し、波が立ってから静まる
-  useEffect(() => {
-    const changed = Math.abs(previousLevel.current - level) > 0.001;
-    previousLevel.current = level;
-    if (reduceMotion) {
-      fill.setValue(level);
-      return;
-    }
-    Animated.spring(fill, { toValue: level, useNativeDriver: true, ...spring.enter }).start();
-    if (changed) {
-      amplitude.setValue(1);
-      Animated.timing(amplitude, {
-        toValue: AMPLITUDE_IDLE,
-        duration: SLOSH_MS,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [fill, amplitude, level, reduceMotion]);
-
-  if (height <= 0) return null;
-  // 水位 0 のときは波の帯ごと画面の下に隠す
-  const translateY = fill.interpolate({ inputRange: [0, 1], outputRange: [height + WAVE_AMPLITUDE * 3, 0] });
-  const over = ratio > 1;
-  const color = over ? t.colors.nutrition.calorie.mildExceed.background : t.colors.nutrition.calorie.within.background;
-  const path = wavePath(width);
-  const wave = (phase: Animated.Value, range: [number, number], offsetY: number, opacity: number) => (
-    <Animated.View
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: -WAVE_BAND / 2 + offsetY,
-        width: width * 2,
-        height: WAVE_BAND,
-        opacity,
-        transform: [{ translateX: phase.interpolate({ inputRange: [0, 1], outputRange: range }) }, { scaleY: amplitude }],
-      }}
-    >
-      <Svg width={width * 2} height={WAVE_BAND}>
-        <Path d={path} fill={color} />
-      </Svg>
-    </Animated.View>
-  );
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} testID="home-water" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height, transform: [{ translateY }] }}>
-        {wave(back, [-width, 0], -7, 0.55)}
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: WATER_BODY_TOP, backgroundColor: color }} />
-        {wave(front, [0, -width], 0, 1)}
-      </Animated.View>
-      <View style={{ position: 'absolute', right: 0, bottom: height * GOAL_LEVEL, width: 14, height: 2, borderTopLeftRadius: 1, borderBottomLeftRadius: 1, backgroundColor: t.colors.action.primary.default, opacity: 0.45 }} />
-    </View>
-  );
-});
 
 export function HomeScreen() {
   const t = useTheme();

@@ -2,6 +2,7 @@ import React, { memo, useCallback, useMemo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MiniProgressBar } from '@/components/MiniProgressBar';
+import { useCountUp } from '@/components/motion/useCountUp';
 import { ACTIVITY_LEVEL_I18N_KEY } from '@/constants/onboarding';
 import { Body, Button, Caption, Icon, Label, SheetScreen, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';
@@ -448,6 +449,9 @@ export const StatusCard = memo(function StatusCard({
 
   const remaining = effectiveTarget - Math.round(dayMacro.kcal);
   const overTarget = remaining < 0;
+  // 記録・取り消しのたびに、数字が前の値から数えて移る
+  const shownRemaining = useCountUp(remaining);
+  const shownEaten = useCountUp(Math.round(dayMacro.kcal));
 
   return (
     <View style={styles.statusCard}>
@@ -466,10 +470,11 @@ export const StatusCard = memo(function StatusCard({
             accessibilityHint={tr('statusCard.a11y.showBalanceHint')}
             style={({ pressed }) => [styles.heroPress, pressed && { opacity: 0.6 }]}
           >
-            <Caption tone="secondary">{overTarget ? tr('home.status.over') : tr('home.status.remaining')}</Caption>
+            {/* 言葉は数えている途中の値に合わせる (最終値に合わせると、超えた瞬間に「こえた 200」と読める) */}
+            <Caption tone="secondary">{shownRemaining < 0 ? tr('home.status.over') : tr('home.status.remaining')}</Caption>
             {/* 画面でいちばん大きい数字。アプリ最大の文字 (display 44px を超える) の意図的なヒーロー例外 (balanceHeroValue と同じ扱い) */}
             {/* 64px はもともと大きいので、文字サイズ設定による拡大は 1.2 倍まで (これ以上は横幅と下の行を壊す) */}
-            <Text style={styles.heroValue} maxFontSizeMultiplier={1.2} testID="status-remaining-value">{Math.abs(remaining).toLocaleString()}</Text>
+            <Text style={styles.heroValue} maxFontSizeMultiplier={1.2} testID="status-remaining-value">{Math.abs(shownRemaining).toLocaleString()}</Text>
           </Pressable>
 
           <View style={styles.subRow}>
@@ -483,7 +488,7 @@ export const StatusCard = memo(function StatusCard({
               accessibilityHint={tr('statusCard.a11y.openMealLogHint')}
               style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
             >
-              <Label size="sm" tone="primary">{Math.round(dayMacro.kcal).toLocaleString()}</Label>
+              <Label size="sm" tone="primary">{shownEaten.toLocaleString()}</Label>
               <Body size="sm" tone="secondary">{' '}{tr('home.status.ofTarget', { kcal: effectiveTarget.toLocaleString() })}</Body>
             </Pressable>
             <Body size="sm" tone="secondary">·</Body>

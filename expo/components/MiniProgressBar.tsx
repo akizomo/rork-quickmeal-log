@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { SpringFill } from '@/components/motion/SpringFill';
+import { useCountUp } from '@/components/motion/useCountUp';
 import { useTheme, type Theme } from '@/design-system';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
@@ -24,6 +26,7 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
 }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const counted = useCountUp(Math.round(current));
   const progress = target > 0 ? Math.min(current / target, 1) : 0;
   if (compact) {
     const over = target > 0 && current > target;
@@ -35,14 +38,12 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
         <Text style={styles.compactLabel} maxFontSizeMultiplier={1.4} numberOfLines={1} accessibilityLabel={`${label} ${Math.round(current)} / ${Math.round(target)} g`}>
           <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}</Text>
           {' '}
-          <Text style={[styles.compactValue, over && { color: t.colors.nutrition.calorie.mildExceed.text }]}>{Math.round(current)}</Text>
+          <Text style={[styles.compactValue, over && { color: t.colors.nutrition.calorie.mildExceed.text }]}>{counted}</Text>
           <Text style={styles.compactTarget}>/{Math.round(target)}</Text>
         </Text>
         <View style={[styles.compactTrack, { backgroundColor: trackColor }]}>
-          <View style={[styles.miniBarFill, { width: `${fill * 100}%`, backgroundColor: graphicColor }]} />
-          {overFill > 0 ? (
-            <View style={[styles.compactOver, { width: `${overFill * 100}%`, backgroundColor: t.colors.nutrition.calorie.mildExceed.graphic }]} />
-          ) : null}
+          <SpringFill fraction={fill} style={{ backgroundColor: graphicColor, borderRadius: over ? 0 : radius.full }} />
+          <SpringFill fraction={overFill} style={[styles.compactOver, { backgroundColor: t.colors.nutrition.calorie.mildExceed.graphic }]} />
         </View>
       </View>
     );
@@ -78,5 +79,5 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   compactValue: { color: t.colors.content.primary, fontWeight: '700' },
   compactTarget: { color: t.colors.content.secondary, fontWeight: '500' },
   compactTrack: { height: 4, borderRadius: radius.full, overflow: 'hidden', flexDirection: 'row' },
-  compactOver: { height: '100%' },
+  compactOver: {},
 });

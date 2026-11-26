@@ -164,11 +164,13 @@ export const DayLogBottomSheet = memo(
   }, [translateY]);
 
   const animateTo = useCallback(
-    (next: SnapStage) => {
+    (next: SnapStage, velocity = 0) => {
       setStage(next);
       Animated.spring(translateY, {
         toValue: snapTargets[next],
         useNativeDriver: true,
+        // 指を離したときの速さを引き継ぐ (離した瞬間に動きが途切れないように)
+        velocity,
         ...spring.enter,
       }).start();
     },
@@ -221,7 +223,7 @@ export const DayLogBottomSheet = memo(
               }
             }
           }
-          animateTo(chosen);
+          animateTo(chosen, velocity);
         },
       }),
     [animateTo, peekHeight, sheetMaxHeight, snapTargets, stage, translateY]

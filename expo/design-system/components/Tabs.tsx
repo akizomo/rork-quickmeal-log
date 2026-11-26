@@ -9,11 +9,12 @@ import {
   type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native';
+import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 
 import { useTheme } from '@/design-system';
-import { duration, easing, spring } from '@/design-system/tokens/primitives/motion';
+import { duration, easing } from '@/design-system/tokens/primitives/motion';
+import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 /**
  * Material 3 "Primary tabs" 風のタブ。
@@ -44,44 +45,38 @@ interface Props<T extends string = string> {
    *   ほかの要素 (例: ホームのキー) より主張させたくない場所用 (PRD v1.25 §6.10 のホームのタブ行)。
    */
   variant?: 'primary' | 'compact';
+  /** compact のみ: 下線の位置を「何番目か」の小数で外から動かす (ページを指で送る画面と同じ値を渡すと、下線も指に付いてくる) */
+  position?: SharedValue<number>;
 }
 
 export function Tabs<T extends string = string>(props: Props<T>) {
   return props.variant === 'compact' ? <CompactTabs {...props} /> : <PrimaryTabs {...props} />;
 }
 
-/** compact の下線の基準幅。実際の幅は scaleX で合わせる (transform だけなのでネイティブ駆動にできる) */
-const COMPACT_INDICATOR_BASE = 100;
-
-function CompactTabs<T extends string = string>({ items, value, onChange, style, testID }: Props<T>) {
+function CompactTabs<T extends string = string>({ items, value, onChange, style, testID, position }: Props<T>) {
   const t = useTheme();
-  const reduceMotion = useReduceMotion();
   const [layouts, setLayouts] = useState<Record<string, { x: number; width: number }>>({});
-  const [center] = useState(() => new Animated.Value(0));
-  const [scale] = useState(() => new Animated.Value(0));
-  const previous = useRef<{ center: number; width: number } | null>(null);
-  const active = layouts[value];
+  const index = Math.max(0, items.findIndex((i) => i.key === value));
+  const own = useSharedValue(index);
+  const progress = position ?? own;
 
   useEffect(() => {
-    if (!active) return;
-    const next = { center: active.x + active.width / 2, width: active.width };
-    const from = previous.current;
-    previous.current = next;
-    if (!from || reduceMotion) {
-      center.setValue(next.center - COMPACT_INDICATOR_BASE / 2);
-      scale.setValue(next.width / COMPACT_INDICATOR_BASE);
-      return;
-    }
-    // 液体が引っ張られるように: 動き出しで移動距離のぶん伸び、着地しながら次のタブの幅に縮む
-    const stretched = (Math.abs(next.center - from.center) * 0.7 + next.width) / COMPACT_INDICATOR_BASE;
-    Animated.parallel([
-      Animated.spring(center, { toValue: next.center - COMPACT_INDICATOR_BASE / 2, useNativeDriver: true, ...spring.snap }),
-      Animated.sequence([
-        Animated.timing(scale, { toValue: stretched, duration: duration.fast, easing: Easing.bezier(...easing.standard), useNativeDriver: true }),
-        Animated.spring(scale, { toValue: next.width / COMPACT_INDICATOR_BASE, useNativeDriver: true, ...spring.pop }),
-      ]),
-    ]).start();
-  }, [active?.x, active?.width, reduceMotion, center, scale]);
+    if (!position) own.set(withSpring(index, { ...physicalSpring.snap, reduceMotion: ReduceMotion.System }));
+  }, [index, own, position]);
+
+  const lefts = items.map((i) => layouts[i.key]?.x ?? 0);
+  const rights = items.map((i) => (layouts[i.key]?.x ?? 0) + (layouts[i.key]?.width ?? 0));
+  // 液体が引っ張られるように: 進む側の端が先に動き、後ろの端が遅れて付いてくる (途中で伸びて、着くと次の幅に縮む)
+  const indicator = useAnimatedStyle(() => {
+    const last = lefts.length - 1;
+    const p = Math.max(0, Math.min(last, progress.get()));
+    const i = Math.floor(p);
+    const j = Math.min(i + 1, last);
+    const f = p - i;
+    const left = lefts[i] + (lefts[j] - lefts[i]) * f * f;
+    const right = rights[i] + (rights[j] - rights[i]) * (1 - (1 - f) * (1 - f));
+    return { transform: [{ translateX: left }], width: Math.max(0, right - left) };
+  }, [lefts.join(), rights.join()]);
 
   return (
     <View style={[styles.compactRow, style]} testID={testID} accessibilityRole="tablist">
@@ -114,13 +109,7 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
           </Pressable>
         );
       })}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.compactIndicator,
-          { backgroundColor: t.colors.content.primary, transform: [{ translateX: center }, { scaleX: scale }] },
-        ]}
-      />
+      <Reanimated.View pointerEvents="none" style={[styles.compactIndicator, { backgroundColor: t.colors.content.primary }, indicator]} />
     </View>
   );
 }
@@ -272,7 +261,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     bottom: 0,
-    width: COMPACT_INDICATOR_BASE,
     height: 2,
     borderRadius: 1,
   },

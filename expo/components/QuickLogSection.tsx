@@ -1,9 +1,9 @@
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   type LayoutChangeEvent,
-  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -12,11 +12,14 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useT } from '@/hooks/useT';
 
 import { Body, Button, Icon, IconButton, Label, useTheme } from '@/design-system';
 import { duration, spring } from '@/design-system/tokens/primitives/motion';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { Tabs } from '@/design-system';
 import { useAppState } from '@/providers/app-state-provider';
@@ -28,13 +31,10 @@ import { composeFrequentItems, shouldShowFrequentTab, type FrequentItem } from '
 import type { QuickLogTabKey } from '@/types/quick-log';
 import { widgetRequestPin } from '@/utils/widget-bridge';
 
-/** タブ切り替えで中身が滑り込む距離 */
-const PANEL_SLIDE_PX = 36;
 /** キーの面の横スワイプ: この距離を超えて横に動いたらスワイプとみなす (それ未満はタップ・長押し) */
 const SWIPE_START_PX = 14;
-/** 指を離したときに、距離か速さのどちらかを超えていれば隣のタブへ */
-const SWIPE_COMMIT_PX = 70;
-const SWIPE_COMMIT_VELOCITY = 0.4;
+/** 面と面の間。画面の左右の余白 (16) より広くして、静止中に隣の面の影が画面の端へはみ出さないようにする */
+const PAGE_GAP = 32;
 
 export const QUICK_LOG_TOKENS = {
   sectionPaddingHorizontal: 16,
@@ -110,18 +110,15 @@ function QuickLogButton({
 
   const handlePressIn = () => {
     Animated.timing(scale, {
-      toValue: 0.97,
+      toValue: 0.92,
       duration: duration.fast,
       useNativeDriver: true,
     }).start();
   };
 
   const handlePressOut = () => {
-    Animated.timing(scale, {
-      toValue: 1,
-      duration: duration.fast,
-      useNativeDriver: true,
-    }).start();
+    // 指を離すと弾んで戻る
+    Animated.spring(scale, { toValue: 1, useNativeDriver: true, ...spring.pop }).start();
   };
 
   const handlePress = () => {
@@ -131,7 +128,10 @@ function QuickLogButton({
         openIdentityLogSheet(bucketKey, { sourceTab: mode });
         return;
       }
-      if (first) void quickLogIdentity(first.id, mode);
+      if (first) {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+        void quickLogIdentity(first.id, mode);
+      }
     }
   };
 
@@ -364,28 +364,10 @@ export const QuickLogSection = memo(function QuickLogSection() {
   // ⭐️ タブに出ていなければ (ピン留めを外して 0 件になった等)、食材/一皿料理へ戻す
   const activeTab: QuickLogTabKey = selectedTab === 'frequent' && !showFrequentTab ? selectedMode : selectedTab;
 
-  // タブを切り替えたら、中身が進んだ向きから滑り込む (下線の動きと同じ向き)
-  const reduceMotion = useReduceMotion();
-  const [panelX] = useState(() => new Animated.Value(0));
-  const [panelOpacity] = useState(() => new Animated.Value(1));
-  const tabIndex = segmentOptions.findIndex((o) => o.key === activeTab);
-  const previousTabIndex = useRef(tabIndex);
-  useLayoutEffect(() => {
-    const direction = Math.sign(tabIndex - previousTabIndex.current);
-    previousTabIndex.current = tabIndex;
-    if (direction === 0 || reduceMotion) return;
-    panelX.setValue(direction * PANEL_SLIDE_PX);
-    panelOpacity.setValue(0);
-    Animated.parallel([
-      Animated.spring(panelX, { toValue: 0, useNativeDriver: true, ...spring.enter }),
-      Animated.timing(panelOpacity, { toValue: 1, duration: duration.short, useNativeDriver: true }),
-    ]).start();
-  }, [tabIndex, reduceMotion, panelX, panelOpacity]);
-
   // ⭐️ の並びはタブを開いたときに確定させ、表示中は固定する。
   // 記録のたびに並べ替えると、押したピルが指の下で動いてしまう。
-  // 取り直すのは ①空のとき (起動直後の settings 読み込み待ち) ②ピン留め・「表示しない」を変えたとき
-  // (編集シートから戻った直後に反映する)。記録 (history の更新) では取り直さない。
+  // 開いている間に取り直すのは ①空のとき (起動直後の settings 読み込み待ち) ②ピン留め・「表示しない」を変えたとき
+  // (編集シートから戻った直後に反映する)。閉じている間は、記録のたびに取り直しておく。
   const frequentPins = settings.frequentPins;
   const frequentHidden = settings.frequentHidden;
   const myFoods = settings.myFoods;
@@ -395,15 +377,13 @@ export const QuickLogSection = memo(function QuickLogSection() {
     settingsKey: string;
   }>(EMPTY_FREQUENT_LAYOUT);
   useEffect(() => {
-    if (activeTab !== 'frequent') {
-      setFrequentLayout((prev) => (prev === EMPTY_FREQUENT_LAYOUT ? prev : EMPTY_FREQUENT_LAYOUT));
-      return;
-    }
+    if (!showFrequentTab) return;
     // My食品は、増減・名前の変更 (保存・削除・編集) のときだけ取り直す。記録して最近使った時刻が変わっても並びは動かさない
     const settingsKey = `${(frequentPins ?? []).join(',')}|${(frequentHidden ?? []).join(',')}|${(myFoods ?? []).map((f) => `${f.id}:${f.name}`).sort().join(',')}`;
     setFrequentLayout((prev) => {
       const isEmpty = prev.pinned.length + prev.auto.length === 0;
-      if (!isEmpty && prev.settingsKey === settingsKey) return prev;
+      // 開いている間は固定。閉じている間は取り直しておく (横スワイプで隣に見えるとき、もう並んでいるように)
+      if (activeTab === 'frequent' && !isEmpty && prev.settingsKey === settingsKey) return prev;
       return {
         ...composeFrequentItems(history, {
           pins: frequentPins,
@@ -415,48 +395,88 @@ export const QuickLogSection = memo(function QuickLogSection() {
         settingsKey,
       };
     });
-  }, [activeTab, history, frequentPins, frequentHidden, myFoods]);
+  }, [activeTab, showFrequentTab, history, frequentPins, frequentHidden, myFoods]);
 
-  // キーの面を横スワイプしてもタブが切り替わる。面は指に付いてきて、端では重くなる。
-  // この面は日付ページャーの兄弟 (上に重ねた層) なので、ここの横スワイプで日は変わらない。
-  // 縦の動き (⭐️の縦スクロール) と、タップ・長押しはそのまま。横に動き始めたときだけ面が受け取る。
-  const swipeResponder = useMemo(() => {
-    const settle = () => Animated.spring(panelX, { toValue: 0, useNativeDriver: true, ...spring.snap }).start();
-    const neighbor = (dx: number) => segmentOptions[tabIndex + (dx < 0 ? 1 : -1)];
-    return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > SWIPE_START_PX && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-      onPanResponderMove: (_, g) => panelX.setValue(g.dx * (neighbor(g.dx) ? 0.6 : 0.18)),
-      onPanResponderRelease: (_, g) => {
-        const next = neighbor(g.dx);
-        if (next && (Math.abs(g.dx) > SWIPE_COMMIT_PX || Math.abs(g.vx) > SWIPE_COMMIT_VELOCITY)) {
-          // 切り替え後の滑り込みは、tabIndex の変化を見ている上の useLayoutEffect が行う
-          if (reduceMotion) panelX.setValue(0);
-          handleTabChange(next.key);
-          return;
-        }
-        settle();
-      },
-      onPanResponderTerminate: settle,
-      onPanResponderTerminationRequest: () => false,
-    });
-  }, [panelX, segmentOptions, tabIndex, reduceMotion, handleTabChange]);
-
-  const effectiveMode = activeTab === 'frequent' ? selectedMode : activeTab;
-  const categories = useMemo(
-    () => buildRegistry(locale, uiLanguage).buckets.filter((b: BucketDef) => b.tab === effectiveMode),
-    [locale, uiLanguage, effectiveMode],
-  );
+  const registry = useMemo(() => buildRegistry(locale, uiLanguage), [locale, uiLanguage]);
 
   const { gridGap, gridColumns } = QUICK_LOG_TOKENS;
   const buttonHeight = getQuickLogButtonHeight(screenWidth);
   const iconSize = getIconSize(screenWidth);
   const iconContainerSize = getIconContainerSize(screenWidth);
   const labelFontSize = getLabelFontSize(screenWidth);
+  const panelHeight = buttonHeight * 3 + gridGap * 2;
 
-  const rows: BucketDef[][] = [];
-  for (let i = 0; i < categories.length; i += gridColumns) {
-    rows.push(categories.slice(i, i + gridColumns));
-  }
+  // キーの面は横に並んだページ。指に 1:1 で付いてきて、隣の面が見えたまま切り替わる (中身が消えない)。
+  // タブの下線も同じ値 (position = 何ページ目か) で動く。端では重くなる。
+  // この面は日付ページャーの兄弟 (上に重ねた層) なので、ここの横スワイプで日は変わらない。
+  const tabIndex = Math.max(0, segmentOptions.findIndex((o) => o.key === activeTab));
+  const pageCount = segmentOptions.length;
+  const position = useSharedValue(tabIndex);
+  const dragStart = useSharedValue(0);
+  const [pageWidth, setPageWidth] = useState(0);
+  const stride = pageWidth + PAGE_GAP;
+
+  useEffect(() => {
+    position.set(withSpring(tabIndex, { ...physicalSpring.snap, reduceMotion: ReduceMotion.System }));
+  }, [tabIndex, position]);
+
+  const selectPage = useCallback((index: number) => {
+    const next = segmentOptions[index];
+    if (!next || next.key === activeTab) return;
+    Haptics.selectionAsync().catch(() => undefined);
+    handleTabChange(next.key);
+  }, [segmentOptions, activeTab, handleTabChange]);
+
+  // 横に動き始めたときだけ面が受け取る (縦の動き・タップ・長押しはキーや ⭐️ の一覧に残る)
+  const pan = Gesture.Pan()
+    .activeOffsetX([-SWIPE_START_PX, SWIPE_START_PX])
+    .failOffsetY([-SWIPE_START_PX, SWIPE_START_PX])
+    .onStart(() => {
+      dragStart.set(Math.round(position.get()));
+    })
+    .onUpdate((e) => {
+      const raw = dragStart.get() - e.translationX / stride;
+      const last = pageCount - 1;
+      position.set(raw < 0 ? raw * 0.2 : raw > last ? last + (raw - last) * 0.2 : raw);
+    })
+    .onEnd((e) => {
+      const from = dragStart.get();
+      // 離したときの速さの少し先を見て、隣のページまでで止める
+      const projected = position.get() - (e.velocityX / stride) * 0.18;
+      const target = Math.max(0, Math.min(pageCount - 1, Math.max(from - 1, Math.min(from + 1, Math.round(projected)))));
+      position.set(withSpring(target, { ...physicalSpring.snap, velocity: -e.velocityX / stride, reduceMotion: ReduceMotion.System }));
+      scheduleOnRN(selectPage, target);
+    });
+
+  const stripStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -position.get() * stride }] }), [stride]);
+
+  const renderGrid = (mode: 'ingredient' | 'dish') => {
+    const categories = registry.buckets.filter((b: BucketDef) => b.tab === mode);
+    const rows: BucketDef[][] = [];
+    for (let i = 0; i < categories.length; i += gridColumns) {
+      rows.push(categories.slice(i, i + gridColumns));
+    }
+    return (
+      <View style={styles.grid}>
+        {rows.map((row, rowIndex) => (
+          <View key={`row-${rowIndex}`} style={[styles.row, rowIndex < rows.length - 1 ? { marginBottom: gridGap } : null]}>
+            {row.map((item, colIndex) => (
+              <View key={item.key} style={[styles.cellWrap, colIndex < row.length - 1 ? { marginRight: gridGap } : null]}>
+                <QuickLogButton
+                  item={item}
+                  mode={mode}
+                  height={buttonHeight}
+                  iconSize={iconSize}
+                  iconContainerSize={iconContainerSize}
+                  labelFontSize={labelFontSize}
+                />
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
+    );
+  };
 
   return (
     <View style={styles.section} testID="quick-log-section">
@@ -467,6 +487,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
           items={segmentOptions}
           value={activeTab}
           onChange={handleTabChange}
+          position={position}
           style={{ flex: 1 }}
           testID="mode-tab"
         />
@@ -483,44 +504,39 @@ export const QuickLogSection = memo(function QuickLogSection() {
         />
       </View>
 
-      <Animated.View {...swipeResponder.panHandlers} style={{ opacity: panelOpacity, transform: [{ translateX: panelX }] }} testID="quick-log-panel">
-      {activeTab === 'frequent' ? (
-        <FrequentPills
-          key={`${frequentLayout.pinned.map((i) => i.key).join(',')}/${frequentLayout.auto.map((i) => i.key).join(',')}@${buttonHeight}`}
-          pinned={frequentLayout.pinned}
-          auto={frequentLayout.auto}
-          height={buttonHeight * 3 + gridGap * 2}
-        />
-      ) : (
-        <View style={styles.grid}>
-          {rows.map((row, rowIndex) => (
-            <View
-              key={`row-${rowIndex}`}
-              style={[styles.row, rowIndex < rows.length - 1 ? { marginBottom: gridGap } : null]}
-            >
-              {row.map((item, colIndex) => (
+      <GestureDetector gesture={pan}>
+        <View
+          style={{ height: panelHeight }}
+          onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
+          testID="quick-log-panel"
+        >
+          <Reanimated.View style={[styles.strip, stripStyle]}>
+            {segmentOptions.map((option, index) => {
+              const active = index === tabIndex;
+              return (
                 <View
-                  key={item.key}
-                  style={[
-                    styles.cellWrap,
-                    colIndex < row.length - 1 ? { marginRight: gridGap } : null,
-                  ]}
+                  key={option.key}
+                  style={{ width: pageWidth || '100%', height: panelHeight }}
+                  pointerEvents={active ? 'auto' : 'none'}
+                  accessibilityElementsHidden={!active}
+                  importantForAccessibility={active ? 'auto' : 'no-hide-descendants'}
                 >
-                  <QuickLogButton
-                    item={item}
-                    mode={effectiveMode}
-                    height={buttonHeight}
-                    iconSize={iconSize}
-                    iconContainerSize={iconContainerSize}
-                    labelFontSize={labelFontSize}
-                  />
+                  {option.key === 'frequent' ? (
+                    <FrequentPills
+                      key={`${frequentLayout.pinned.map((i) => i.key).join(',')}/${frequentLayout.auto.map((i) => i.key).join(',')}@${buttonHeight}`}
+                      pinned={frequentLayout.pinned}
+                      auto={frequentLayout.auto}
+                      height={panelHeight}
+                    />
+                  ) : (
+                    renderGrid(option.key)
+                  )}
                 </View>
-              ))}
-            </View>
-          ))}
+              );
+            })}
+          </Reanimated.View>
         </View>
-      )}
-      </Animated.View>
+      </GestureDetector>
     </View>
   );
 });
@@ -537,6 +553,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: QUICK_LOG_TOKENS.segmentBottomSpacing,
     gap: 8,
+  },
+  strip: {
+    flexDirection: 'row',
+    gap: PAGE_GAP,
   },
   grid: {
     width: '100%',
