@@ -326,7 +326,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   headerWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   headerCenter: { flex: 1, alignItems: 'center', gap: 8 },
-  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 18 },
+  // 「今日へ ›」が出る過去日でも高さが変わらないよう固定する (変わると週のバーが上下に跳ねる)
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 20 },
   headerDate: { fontSize: fs.xs, fontWeight: '500', color: t.colors.content.secondary },
   headerDatePast: { fontWeight: '700', color: t.colors.content.primary },
   avatarBadge: {
