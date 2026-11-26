@@ -2,16 +2,14 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  type GestureResponderEvent,
   type LayoutChangeEvent,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useT } from '@/hooks/useT';
@@ -21,6 +19,7 @@ import { duration } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { Tabs } from '@/design-system';
+import { SwipedContext, useSwipeGuard } from '@/components/swipe-guard';
 import { useAppState } from '@/providers/app-state-provider';
 import { useLocale } from '@/hooks/useLocale';
 import type { BucketDef, BucketKey } from '@/types/identity';
@@ -179,12 +178,6 @@ function QuickLogButton({
 
 const FREQUENT_TAB_OPTION = { key: 'frequent' as const, label: '⭐️' };
 
-/** これ以上指が動いたら、タップ・長押しではなくスワイプとみなす (面が動き出す SWIPE_START_PX より小さくする) */
-const TAP_SLOP_PX = 8;
-
-/** いまの指の動きがスワイプかどうか。キーの面が書き、キーとピルが押す前に読む */
-const SwipedContext = React.createContext<React.RefObject<boolean>>({ current: false });
-
 /**
  * ⭐️ の候補数の上限。実際に並ぶ数は「9ボタングリッドの高さに収まる行まで」で、
  * 画面幅と名前の長さで変わる (ROADMAP §3.0 2026-10-10)。
@@ -302,7 +295,8 @@ const FrequentPills = memo(function FrequentPills({
   );
 
   return (
-    <ScrollView
+    <GestureScrollView
+      disallowInterruption
       style={{ height }}
       contentContainerStyle={[styles.pillWrap, { gap: t.spacing['2'] }]}
       // 枠を超えたぶんだけ縦に動く。収まっているときは動かさない (日付ページャーの横スワイプとも干渉しない)
@@ -329,7 +323,7 @@ const FrequentPills = memo(function FrequentPills({
           />
         </View>
       </React.Fragment>
-    </ScrollView>
+    </GestureScrollView>
   );
 });
 
@@ -458,16 +452,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
     });
 
   // 指が少しでも流れたら、離したときに下のキーを記録しない
-  const swiped = React.useRef(false);
-  const touchStart = React.useRef({ x: 0, y: 0 });
-  const onTouchStart = useCallback((e: GestureResponderEvent) => {
-    touchStart.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-    swiped.current = false;
-  }, []);
-  const onTouchMove = useCallback((e: GestureResponderEvent) => {
-    const { pageX, pageY } = e.nativeEvent;
-    if (Math.hypot(pageX - touchStart.current.x, pageY - touchStart.current.y) > TAP_SLOP_PX) swiped.current = true;
-  }, []);
+  const swipeGuard = useSwipeGuard();
 
   const stripStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -position.get() * stride }] }), [stride]);
 
@@ -525,11 +510,10 @@ export const QuickLogSection = memo(function QuickLogSection() {
         />
       </View>
 
-      <SwipedContext.Provider value={swiped}>
+      <SwipedContext.Provider value={swipeGuard.swiped}>
       <GestureDetector gesture={pan}>
         <View
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
+          {...swipeGuard.handlers}
           style={{ height: panelHeight }}
           onLayout={(e) => setPageWidth(e.nativeEvent.layout.width)}
           testID="quick-log-panel"

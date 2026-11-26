@@ -10,6 +10,7 @@ import React, { memo, useCallback, useMemo } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { MiniProgressBar } from '@/components/MiniProgressBar';
+import { SwipedContext } from '@/components/swipe-guard';
 import { useCountUp } from '@/components/motion/useCountUp';
 import { Body, Caption, Icon, Label, useTheme, type Theme } from '@/design-system';
 import { numeric } from '@/design-system/tokens/primitives/typography';
@@ -42,6 +43,9 @@ export const DaySummary = memo(function DaySummary({
   const tr = useT();
   const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
+  // この指がスワイプだったら押したことにしない
+  const swiped = React.useContext(SwipedContext);
+  const tap = (action?: () => void) => (action ? () => { if (!swiped.current) action(); } : undefined);
   const { dateKey, dayMacro, effectiveTarget, effectiveExerciseKcal, effectivePfc } = useDayStatus(viewedDate);
 
   const openExerciseSheet = useCallback(
@@ -59,7 +63,7 @@ export const DaySummary = memo(function DaySummary({
     <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
       <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
           <Pressable
-            onPress={onHeroPress}
+            onPress={tap(onHeroPress)}
             testID="status-ring-area"
             accessibilityRole="button"
             // ラベルは子の文字の読み上げを置き換えるので、数字も入れる
@@ -81,7 +85,7 @@ export const DaySummary = memo(function DaySummary({
       <Animated.View style={[styles.rest, restStyle]} pointerEvents={passThrough ? 'box-none' : 'auto'}>
           <View style={styles.subRow} pointerEvents={passThrough ? 'box-none' : 'auto'}>
             <Pressable
-              onPress={onFoodPress}
+              onPress={tap(onFoodPress)}
               disabled={!onFoodPress}
               pointerEvents={onFoodPress ? 'auto' : 'none'}
               testID="status-food-area"
@@ -96,7 +100,7 @@ export const DaySummary = memo(function DaySummary({
             </Pressable>
             <Body size="sm" tone="secondary">·</Body>
             <Pressable
-              onPress={openExerciseSheet}
+              onPress={tap(openExerciseSheet)}
               testID="exercise-add-button"
               accessibilityRole="button"
               accessibilityLabel={`${tr('statusCard.burned')} ${effectiveExerciseKcal} kcal、${tr('statusCard.a11y.viewExerciseDetail')}`}

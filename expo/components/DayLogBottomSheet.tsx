@@ -44,6 +44,9 @@ export const PEEK_HEIGHT_PX = 76;
 /** full = 画面いっぱい。ホームはこのページに押し出されて上へ抜ける (TikTok のような縦のページ送り。HomeScreen 参照) */
 export const FULL_RATIO = 1;
 
+/** これより速ければ、はじいた向きに切り替える (px/ms) */
+const FLICK_VELOCITY = 0.3;
+
 /** 上に残る数値まわりと一覧の間 */
 const SUMMARY_GAP = 18;
 
@@ -125,6 +128,10 @@ interface Props {
 export interface DayLogBottomSheetRef {
   /** half スナップを呼び出す (親からのタップで開く用途) */
   snapToFull: () => void;
+  /** ホームの上スワイプから、ページを指に付けて動かす */
+  startDrag: () => void;
+  moveDrag: (dy: number) => void;
+  endDrag: (dy: number, vy: number) => void;
 }
 
 export const DayLogBottomSheet = memo(
@@ -200,9 +207,35 @@ export const DayLogBottomSheet = memo(
     [snapTargets, translateY, onOpenChange]
   );
 
+  // 指で引く。引き始めの位置を覚え、そこからの移動量で動かす (下端の手がかりと、ホームの上スワイプで共通)
+  const dragOriginRef = useRef(0);
+  const startDrag = useCallback(() => {
+    translateY.stopAnimation((v) => {
+      translateYValueRef.current = v;
+    });
+    dragOriginRef.current = translateYValueRef.current;
+  }, [translateY]);
+  const moveDrag = useCallback((dy: number) => {
+    translateY.setValue(Math.max(0, Math.min(snapTargets.peek, dragOriginRef.current + dy)));
+  }, [snapTargets, translateY]);
+  /** vy は px/ms (下向きが正) */
+  const endDrag = useCallback((dy: number, vy: number) => {
+    const current = dragOriginRef.current + dy;
+    // 軽くはじけば向きどおり。ゆっくりなら、引き始めから2割動いたら切り替える
+    const fromFull = dragOriginRef.current < snapTargets.peek / 2;
+    const moved = Math.abs(current - dragOriginRef.current) > snapTargets.peek * 0.2;
+    const next: SnapStage = vy < -FLICK_VELOCITY ? 'full'
+      : vy > FLICK_VELOCITY ? 'peek'
+        : moved === fromFull ? 'peek' : 'full';
+    animateTo(next, vy);
+  }, [animateTo, snapTargets]);
+
   useImperativeHandle(ref, () => ({
     snapToFull: () => animateTo('full'),
-  }), [animateTo]);
+    startDrag,
+    moveDrag,
+    endDrag,
+  }), [animateTo, startDrag, moveDrag, endDrag]);
 
   useEffect(() => {
     animateTo(stage);
@@ -214,43 +247,13 @@ export const DayLogBottomSheet = memo(
         onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 4,
         onPanResponderGrant: () => {
           if (stage === 'peek') onOpenFromCue?.();
-          translateY.stopAnimation((v) => {
-            translateYValueRef.current = v;
-          });
+          startDrag();
         },
-        onPanResponderMove: (_, gesture) => {
-          const next = Math.max(0, Math.min(sheetMaxHeight - peekHeight, translateYValueRef.current + gesture.dy));
-          translateY.setValue(next);
-        },
-        onPanResponderRelease: (_, gesture) => {
-          const current = translateYValueRef.current + gesture.dy;
-          const velocity = gesture.vy;
-          const targets: { stage: SnapStage; y: number }[] = [
-            { stage: 'peek', y: snapTargets.peek },
-            { stage: 'full', y: snapTargets.full },
-          ];
-
-          let chosen: SnapStage = stage;
-          if (velocity > 0.9) {
-            // 素早い下スワイプは peek (閉じる) へ。
-            chosen = 'peek';
-          } else if (velocity < -0.9) {
-            // 素早い上スワイプは full (ログのページ) へ。
-            chosen = 'full';
-          } else {
-            let minDist = Number.POSITIVE_INFINITY;
-            for (const t of targets) {
-              const d = Math.abs(t.y - current);
-              if (d < minDist) {
-                minDist = d;
-                chosen = t.stage;
-              }
-            }
-          }
-          animateTo(chosen, velocity);
-        },
+        onPanResponderMove: (_, gesture) => moveDrag(gesture.dy),
+        onPanResponderRelease: (_, gesture) => endDrag(gesture.dy, gesture.vy),
+        onPanResponderTerminate: (_, gesture) => endDrag(gesture.dy, gesture.vy),
       }),
-    [animateTo, onOpenFromCue, peekHeight, sheetMaxHeight, snapTargets, stage, translateY]
+    [endDrag, moveDrag, onOpenFromCue, stage, startDrag]
   );
 
   // sheet 自体は fullHeight 固定で translateY で隠しているため、peek のとき ScrollView のビューポート下端が

@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/hooks/useT';
 
@@ -10,6 +11,7 @@ import { DayLogBottomSheet, FULL_RATIO, PEEK_HEIGHT_PX, type DayLogBottomSheetRe
 import { HomeDatePager, type HomeDatePagerRef } from '@/components/HomeDatePager';
 import { HomeWater } from '@/components/HomeWater';
 import { SpringFill } from '@/components/motion/SpringFill';
+import { SwipedContext, useSwipeGuard } from '@/components/swipe-guard';
 import { UndoToast } from '@/components/UndoToast';
 import { IconButton, Label, useTheme, type Theme } from '@/design-system';
 import { spring } from '@/design-system/tokens/primitives/motion';
@@ -223,6 +225,11 @@ function WeekBars({
   );
 }
 
+/** これだけ縦に動いたら、上下のスワイプとして扱う */
+const VERTICAL_START_PX = 12;
+/** これだけ下に引いて離すと更新する */
+const PULL_REFRESH_PX = 90;
+
 export function HomeScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -236,7 +243,7 @@ export function HomeScreen() {
     setPageMode('log');
     dayLogSheetRef.current?.snapToFull();
   }, []);
-  const { logs, exerciseLogs, profile, dailyActivities, weeklyAdjustmentKcal } = useAppState();
+  const { logs, exerciseLogs, profile, dailyActivities, weeklyAdjustmentKcal, refreshToday } = useAppState();
   const today = useMemo(() => new Date(), []);
   const handleDayPress = useCallback((dateKey: string) => {
     homeDatePagerRef.current?.jumpToDate(new Date(dateKey));
@@ -248,6 +255,49 @@ export function HomeScreen() {
       healthSync.syncIfDue().catch(() => undefined);
     }, [healthSync])
   );
+
+  // ホームの上下の指: 上 = ログのページを引き出す (指に付いてくる) / 下 = 引いて更新 (日付の繰り上げ + ヘルス同期)。
+  // 横の動きは日送り・タブの切り替えに譲る
+  const [pull, setPull] = useState(0);
+  const [manualRefreshing, setManualRefreshing] = useState(false);
+  const refreshing = manualRefreshing || healthSync.syncing;
+  const onRefresh = useCallback(async () => {
+    setManualRefreshing(true);
+    try {
+      refreshToday();
+      if (healthSync.supported && healthSync.status === 'authorized') {
+        await healthSync.syncNow();
+      }
+    } finally {
+      setManualRefreshing(false);
+    }
+  }, [healthSync, refreshToday]);
+  const directionRef = useRef<'up' | 'down'>('up');
+  const verticalPan = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetY([-VERTICAL_START_PX, VERTICAL_START_PX])
+    .failOffsetX([-VERTICAL_START_PX, VERTICAL_START_PX])
+    .onStart((e) => {
+      directionRef.current = e.translationY < 0 ? 'up' : 'down';
+      if (directionRef.current === 'up') {
+        setPageMode('log');
+        dayLogSheetRef.current?.startDrag();
+      }
+    })
+    .onUpdate((e) => {
+      if (directionRef.current === 'up') dayLogSheetRef.current?.moveDrag(e.translationY);
+      else setPull(Math.max(0, Math.min(1, e.translationY / PULL_REFRESH_PX)));
+    })
+    .onFinalize((e, success) => {
+      if (directionRef.current === 'up') {
+        if (e.translationY < 0) dayLogSheetRef.current?.endDrag(e.translationY, success ? e.velocityY / 1000 : 0);
+      } else {
+        if (success && e.translationY >= PULL_REFRESH_PX) void onRefresh();
+        setPull(0);
+      }
+      directionRef.current = 'up';
+    });
+  const swipeGuard = useSwipeGuard();
 
   // 画面全体の水位 (表示中の日の 食べた量 ÷ 目標)
   const { ratio } = useDayStatus(viewedDate);
@@ -300,6 +350,8 @@ export function HomeScreen() {
       <Animated.View style={[styles.slide, { transform: [{ translateY: homeY }] }]}>
       <View ref={slideRef} style={styles.slide} collapsable={false}>
       <Animated.View style={[styles.safeArea, { opacity: contentFade }]}>
+      <GestureDetector gesture={verticalPan}>
+      <View style={styles.safeArea} collapsable={false} {...swipeGuard.handlers}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.headerWrap}>
           <Header
@@ -314,8 +366,17 @@ export function HomeScreen() {
             onDayPress={handleDayPress}
           />
         </View>
-        <HomeDatePager ref={homeDatePagerRef} onViewedDateChange={setViewedDate} onFoodPress={openDayLogSheet} />
+        {pull > 0 || refreshing ? (
+          <View pointerEvents="none" style={styles.refreshSpot} testID="home-refresh">
+            <ActivityIndicator color={t.colors.action.primary.default} animating={refreshing || pull >= 1} hidesWhenStopped={false} style={{ opacity: refreshing ? 1 : pull }} />
+          </View>
+        ) : null}
+        <SwipedContext.Provider value={swipeGuard.swiped}>
+          <HomeDatePager ref={homeDatePagerRef} onViewedDateChange={setViewedDate} onFoodPress={openDayLogSheet} />
+        </SwipedContext.Provider>
       </SafeAreaView>
+      </View>
+      </GestureDetector>
       </Animated.View>
       </View>
       </Animated.View>
@@ -364,6 +425,8 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   slide: { flex: 1 },
   floatingSummary: { position: 'absolute', top: 0, left: 16, right: 16 },
   safeArea: { flex: 1 },
+  // 下に引いて更新する印。ヘッダーのすぐ下に重ねる (中身は動かさない)
+  refreshSpot: { height: 0, alignItems: 'center', zIndex: 1 },
   headerWrap: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
   headerCenter: { flex: 1, alignItems: 'center', gap: 8 },

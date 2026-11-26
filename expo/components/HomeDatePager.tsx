@@ -3,16 +3,12 @@ import React, { forwardRef, memo, useCallback, useEffect, useImperativeHandle, u
 import {
   FlatList,
   ListRenderItemInfo,
-  RefreshControl,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 
-import { useTheme } from '@/design-system';
 import { MAX_PAST_LOGGING_DAYS, useAppState } from '@/providers/app-state-provider';
-import { useHealthSyncContext } from '@/providers/health-sync-provider';
 import {
   addDays,
   diffInDays,
@@ -65,8 +61,6 @@ interface DayPageProps {
   height: number;
   bottomReserve: number;
   onFoodPress?: () => void;
-  refreshing?: boolean;
-  onRefresh?: () => void;
 }
 
 const DayPage = memo(function DayPage({
@@ -75,47 +69,18 @@ const DayPage = memo(function DayPage({
   height,
   bottomReserve,
   onFoodPress,
-  refreshing,
-  onRefresh,
 }: DayPageProps) {
-  const t = useTheme();
+  // 縦スクロールは置かない (上スワイプのログと指の動きを取り合う)。下に引いて更新する判定は HomeScreen が持つ。
   // height === 0 (初回 layout 前) は flex:1 にフォールバック。
-  if (height <= 0) {
-    return (
-      <View style={[styles.page, { width }]}>
-        <StatusCard viewedDate={date} onFoodPress={onFoodPress} />
-      </View>
-    );
-  }
-  // pull-to-refresh で手動更新できる縦 ScrollView でラップ。
-  // contentContainer を中央寄せ (flexGrow:1 + justifyContent center) して、
-  // 従来の「StatusCard を画面中央に配置」見た目を維持する。横ページャとは
-  // 直交ジェスチャなので、上端からの下方向プルでのみ RefreshControl が発火する。
-  const refreshControl =
-    onRefresh ? (
-      <RefreshControl
-        refreshing={!!refreshing}
-        onRefresh={onRefresh}
-        tintColor={t.colors.action.primary.default}
-        colors={[t.colors.action.primary.default]}
-        progressViewOffset={8}
-      />
-    ) : undefined;
   return (
-    <ScrollView
-      style={{ width, height }}
-      contentContainerStyle={{
-        flexGrow: 1,
-        paddingHorizontal: 16,
-        paddingTop: 8,
-        paddingBottom: bottomReserve,
-        justifyContent: 'center',
-      }}
-      showsVerticalScrollIndicator={false}
-      refreshControl={refreshControl}
+    <View
+      style={[
+        styles.page,
+        height > 0 ? { width, height, paddingBottom: bottomReserve } : { width },
+      ]}
     >
       <StatusCard viewedDate={date} onFoodPress={onFoodPress} />
-    </ScrollView>
+    </View>
   );
 });
 
@@ -131,26 +96,8 @@ export const HomeDatePager = memo(
   const logs = appState?.logs ?? [];
   const setLoggingDate = appState?.setLoggingDate ?? ((_: Date | null) => undefined);
   const todayKey = appState?.todayKey ?? '';
-  const refreshToday = appState?.refreshToday ?? (() => undefined);
   const { width } = useWindowDimensions();
   const params = useLocalSearchParams<{ date?: string }>();
-
-  // pull-to-refresh: 日付ロールオーバー再計算 + (連携時) Health 手動同期。
-  // Health 未連携でもジェスチャは常に有効にし、最低限「今日」を更新する。
-  const healthSync = useHealthSyncContext();
-  const [manualRefreshing, setManualRefreshing] = useState<boolean>(false);
-  const onRefresh = useCallback(async () => {
-    setManualRefreshing(true);
-    try {
-      refreshToday();
-      if (healthSync.supported && healthSync.status === 'authorized') {
-        await healthSync.syncNow();
-      }
-    } finally {
-      setManualRefreshing(false);
-    }
-  }, [healthSync, refreshToday]);
-  const refreshing = manualRefreshing || healthSync.syncing;
 
   // todayKey が変わる (foreground 復帰 / 深夜0時跨ぎ) と today を再計算し、
   // pager の対象日・最新ページ位置を当日にロールオーバーさせる。
@@ -265,11 +212,9 @@ export const HomeDatePager = memo(
         height={pagerHeight}
         bottomReserve={bottomReserve}
         onFoodPress={onFoodPress}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
       />
     ),
-    [width, pagerHeight, bottomReserve, onFoodPress, refreshing, onRefresh]
+    [width, pagerHeight, bottomReserve, onFoodPress]
   );
 
   const getItemLayout = useCallback(
@@ -317,7 +262,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 16,
     paddingTop: 8,
-    gap: 12,
+    justifyContent: 'center',
   },
   quickLogPin: {
     position: 'absolute',
