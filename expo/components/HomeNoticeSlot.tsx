@@ -65,7 +65,7 @@ export const HomeNoticeSlot = memo(function HomeNoticeSlot() {
     notice = {
       key: 'balance',
       title,
-      cta: weeklyBalanceActive ? tr('statusCard.weeklyBalance.details') : tr('statusCard.weeklyBalanceBanner.look'),
+      cta: weeklyBalanceActive ? tr('statusCard.weeklyBalance.details') : tr('statusCard.weeklyBalanceBanner.adjust'),
       onPress: () => router.push('/weekly-balance'),
       onDismiss: dismissWeeklyBalanceBanner,
     };

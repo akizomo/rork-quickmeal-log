@@ -1071,7 +1071,7 @@
       "proposeOver": "今週の食事、ここまで少し多めです",
       "proposeUnder": "今週の食事、ここまで少し少なめです",
       "proposeBody": "残りの{{days}}日で合わせることもできます。",
-      "look": "見てみる",
+      "adjust": "調整する",
       "active": "今週の調整中 · 今日 {{kcal}} kcal",
       "activeEven": "今週の調整中 · 今日はそのまま"
     },

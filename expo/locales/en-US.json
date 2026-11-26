@@ -1071,7 +1071,7 @@
       "proposeOver": "This week is running a bit high so far",
       "proposeUnder": "This week is running a bit low so far",
       "proposeBody": "You can even it out over the remaining {{days}} days.",
-      "look": "Take a look",
+      "adjust": "Adjust",
       "active": "Evening out this week · today {{kcal}} kcal",
       "activeEven": "Evening out this week · no change today"
     },

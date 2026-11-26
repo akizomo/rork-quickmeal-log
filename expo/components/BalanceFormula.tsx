@@ -110,7 +110,7 @@ export const BalanceFormula = memo(function BalanceFormula({ viewedDate }: { vie
             <Caption tone="secondary">{tr('statusCard.weeklyBalance.proposeHint')}</Caption>
           </View>
           <Button
-            label={tr('statusCard.weeklyBalanceBanner.look')}
+            label={tr('statusCard.weeklyBalanceBanner.adjust')}
             accessibilityLabel={tr('statusCard.weeklyBalance.startA11y')}
             variant="secondary"
             size="sm"
