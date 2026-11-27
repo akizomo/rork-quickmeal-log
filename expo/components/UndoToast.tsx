@@ -33,6 +33,8 @@ export const UndoToast = memo(function UndoToast() {
       emphasis={label}
       action={{ label: tr('undoToast.undo'), onPress: undoLastLog, testID: 'undo-button' }}
       onDismiss={dismissUndo}
+      swipeDown
+      dismissLabel={tr('common.close')}
       style={{ position: 'absolute', left: t.spacing['5'], right: t.spacing['5'], bottom: t.spacing['6'] }}
       testID="undo-toast"
     />

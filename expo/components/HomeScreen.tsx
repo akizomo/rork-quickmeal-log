@@ -342,6 +342,19 @@ export function HomeScreen() {
     });
   const swipeGuard = useSwipeGuard();
 
+  // ログのページで上に残る数値まわりを下へ引いても閉じる (ここはページの外に重ねて描いている)
+  const summaryPan = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetY(VERTICAL_START_PX)
+    .failOffsetX([-VERTICAL_START_PX, VERTICAL_START_PX])
+    .onStart(() => dayLogSheetRef.current?.startDrag())
+    .onUpdate((e) => dayLogSheetRef.current?.moveDrag(Math.max(0, e.translationY - VERTICAL_START_PX)))
+    .onFinalize((e, success) => {
+      if (e.translationY > 0) {
+        dayLogSheetRef.current?.endDrag(Math.max(0, e.translationY - VERTICAL_START_PX), success ? e.velocityY / 1000 : 0);
+      }
+    });
+
   // 画面全体の水位 (表示中の日の 食べた量 ÷ 目標)
   const { ratio } = useDayStatus(viewedDate);
   const [pageHeight, setPageHeight] = useState(0);
@@ -435,6 +448,7 @@ export function HomeScreen() {
       />
       {anchor ? (
         // 画面に残る複製。ログが開いている間は数字と消費を押せる。それ以外の指は下のページに通す
+        <GestureDetector gesture={summaryPan}>
         <Animated.View
           pointerEvents={logOpen ? 'box-none' : 'none'}
           accessibilityElementsHidden={!logOpen}
@@ -457,6 +471,7 @@ export function HomeScreen() {
             restStyle={{ transform: [{ translateY: logPageY.interpolate({ ...progressRange, outputRange: [-heroShrink, 0] }) }] }}
           />
         </Animated.View>
+        </GestureDetector>
       ) : null}
       <UndoToast />
     </View>

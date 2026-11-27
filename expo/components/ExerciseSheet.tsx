@@ -187,6 +187,7 @@ export const ExerciseSheet = memo(function ExerciseSheet() {
           emphasis={justDeleted?.label}
           action={{ label: tr('undoToast.undo'), onPress: handleUndoDelete, testID: 'exercise-undo-button' }}
           onDismiss={handleDismissUndo}
+          dismissLabel={tr('common.close')}
           style={{ marginBottom: t.spacing['2'] }}
           testID="exercise-undo-toast"
         />

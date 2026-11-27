@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 // 一覧は gesture-handler の ScrollView を使う。標準の ScrollView だと横の指の動きも先に奪われ、行の左スワイプが始まらない
-import { ScrollView } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
 import Reanimated, { Easing, FadeOutLeft, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -46,6 +46,9 @@ export const FULL_RATIO = 1;
 
 /** これより速ければ、はじいた向きに切り替える (px/ms) */
 const FLICK_VELOCITY = 0.3;
+
+/** 下へこれだけ動いたら、閉じる指とみなす / 横にこれだけ先に動いたら行の左スワイプに譲る */
+const CLOSE_START_PX = 12;
 
 /** 上に残る数値まわりと一覧の間 */
 const SUMMARY_GAP = 18;
@@ -230,6 +233,30 @@ export const DayLogBottomSheet = memo(
     animateTo(next, vy);
   }, [animateTo, snapTargets]);
 
+  // 一覧のどこからでも下へ引いて閉じる。一覧が一番上にあるときに引き始めた指だけを使う
+  const scrollTop = useRef(0);
+  const closing = useRef(false);
+  const listScroll = useMemo(() => Gesture.Native(), []);
+  const closePan = Gesture.Pan()
+    .runOnJS(true)
+    .enabled(stage === 'full')
+    .activeOffsetY(CLOSE_START_PX)
+    .failOffsetY(-CLOSE_START_PX)
+    .failOffsetX([-CLOSE_START_PX, CLOSE_START_PX])
+    .simultaneousWithExternalGesture(listScroll)
+    .onStart(() => {
+      closing.current = scrollTop.current <= 0;
+      if (closing.current) startDrag();
+    })
+    .onUpdate((e) => {
+      if (closing.current) moveDrag(Math.max(0, e.translationY - CLOSE_START_PX));
+    })
+    .onFinalize((e, success) => {
+      if (!closing.current) return;
+      closing.current = false;
+      endDrag(Math.max(0, e.translationY - CLOSE_START_PX), success ? e.velocityY / 1000 : 0);
+    });
+
   useImperativeHandle(ref, () => ({
     snapToFull: () => animateTo('full'),
     startDrag,
@@ -326,7 +353,17 @@ export const DayLogBottomSheet = memo(
         </View>
         {/* peek の間は一覧を見せない (地を透明にしているので、出したままだと画面下にカードがはみ出す) */}
         <Animated.View style={[styles.scroll, { opacity: listOpacity }]} pointerEvents={stage === 'full' ? 'auto' : 'none'}>
+        <GestureDetector gesture={closePan}>
+        <View style={styles.scroll} collapsable={false}>
+        <GestureDetector gesture={listScroll}>
         <ScrollView
+          // 一番上でさらに引いたときは一覧を弾ませず、ページを閉じる指にする
+          bounces={false}
+          overScrollMode="never"
+          onScroll={(e) => {
+            scrollTop.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           style={styles.scroll}
           contentContainerStyle={[
             styles.scrollContent,
@@ -355,6 +392,9 @@ export const DayLogBottomSheet = memo(
             ))
           )}
         </ScrollView>
+        </GestureDetector>
+        </View>
+        </GestureDetector>
         </Animated.View>
         {stage === 'full' ? (
           <View style={[styles.closeWrap, { bottom: insets.bottom + 12 }]} pointerEvents="box-none">

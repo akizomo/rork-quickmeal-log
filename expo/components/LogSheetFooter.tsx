@@ -153,6 +153,8 @@ export function usePinNotice(testIDPrefix = 'ils') {
         visible={notice === 'toast'}
         message={tr('identityLog.pin.notice.toast', { label })}
         emphasis={label}
+        onDismiss={() => setNotice(null)}
+        dismissLabel={tr('common.close')}
         style={{ marginBottom: t.spacing['2'] }}
         testID={`${testIDPrefix}-pin-toast`}
       />
