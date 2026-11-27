@@ -94,17 +94,6 @@ interface FeedbackState {
   macro: FoodLog['macro'];
 }
 
-/**
- * Live preview state shown while the IdentityLogSheet is open.
- * Renders at the same position as FloatingFeedback (under calorie ring),
- * but in a "tentative" style (cream/sage pale) until the user saves —
- * at which point it transitions to the green confirmed feedback.
- */
-interface LivePreviewState {
-  label: string;
-  macro: FoodLog['macro'];
-}
-
 interface UndoState {
   log: FoodLog;
   expiresAt: number;
@@ -251,7 +240,6 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
   /** /log-identity ルートを積んでいるか (二重 push 防止。state の反映を待たずに読むため ref) */
   const identityLogSheetVisibleRef = useRef(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
-  const [livePreview, setLivePreview] = useState<LivePreviewState | null>(null);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -580,16 +568,7 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     const onDismiss = identityLogSheetOnDismissRef.current;
     identityLogSheetOnDismissRef.current = null;
     setIdentityLogSheet({ visible: false });
-    setLivePreview(null); // clear preview when sheet is dismissed without saving
     onDismiss?.();
-  }, []);
-
-  /**
-   * Live preview push — called by IdentityLogSheet as the user edits.
-   * Pass null to clear (e.g. on save complete).
-   */
-  const updateLivePreview = useCallback((next: LivePreviewState | null) => {
-    setLivePreview(next);
   }, []);
 
   /**
@@ -1825,8 +1804,6 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     bodyFatEntries,
     selectedMode,
     feedback,
-    livePreview,
-    updateLivePreview,
     undoState,
     isHydrating: !isHydrated,
     isPersisting: persistMutation.isPending,

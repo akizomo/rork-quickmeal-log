@@ -10,6 +10,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
+import Reanimated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import {
   Callout,
@@ -59,6 +60,8 @@ import {
 } from '@/utils/identity-attribute';
 import type { AppLocale } from '@/types/locale';
 import { UNIT_LABELS } from '@/utils/unit-labels';
+import { IDENTITY_EMOJI } from '@/constants/identity/emoji';
+import { duration } from '@/design-system/tokens/primitives/motion';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -141,7 +144,6 @@ export function IdentityLogSheet() {
     openIdentityLogSheet,
     closeIdentityLogSheet,
     submitIdentityLog,
-    updateLivePreview,
     deleteLog,
     logs,
     settings,
@@ -486,27 +488,10 @@ export function IdentityLogSheet() {
     }
   }, [origin, attributeKey, styleKey, amountValue, addons]);
 
-  // Push live preview whenever resolved changes (sheet visible only).
-  // FloatingFeedback renders this in a "tentative" style at the calorie-ring
-  // position, transitioning to the green confirmed feedback after save.
-  useEffect(() => {
-    if (!visible || !resolved || !origin) {
-      return;
-    }
-    if (resolved.totalMacro.kcal <= 0) {
-      return;
-    }
-    updateLivePreview({
-      label: origin.label,
-      macro: resolved.totalMacro,
-    });
-  }, [visible, resolved, origin, updateLivePreview]);
-
   const handleSave = useCallback(async () => {
     if (!resolved) return;
-    updateLivePreview(null); // clear preview; submitIdentityLog will fire green feedback
     await submitIdentityLog(resolved);
-  }, [resolved, submitIdentityLog, updateLivePreview]);
+  }, [resolved, submitIdentityLog]);
 
   const confirmDelete = useCallback(() => {
     if (!editingLog) return;
@@ -520,13 +505,12 @@ export function IdentityLogSheet() {
           style: 'destructive',
           onPress: () => {
             deleteLog(editingLog.id);
-            updateLivePreview(null);
             closeIdentityLogSheet();
           },
         },
       ],
     );
-  }, [editingLog, deleteLog, updateLivePreview, closeIdentityLogSheet, tr]);
+  }, [editingLog, deleteLog, closeIdentityLogSheet, tr]);
 
   // 量の直接入力は記録シートの上に積む formSheet (/amount-edit) で行う
   const openAmountSheet = useCallback(() => {
@@ -611,7 +595,7 @@ export function IdentityLogSheet() {
       titleNode={bucket && origin ? (
         <Tabs
           variant="headline"
-          items={identitiesInBucket.map((id) => ({ key: id.id, label: id.chipLabel ?? id.label }))}
+          items={identitiesInBucket.map((id) => ({ key: id.id, label: id.chipLabel ?? id.label, emoji: IDENTITY_EMOJI[id.id] }))}
           value={origin.id}
           onChange={(key) => {
             const next = identitiesInBucket.find((i) => i.id === key);
@@ -681,7 +665,8 @@ export function IdentityLogSheet() {
       testID="identity-log-sheet"
     >
       {bucket && origin ? (
-        <>
+        // 食品ごとに中身の行数が違うので、切り替えは薄れて現れる形にする (並びが一瞬で入れ替わると引っかかって見える)
+        <Reanimated.View key={origin.id} entering={FadeIn.duration(duration.medium).reduceMotion(ReduceMotion.System)}>
           {/* Attribute */}
           {origin.attributes && origin.attributes.length > 0 ? (
             <Section>
@@ -836,7 +821,7 @@ export function IdentityLogSheet() {
 
           {/* Macro preview (kcal + PFC) is rendered in the footer's left slot
               via `footerLeft={<FooterPreview ... />}`, EC-cart style. */}
-        </>
+        </Reanimated.View>
       ) : null}
     </TallSheetScreen>
   );

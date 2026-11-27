@@ -41,6 +41,8 @@ const INDICATOR_HEIGHT = 3;
 interface TabItem<T extends string = string> {
   key: T;
   label: string;
+  /** headline のみ: 選択中の名前の前に出す絵文字 */
+  emoji?: string;
 }
 
 interface Props<T extends string = string> {
@@ -69,6 +71,8 @@ const HEADLINE_PEEK = 40;
 /** 見出し型の2つの大きさ (選択中 / ほか)。タイポのトークンをそのまま使う */
 const HEADLINE_SELECTED = fs['2xl'];
 const HEADLINE_REST = fs.lg;
+/** 絵文字と名前との間を合わせた幅 */
+const HEADLINE_EMOJI_WIDTH = 32;
 
 /**
  * 見出しを兼ねる切り替え。選んだものを大きく太く、ほかは小さめの補助色で横に並べる。地や線は付けない。
@@ -119,7 +123,8 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
                 restWidths.current[item.key] = width;
                 return;
               }
-              restWidths.current[item.key] ??= width * (HEADLINE_REST / HEADLINE_SELECTED);
+              restWidths.current[item.key] ??=
+                (width - (item.emoji ? HEADLINE_EMOJI_WIDTH : 0)) * (HEADLINE_REST / HEADLINE_SELECTED);
               // 開いた時点 (検索や記録の編集から開いた場合) は、動きを付けずに合わせる
               if (!placed.current) {
                 scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: false });
@@ -131,7 +136,7 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
             accessibilityState={{ selected }}
             testID={`${testID ?? 'tabs'}-${item.key}`}
           >
-            <HeadlineLabel label={item.label} selected={selected} />
+            <HeadlineLabel label={item.label} emoji={item.emoji} selected={selected} />
           </Pressable>
         );
       })}
@@ -139,7 +144,7 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
   );
 }
 
-function HeadlineLabel({ label, selected }: { label: string; selected: boolean }) {
+function HeadlineLabel({ label, emoji, selected }: { label: string; emoji?: string; selected: boolean }) {
   const t = useTheme();
   const progress = useSharedValue(selected ? 1 : 0);
   const rest = t.colors.content.secondary;
@@ -161,10 +166,20 @@ function HeadlineLabel({ label, selected }: { label: string; selected: boolean }
     };
   }, [rest, active]);
 
+  // 絵文字は幅ごと開いて現れる (急に差し込むと、後ろの項目が跳ねる)
+  const emojiSlot = useAnimatedStyle(() => ({ width: HEADLINE_EMOJI_WIDTH * progress.get(), opacity: progress.get() }));
+
   return (
-    <Reanimated.Text maxFontSizeMultiplier={1.4} style={[styles.headlineLabel, animated]}>
-      {label}
-    </Reanimated.Text>
+    <View style={styles.headlineItem}>
+      {emoji ? (
+        <Reanimated.View style={[styles.headlineEmojiSlot, emojiSlot]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text allowFontScaling={false} style={styles.headlineEmoji}>{emoji}</Text>
+        </Reanimated.View>
+      ) : null}
+      <Reanimated.Text maxFontSizeMultiplier={1.4} style={[styles.headlineLabel, animated]}>
+        {label}
+      </Reanimated.Text>
+    </View>
   );
 }
 
@@ -398,6 +413,17 @@ const styles = StyleSheet.create({
   // 太さは選択で変えない (太さは徐々に変えられず、切り替えの瞬間に幅が跳ねる)
   headlineLabel: {
     fontWeight: fontWeight.bold,
+  },
+  headlineItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headlineEmojiSlot: {
+    overflow: 'hidden',
+  },
+  headlineEmoji: {
+    fontSize: fs.xl,
+    width: HEADLINE_EMOJI_WIDTH,
   },
   indicator: {
     position: 'absolute',
