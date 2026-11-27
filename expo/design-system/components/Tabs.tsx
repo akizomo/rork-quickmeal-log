@@ -21,6 +21,7 @@ import Reanimated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
+import { Icon } from './Icon';
 import { useTheme } from '@/design-system';
 import { duration, easing } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
@@ -49,6 +50,8 @@ interface Props<T extends string = string> {
   items: TabItem<T>[];
   value: T;
   onChange: (key: T) => void;
+  /** headline のみ: 渡すと選択中の名前に「⌄」が付き、押すと呼ぶ (全体の一覧を開く) */
+  onPressSelected?: () => void;
   style?: ViewStyle;
   testID?: string;
   /**
@@ -73,6 +76,8 @@ const HEADLINE_SELECTED = fs['2xl'];
 const HEADLINE_REST = fs.lg;
 /** 絵文字と名前との間を合わせた幅 */
 const HEADLINE_EMOJI_WIDTH = 32;
+/** 一覧を開く矢印の幅 */
+const HEADLINE_CHEVRON_WIDTH = 24;
 
 /** ループするときに並べる組の数 (前 / 中央 / 後ろ) */
 const HEADLINE_COPIES = 3;
@@ -87,7 +92,7 @@ const HEADLINE_COPIES = 3;
  *   同じ並びを3組置き、動きが止まるたびに中央の組の同じ位置へ置き直す。どの組も同じ見た目
  *   (選択中はどの組でも大きい) なので、置き直しは目に見えない。
  */
-function HeadlineTabs<T extends string = string>({ items, value, onChange, style, testID }: Props<T>) {
+function HeadlineTabs<T extends string = string>({ items, value, onChange, onPressSelected, style, testID }: Props<T>) {
   const t = useTheme();
   const gap = t.spacing['5'];
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -128,11 +133,15 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
     requestAnimationFrame(() => scroll.current?.scrollTo({ x, animated: false }));
   };
 
+  /** 選択中の項目だけに付くもの (絵文字・一覧の矢印) の幅 */
+  const selectedExtra = (item: TabItem<T>) =>
+    (item.emoji ? HEADLINE_EMOJI_WIDTH : 0) + (onPressSelected ? HEADLINE_CHEVRON_WIDTH : 0);
+
   /** 選択がいまの値のときの、項目1つの幅 */
   const widthOf = (item: TabItem<T>) => {
     const rest = restWidths.current[item.key] ?? 0;
     return item.key === value
-      ? rest * (HEADLINE_SELECTED / HEADLINE_REST) + (item.emoji ? HEADLINE_EMOJI_WIDTH : 0)
+      ? rest * (HEADLINE_SELECTED / HEADLINE_REST) + selectedExtra(item)
       : rest;
   };
   const setWidth = () => items.reduce((sum, item) => sum + widthOf(item) + gap, 0);
@@ -191,7 +200,14 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
           return (
             <Pressable
               key={`${copy}-${item.key}`}
-              onPress={() => { pressedCopy.current = copy; onChange(item.key); }}
+              onPress={() => {
+                if (selected && onPressSelected) {
+                  onPressSelected();
+                  return;
+                }
+                pressedCopy.current = copy;
+                onChange(item.key);
+              }}
               onLayout={(e: LayoutChangeEvent) => {
                 const { x, width } = e.nativeEvent.layout;
                 if (!selected) {
@@ -199,7 +215,7 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
                   return;
                 }
                 restWidths.current[item.key] ??=
-                  (width - (item.emoji ? HEADLINE_EMOJI_WIDTH : 0)) * (HEADLINE_REST / HEADLINE_SELECTED);
+                  (width - selectedExtra(item)) * (HEADLINE_REST / HEADLINE_SELECTED);
                 if (isHome) {
                   homeAt.current = { copy, x };
                   place();
@@ -213,7 +229,7 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
               importantForAccessibility={isHome ? 'auto' : 'no-hide-descendants'}
               testID={isHome ? `${testID ?? 'tabs'}-${item.key}` : undefined}
             >
-              <HeadlineLabel label={item.label} emoji={item.emoji} selected={selected} />
+              <HeadlineLabel label={item.label} emoji={item.emoji} selected={selected} expandable={!!onPressSelected} />
             </Pressable>
           );
         }),
@@ -222,7 +238,7 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
   );
 }
 
-function HeadlineLabel({ label, emoji, selected }: { label: string; emoji?: string; selected: boolean }) {
+function HeadlineLabel({ label, emoji, selected, expandable }: { label: string; emoji?: string; selected: boolean; expandable: boolean }) {
   const t = useTheme();
   const progress = useSharedValue(selected ? 1 : 0);
   const rest = t.colors.content.secondary;
@@ -247,6 +263,9 @@ function HeadlineLabel({ label, emoji, selected }: { label: string; emoji?: stri
   // 絵文字は幅ごと開いて現れる (急に差し込むと、後ろの項目が跳ねる)
   const emojiSlot = useAnimatedStyle(() => ({ width: HEADLINE_EMOJI_WIDTH * progress.get(), opacity: progress.get() }));
 
+  // 一覧を開ける矢印も、選択中の項目にだけ幅ごと開いて現れる
+  const chevronSlot = useAnimatedStyle(() => ({ width: HEADLINE_CHEVRON_WIDTH * progress.get(), opacity: progress.get() }));
+
   return (
     <View style={styles.headlineItem}>
       {emoji ? (
@@ -257,6 +276,13 @@ function HeadlineLabel({ label, emoji, selected }: { label: string; emoji?: stri
       <Reanimated.Text maxFontSizeMultiplier={1.4} style={[styles.headlineLabel, animated]}>
         {label}
       </Reanimated.Text>
+      {expandable ? (
+        <Reanimated.View style={[styles.headlineChevronSlot, chevronSlot]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.headlineChevron}>
+            <Icon name="chevronDown" size={HEADLINE_CHEVRON_WIDTH} color={t.colors.content.secondary} />
+          </View>
+        </Reanimated.View>
+      ) : null}
     </View>
   );
 }
@@ -498,6 +524,12 @@ const styles = StyleSheet.create({
   },
   headlineEmojiSlot: {
     overflow: 'hidden',
+  },
+  headlineChevronSlot: {
+    overflow: 'hidden',
+  },
+  headlineChevron: {
+    width: HEADLINE_CHEVRON_WIDTH,
   },
   headlineEmoji: {
     fontSize: fs.xl,

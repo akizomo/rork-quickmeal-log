@@ -462,6 +462,7 @@
     }
   },
   "identityLog": {
+    "chooseFood": "食品を選ぶ",
     "sections": {
       "type": "種類",
       "cooking": "調理",

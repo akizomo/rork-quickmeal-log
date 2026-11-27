@@ -18,6 +18,8 @@ export { Chip } from './Chip';
 export type { ChipProps, ChipSize } from './Chip';
 export { CountChip } from './CountChip';
 export type { CountChipProps } from './CountChip';
+export { TileGrid } from './TileGrid';
+export type { TileGridProps, TileGridItem } from './TileGrid';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeTone, BadgeSize } from './Badge';
 export { BottomSheet } from './BottomSheet';

@@ -30,6 +30,7 @@ import {
   TallSheetScreen,
   useTheme,
   Tabs,
+  TileGrid,
 } from '@/design-system';
 import { openAmountEditor } from '@/components/AmountEditSheet';
 import { buildIdentityAmountEditConfig, decrementBy, incrementBy } from '@/utils/amount-edit';
@@ -146,6 +147,9 @@ function ChipRow({ children }: { children: React.ReactNode }) {
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
+
+/** 食品がこれより多いボタンでは、見出しから一覧を開ける */
+const OVERVIEW_MIN_COUNT = 4;
 
 export function IdentityLogSheet() {
   const t = useTheme();
@@ -603,6 +607,9 @@ export function IdentityLogSheet() {
 
   /** 直前の切り替えがスワイプならその向き (1 = 次へ、-1 = 前へ)。上の切り替えで選んだときは 0 */
   const [swipedFrom, setSwipedFrom] = useState<-1 | 0 | 1>(0);
+  /** 食品の一覧を開いているか */
+  const [overview, setOverview] = useState(false);
+  const ignoreSwipe = () => undefined;
   const handleSwipeIdentity = (direction: 1 | -1) => {
     const count = identitiesInBucket.length;
     const index = identitiesInBucket.findIndex((i) => i.id === origin?.id);
@@ -615,13 +622,18 @@ export function IdentityLogSheet() {
   return (
     <TallSheetScreen
       // 本文の左右スワイプで、隣の食品へ (上の切り替えと同じく端はつながる)
-      onSwipeHorizontal={handleSwipeIdentity}
+      onSwipeHorizontal={overview ? ignoreSwipe : handleSwipeIdentity}
+      title={overview ? tr('identityLog.chooseFood') : undefined}
+      // 一覧を開いているときの × は、一覧だけを閉じる
+      onClose={overview ? () => setOverview(false) : undefined}
       // 見出しは食品の切り替えを兼ねる (選んでいる食品の名前が大きく出る)。バケット名は出さない
-      titleNode={bucket && origin ? (
+      titleNode={!overview && bucket && origin ? (
         <Tabs
           variant="headline"
           items={identitiesInBucket.map((id) => ({ key: id.id, label: id.chipLabel ?? id.label, emoji: IDENTITY_EMOJI[id.id] }))}
           value={origin.id}
+          // 全部が見出しに並びきらない数のときだけ、一覧を開けるようにする
+          onPressSelected={identitiesInBucket.length > OVERVIEW_MIN_COUNT ? () => setOverview(true) : undefined}
           onChange={(key) => {
             const next = identitiesInBucket.find((i) => i.id === key);
             if (next && next.id !== origin.id) {
@@ -632,12 +644,12 @@ export function IdentityLogSheet() {
           testID="ils-identity"
         />
       ) : undefined}
-      primaryAction={{
+      primaryAction={overview ? undefined : {
         label: editingLog ? tr('identityLog.update') : tr('identityLog.save'),
         onPress: handleSave,
         disabled: !canSave,
       }}
-      footerLeft={
+      footerLeft={overview ? undefined :
         <LogFooterPreview
           macro={resolved?.totalMacro ?? null}
           // ⭐️ は「いま選んでいる Identity」に付く。名前と並べて、何を ⭐️ にするのかを見せる (記録の編集中は出さない)
@@ -654,7 +666,7 @@ export function IdentityLogSheet() {
           }
         />
       }
-      footerAccessory={
+      footerAccessory={overview ? undefined :
         <>
         {pinNoticeState.accessory}
         <Callout
@@ -692,7 +704,21 @@ export function IdentityLogSheet() {
       // 中身の増減でシートが上下しないよう、はみ出しは本文の ScrollView が吸収する
       testID="identity-log-sheet"
     >
-      {bucket && origin ? (
+      {overview && origin ? (
+        <Reanimated.View key="overview" entering={FadeIn.duration(duration.medium).reduceMotion(ReduceMotion.System)}>
+          <TileGrid
+            items={identitiesInBucket.map((id) => ({ key: id.id, label: id.chipLabel ?? id.label, emoji: IDENTITY_EMOJI[id.id] }))}
+            value={origin.id}
+            onSelect={(key) => {
+              const next = identitiesInBucket.find((i) => i.id === key);
+              setSwipedFrom(0);
+              setOverview(false);
+              if (next && next.id !== origin.id) handleSelectIdentity(next);
+            }}
+            testID="ils-overview"
+          />
+        </Reanimated.View>
+      ) : bucket && origin ? (
         // 食品ごとに中身の行数が違うので、切り替えは薄れて現れる形にする (並びが一瞬で入れ替わると引っかかって見える)
         // スワイプで切り替えたときは、指の向きに合わせて横から現れる
         <Reanimated.View

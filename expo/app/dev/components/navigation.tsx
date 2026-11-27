@@ -6,7 +6,7 @@ import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { SegmentedControl, Tabs, useTheme } from '@/design-system';
+import { SegmentedControl, Tabs, useTheme, TileGrid } from '@/design-system';
 import { Section, subTitle, labelStyle } from '../_shared';
 import { Text } from 'react-native';
 
@@ -129,6 +129,12 @@ export default function NavigationScreen() {
             items={[{ key: 'rice', label: 'ごはん' }, { key: 'onigiri', label: 'おにぎり' }, { key: 'porridge', label: 'おかゆ・雑炊' }, { key: 'bread', label: 'パン' }]}
             value={headline}
             onChange={setHeadline}
+          />
+          <Text style={subTitle(t)}>TileGrid (見出しの「⌄」から開く一覧)</Text>
+          <TileGrid
+            items={[{ key: 'rice', label: 'ごはん', emoji: '🍚' }, { key: 'onigiri', label: 'おにぎり', emoji: '🍙' }, { key: 'porridge', label: 'おかゆ・雑炊', emoji: '🥣' }, { key: 'bread', label: 'パン', emoji: '🍞' }]}
+            value={headline}
+            onSelect={setHeadline}
           />
         </Section>
       </ScrollView>
