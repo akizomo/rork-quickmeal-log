@@ -139,7 +139,7 @@ const Header = memo(function Header({
 
 /**
  * 週の7本の細いバー (PRD v1.25 §6.10)。各日の水位の縮図: 目標に対して食べたぶんだけ塗る。
- * 目標を超えた日は暖色。曜日の文字は置かない。タップでその日へ。表示中の日は少し太い。
+ * 目標を超えた日は暖色。曜日の文字は置かない。タップでその日へ。表示中の日は長く太く、ほかは薄い。
  * 太さは日送りの指に付いて、隣のバーへ連続的に移る。
  */
 function WeekBars({
@@ -222,7 +222,8 @@ function WeekBars({
             <WeekBarTrack
               dayPosition={dayPosition}
               offset={diffInDays(day, today)}
-              style={[styles.weekBarTrack, { backgroundColor: t.colors.nutrition.calorie.track, opacity: isFuture ? 0.5 : 1 }]}
+              future={isFuture}
+              style={[styles.weekBarTrack, { backgroundColor: t.colors.nutrition.calorie.track }]}
             >
               <SpringFill
                 fraction={fill}
@@ -239,14 +240,17 @@ function WeekBars({
   );
 }
 
-/** バーの大きさ: ふだん → 表示中の日 */
-const WEEK_BAR = { width: 20, height: 4 };
-const WEEK_BAR_VIEWED = { width: 24, height: 6 };
+/** バーの大きさと濃さ: ふだん → 表示中の日。表示中の日は長く太く、ほかは薄くして差を出す */
+const WEEK_BAR = { width: 16, height: 4, opacity: 0.7 };
+const WEEK_BAR_VIEWED = { width: 34, height: 8, opacity: 1 };
+/** これから来る日の濃さの上限 */
+const WEEK_BAR_FUTURE_OPACITY = 0.5;
 
 /** 週のバー1本の地。日送りの位置がこの日に近いほど太い */
-function WeekBarTrack({ dayPosition, offset, style, children }: {
+function WeekBarTrack({ dayPosition, offset, future, style, children }: {
   dayPosition: SharedValue<number>;
   offset: number;
+  future: boolean;
   style: React.ComponentProps<typeof Reanimated.View>['style'];
   children: React.ReactNode;
 }) {
@@ -255,6 +259,7 @@ function WeekBarTrack({ dayPosition, offset, style, children }: {
     return {
       width: WEEK_BAR.width + (WEEK_BAR_VIEWED.width - WEEK_BAR.width) * near,
       height: WEEK_BAR.height + (WEEK_BAR_VIEWED.height - WEEK_BAR.height) * near,
+      opacity: future ? WEEK_BAR_FUTURE_OPACITY : WEEK_BAR.opacity + (WEEK_BAR_VIEWED.opacity - WEEK_BAR.opacity) * near,
     };
   });
   return <Reanimated.View style={[style, size]}>{children}</Reanimated.View>;
@@ -486,6 +491,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   },
   weekBars: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   // 高さは太いバーに合わせて固定する (太さが変わっても、上下の並びが動かない)
-  weekBarHit: { height: 18, justifyContent: 'center' },
+  weekBarHit: { height: 20, justifyContent: 'center' },
   weekBarTrack: { borderRadius: radius.full, overflow: 'hidden' },
 });
