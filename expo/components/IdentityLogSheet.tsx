@@ -104,13 +104,16 @@ function defaultStyleKey(identity: Identity | undefined): string | undefined {
 // Sub components
 // ---------------------------------------------------------------------------
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+/** まとまりはラベルと余白で分ける。選択肢の言葉で何の列か分かる場合 (種類) はラベルを付けない */
+function Section({ title, children }: { title?: string; children: React.ReactNode }) {
   const t = useTheme();
   return (
-    <View style={{ marginBottom: t.spacing['3'] }}>
-      <Caption tone="secondary" style={{ marginBottom: t.spacing['1'] }}>
-        {title}
-      </Caption>
+    <View style={{ marginBottom: t.spacing['4'] }}>
+      {title ? (
+        <Caption tone="secondary" style={{ marginBottom: t.spacing['1'] }}>
+          {title}
+        </Caption>
+      ) : null}
       {children}
     </View>
   );
@@ -681,7 +684,7 @@ export function IdentityLogSheet() {
         <>
           {/* Attribute */}
           {origin.attributes && origin.attributes.length > 0 ? (
-            <Section title={tr('identityLog.sections.type')}>
+            <Section>
               <ChipRow>
                 {origin.attributes.map((opt) => (
                   <Chip
