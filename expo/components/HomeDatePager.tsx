@@ -8,6 +8,8 @@ import {
   View,
 } from 'react-native';
 
+import Reanimated, { useAnimatedScrollHandler, type SharedValue } from 'react-native-reanimated';
+
 import { MAX_PAST_LOGGING_DAYS, useAppState } from '@/providers/app-state-provider';
 import {
   addDays,
@@ -41,6 +43,8 @@ function computeQuickLogHeight(screenWidth: number): number {
 }
 
 interface HomeDatePagerProps {
+  /** いまの横位置を「今日から何日ぶん」の小数で書き込む (今日 = 0、昨日 = -1)。週のバーが指に付いてくるため */
+  position?: SharedValue<number>;
   onViewedDateChange?: (date: Date) => void;
   /** StatusCard「食べた量 / 目標」タップ時の callback (ログのページを開く用途) */
   onFoodPress?: () => void;
@@ -85,7 +89,7 @@ const DayPage = memo(function DayPage({
 });
 
 export const HomeDatePager = memo(
-  forwardRef<HomeDatePagerRef, HomeDatePagerProps>(function HomeDatePager({ onViewedDateChange, onFoodPress }, ref) {
+  forwardRef<HomeDatePagerRef, HomeDatePagerProps>(function HomeDatePager({ onViewedDateChange, onFoodPress, position }, ref) {
   // Defensive default — useAppState() can momentarily return undefined during
   // ErrorBoundary recovery / fast HMR re-mounts before the provider context is
   // wired up. Read each field through optional chaining + per-field fallbacks
@@ -162,6 +166,16 @@ export const HomeDatePager = memo(
   const quickLogHeight = useMemo(() => computeQuickLogHeight(width), [width]);
   const bottomReserve = PEEK_HEIGHT_PX + QUICKLOG_BOTTOM_GAP + quickLogHeight;
 
+  // 指の動きは UI スレッドで伝える (日のページを描いている間も、バーが止まらないように)
+  const lastIndex = totalDays - 1;
+  const onScroll = useAnimatedScrollHandler((e) => {
+    position?.set(e.contentOffset.x / width - lastIndex);
+  });
+  // 開いた時点 (日付の指定つき・日付の繰り上がり) は、動きの通知が無いので直接合わせる
+  useEffect(() => {
+    position?.set(initialIndex - lastIndex);
+  }, [initialIndex, lastIndex, position]);
+
   // Notify parent and sync loggingDate so QuickLog writes to the viewed day.
   useEffect(() => {
     const viewed = dates[currentIndex];
@@ -230,8 +244,10 @@ export const HomeDatePager = memo(
 
   return (
     <View style={styles.container} onLayout={onContainerLayout}>
-      <FlatList
+      <Reanimated.FlatList
         ref={listRef}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         data={dates}
         keyExtractor={keyExtractor}
         renderItem={renderItem}

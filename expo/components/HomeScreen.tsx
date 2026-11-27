@@ -1,9 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/hooks/useT';
+import Reanimated, { FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { DaySummary } from '@/components/DaySummary';
 import { HomeSummaryContext } from '@/components/home-summary-context';
@@ -14,7 +15,7 @@ import { SpringFill } from '@/components/motion/SpringFill';
 import { SwipedContext, useSwipeGuard } from '@/components/swipe-guard';
 import { UndoToast } from '@/components/UndoToast';
 import { IconButton, Label, useTheme, type Theme } from '@/design-system';
-import { spring } from '@/design-system/tokens/primitives/motion';
+import { duration, spring } from '@/design-system/tokens/primitives/motion';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { useDayStatus } from '@/hooks/useDayStatus';
@@ -23,7 +24,7 @@ import { useHealthSyncContext } from '@/providers/health-sync-provider';
 import { TRIAL_DURATION_DAYS, TRIAL_REMINDER_DAYS } from '@/constants/onboarding';
 import { calorieBudgetLevel, getEffectiveSubscriptionStatus, trialDaysRemaining, adjustedTargetKcal, calcBaselineActiveKcal, stepsToActiveKcal } from '@/utils/goals';
 import { formatDateKey } from '@/utils/nutrition';
-import { formatShortDay, isSameDay, sumForDate } from '@/utils/history';
+import { diffInDays, formatShortDay, isSameDay, sumForDate } from '@/utils/history';
 
 /** ログを開いたとき、数値まわりを置く位置 (安全領域の下から。上端の下向き矢印の下) と、大きい数字の縮み方 */
 const SUMMARY_TOP = 40;
@@ -39,7 +40,9 @@ const Header = memo(function Header({
   dailyActivities,
   weeklyAdjustmentKcal,
   onDayPress,
+  dayPosition,
 }: {
+  dayPosition: SharedValue<number>;
   viewedDate: Date;
   today: Date;
   logs: import('@/types/nutrition').FoodLog[];
@@ -91,14 +94,26 @@ const Header = memo(function Header({
       {/* 週の7本のバーと、その上に日付。過去日は日付が太字になり「今日へ ›」が出る */}
       <View style={styles.headerCenter}>
         <View style={styles.dateRow}>
-          <Text style={[styles.headerDate, !isToday && styles.headerDatePast]} maxFontSizeMultiplier={1.4} testID="header-date-label">{dateLabel}</Text>
+          {/* 日付は入れ替わるたびに薄れて現れる (バーの伸び縮みと同じ長さ) */}
+          <Reanimated.Text
+            key={dateLabel}
+            entering={FadeIn.duration(duration.short).reduceMotion(ReduceMotion.System)}
+            style={[styles.headerDate, !isToday && styles.headerDatePast]}
+            maxFontSizeMultiplier={1.4}
+            testID="header-date-label"
+          >
+            {dateLabel}
+          </Reanimated.Text>
           {!isToday ? (
-            <Pressable onPress={() => onDayPress(formatDateKey(today))} hitSlop={8} accessibilityRole="button" testID="header-back-to-today">
-              <Label size="sm" tone="link" maxFontSizeMultiplier={1.4}>{tr('home.backToToday')}</Label>
-            </Pressable>
+            <Reanimated.View entering={FadeIn.duration(duration.short).reduceMotion(ReduceMotion.System)}>
+              <Pressable onPress={() => onDayPress(formatDateKey(today))} hitSlop={8} accessibilityRole="button" testID="header-back-to-today">
+                <Label size="sm" tone="link" maxFontSizeMultiplier={1.4}>{tr('home.backToToday')}</Label>
+              </Pressable>
+            </Reanimated.View>
           ) : null}
         </View>
         <WeekBars
+          dayPosition={dayPosition}
           today={today}
           viewedDate={viewedDate}
           logs={logs}
@@ -125,8 +140,10 @@ const Header = memo(function Header({
 /**
  * 週の7本の細いバー (PRD v1.25 §6.10)。各日の水位の縮図: 目標に対して食べたぶんだけ塗る。
  * 目標を超えた日は暖色。曜日の文字は置かない。タップでその日へ。表示中の日は少し太い。
+ * 太さは日送りの指に付いて、隣のバーへ連続的に移る。
  */
 function WeekBars({
+  dayPosition,
   today,
   viewedDate,
   logs,
@@ -137,6 +154,7 @@ function WeekBars({
   weeklyAdjustmentKcal,
   onDayPress,
 }: {
+  dayPosition: SharedValue<number>;
   today: Date;
   viewedDate: Date;
   logs: import('@/types/nutrition').FoodLog[];
@@ -165,7 +183,6 @@ function WeekBars({
   }, [today]);
 
   const todayKey = formatDateKey(today);
-  const viewedDateKey = formatDateKey(viewedDate);
   const baselineActiveKcal = useMemo(() => calcBaselineActiveKcal(profile), [profile]);
 
   return (
@@ -173,7 +190,6 @@ function WeekBars({
       {weekDays.map((day, i) => {
         const dk = formatDateKey(day);
         const isToday = dk === todayKey;
-        const isViewed = dk === viewedDateKey;
         const isFuture = dk > todayKey;
         const consumed = sumForDate(logs, dk).kcal;
         const da = (dailyActivities ?? []).find((d) => d.date === dk);
@@ -203,12 +219,10 @@ function WeekBars({
             accessibilityRole={tappable ? 'button' : undefined}
             accessibilityLabel={tappable ? `${tr('home.a11y.dayRecord', { day: weekDayLabels[i] })}, ${Math.round(ratio * 100)}%` : undefined}
           >
-            <View
-              style={[
-                styles.weekBarTrack,
-                isViewed && styles.weekBarTrackViewed,
-                { backgroundColor: t.colors.nutrition.calorie.track, opacity: isFuture ? 0.5 : 1 },
-              ]}
+            <WeekBarTrack
+              dayPosition={dayPosition}
+              offset={diffInDays(day, today)}
+              style={[styles.weekBarTrack, { backgroundColor: t.colors.nutrition.calorie.track, opacity: isFuture ? 0.5 : 1 }]}
             >
               <SpringFill
                 fraction={fill}
@@ -217,12 +231,33 @@ function WeekBars({
                   backgroundColor: t.colors.nutrition.calorie[level].graphic,
                 }}
               />
-            </View>
+            </WeekBarTrack>
           </Pressable>
         );
       })}
     </View>
   );
+}
+
+/** バーの大きさ: ふだん → 表示中の日 */
+const WEEK_BAR = { width: 20, height: 4 };
+const WEEK_BAR_VIEWED = { width: 24, height: 6 };
+
+/** 週のバー1本の地。日送りの位置がこの日に近いほど太い */
+function WeekBarTrack({ dayPosition, offset, style, children }: {
+  dayPosition: SharedValue<number>;
+  offset: number;
+  style: React.ComponentProps<typeof Reanimated.View>['style'];
+  children: React.ReactNode;
+}) {
+  const size = useAnimatedStyle(() => {
+    const near = Math.max(0, 1 - Math.abs(dayPosition.get() - offset));
+    return {
+      width: WEEK_BAR.width + (WEEK_BAR_VIEWED.width - WEEK_BAR.width) * near,
+      height: WEEK_BAR.height + (WEEK_BAR_VIEWED.height - WEEK_BAR.height) * near,
+    };
+  });
+  return <Reanimated.View style={[style, size]}>{children}</Reanimated.View>;
 }
 
 /** これだけ縦に動いたら、上下のスワイプとして扱う */
@@ -243,8 +278,11 @@ export function HomeScreen() {
     setPageMode('log');
     dayLogSheetRef.current?.snapToFull();
   }, []);
-  const { logs, exerciseLogs, profile, dailyActivities, weeklyAdjustmentKcal, refreshToday } = useAppState();
-  const today = useMemo(() => new Date(), []);
+  const { logs, exerciseLogs, profile, dailyActivities, weeklyAdjustmentKcal, refreshToday, todayKey } = useAppState();
+  // 日付が変わったら今日も進める (週のバーの位置は今日からの日数で合わせる)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const today = useMemo(() => new Date(), [todayKey]);
+  const dayPosition = useSharedValue(0);
   const handleDayPress = useCallback((dateKey: string) => {
     homeDatePagerRef.current?.jumpToDate(new Date(dateKey));
   }, []);
@@ -364,6 +402,7 @@ export function HomeScreen() {
             dailyActivities={dailyActivities}
             weeklyAdjustmentKcal={weeklyAdjustmentKcal}
             onDayPress={handleDayPress}
+            dayPosition={dayPosition}
           />
         </View>
         {pull > 0 || refreshing ? (
@@ -372,7 +411,7 @@ export function HomeScreen() {
           </View>
         ) : null}
         <SwipedContext.Provider value={swipeGuard.swiped}>
-          <HomeDatePager ref={homeDatePagerRef} onViewedDateChange={setViewedDate} onFoodPress={openDayLogSheet} />
+          <HomeDatePager ref={homeDatePagerRef} position={dayPosition} onViewedDateChange={setViewedDate} onFoodPress={openDayLogSheet} />
         </SwipedContext.Provider>
       </SafeAreaView>
       </View>
@@ -446,7 +485,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     borderColor: t.colors.surface.default,
   },
   weekBars: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  weekBarHit: { paddingVertical: 6 },
-  weekBarTrack: { width: 20, height: 4, borderRadius: radius.full, overflow: 'hidden' },
-  weekBarTrackViewed: { height: 6, width: 24 },
+  // 高さは太いバーに合わせて固定する (太さが変わっても、上下の並びが動かない)
+  weekBarHit: { height: 18, justifyContent: 'center' },
+  weekBarTrack: { borderRadius: radius.full, overflow: 'hidden' },
 });
