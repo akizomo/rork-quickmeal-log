@@ -102,7 +102,7 @@ interface SwapRule {
 
 /** 脂質が多め (1食15g以上) の麺料理。置き換え先は脂質の少ない麺料理 (そば・うどん)。 */
 const RICH_NOODLE_IDS = [
-  'ramen_heavy', 'tantanmen', 'fried_noodles', 'tsukemen', 'ramen_jiro', 'yaki_udon', 'tempura_noodle',
+  'ramen_heavy', 'tantanmen', 'fried_noodles', 'tsukemen', 'ramen_jiro',
   'pasta_tomato', 'pasta_japanese', 'pasta_meat', 'pasta_oil', 'pasta_cream',
 ];
 const LIGHT_NOODLE_IDS = ['soba', 'udon'];
@@ -118,6 +118,9 @@ const SWAP_RULES: SwapRule[] = [
   { axis: 'fat', from: 'side_creamy', to: 'side_seasoned' },
   { axis: 'fat', from: 'bread_rich', to: 'bread' },
   ...RICH_NOODLE_IDS.flatMap((from) => LIGHT_NOODLE_IDS.map((to): SwapRule => ({ axis: 'fat', from, to }))),
+  // うどん・そばの中で脂質が多い種類は、もう一方の麺へ
+  ...['tempura', 'nabe_yaki', 'yaki'].map((fromAttr): SwapRule => ({ axis: 'fat', from: 'udon', fromAttr, to: 'soba' })),
+  { axis: 'fat', from: 'soba', fromAttr: 'tempura', to: 'udon' },
   // 炭水化物: 同じ主食で、精製の少ないもの・量の少ないもの
   { axis: 'carbs', from: 'rice', fromAttr: 'white', to: 'rice', toAttr: 'brown' },
   { axis: 'carbs', from: 'bread', fromAttr: 'plain', to: 'bread', toAttr: 'whole' },

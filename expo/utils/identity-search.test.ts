@@ -142,11 +142,11 @@ describe('Preset (ベース + Add-on の組み合わせ) の検索 — IA spec �
 });
 
 describe('天ぷらそば (語彙の穴 — Preset ではなく属性タグで解く)', () => {
-  // `tempura_noodle` に「天そば」「天ぷらうどん」が既にあるため Preset にすると二重になる。
+  // うどん・そばの種類「天ぷら」が既にあるため Preset にすると二重になる。
   // 属性名が「天そば」だけで「天ぷらそば」と打つと層1に着地しなかった。
-  it.each(['天ぷらそば', 'てんぷらそば', '天ぷら蕎麦'])('「%s」は tempura_noodle の天そばに着地する', (query) => {
+  it.each(['天ぷらそば', 'てんぷらそば', '天ぷら蕎麦'])('「%s」は そばの天ぷらに着地する', (query) => {
     const hit = search(query).confident.find(
-      (r) => r.entry.identity.id === 'tempura_noodle' && r.entry.attribute?.key === 'tempura_soba'
+      (r) => r.entry.identity.id === 'soba' && r.entry.attribute?.key === 'tempura'
     );
     expect(hit).toBeDefined();
   });

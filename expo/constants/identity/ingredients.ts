@@ -479,6 +479,13 @@ const BUCKET_STAPLE: Identity[] = [
     attributes: [
       { key: 'udon', label: 'うどん', isDefault: true },
       { key: 'soba', label: '蕎麦', factor: { kcal: 1.26, protein: 1.85, fat: 1.25, carbs: 1.21 } },
+      // 成分表(八訂)増補2023年 01044 そうめん・ひやむぎ ゆで 100g: 114kcal/P3.5/F0.4/C25.8。
+      // 既定は2束 (乾麺100g ≒ ゆで270g) = 308kcal。つゆは含まない。2026-11-27 に一皿料理から移した。
+      {
+        key: 'somen', label: 'そうめん', searchTags: ['素麺', 'ひやむぎ', '冷やしそうめん'],
+        factor: { kcal: 1.466, protein: 1.817, fat: 1.35, carbs: 1.62 },
+        amount: { unit: 'g', default: 270, step: 10, chips: [{ label: '1束', value: 135 }, { label: '2束', value: 270 }, { label: '3束', value: 405 }] },
+      },
     ],
   },
   {

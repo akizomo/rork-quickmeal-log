@@ -57,7 +57,7 @@ export const HOLDOUT_CORPUS: Item[] = [
     ['ビーフカレー', ['curry_class/curry', 'curry_class']], ['ポークカレー', ['curry_class/curry', 'curry_class']], ['ドライカレー', 'curry_class/dry'], ['ハヤシ', 'curry_class/hashed'],
     ['ホワイトシチュー', 'curry_class/stew'], ['担担麺', 'tantanmen'], ['つけめん', 'tsukemen/tsukemen'], ['まぜそば', 'tsukemen/mazesoba'], ['汁なし担々麺', 'tantanmen'],
     ['かけうどん', 'udon/kake'], ['ぶっかけうどん', 'udon/bukkake'], ['釜揚げうどん', 'udon/kamaage'], ['山かけそば', 'soba/yamakake'],
-    ['とろろそば', 'soba/yamakake'], ['天そば', 'tempura_noodle/tempura_soba'], ['握り寿司', 'sushi_piece'], ['かっぱ巻き', 'maki/maki_thin'], ['鉄火巻き', 'maki/maki_thin'],
+    ['とろろそば', 'soba/yamakake'], ['天そば', 'soba/tempura'], ['握り寿司', 'sushi_piece'], ['かっぱ巻き', 'maki/maki_thin'], ['鉄火巻き', 'maki/maki_thin'],
     ['いなり', 'maki/inari'], ['ちらし', 'chirashi'], ['ばら寿司', 'chirashi'], ['焼肉定食', 'teishoku/yakiniku'],     ['とんかつ定食', 'teishoku/tonkatsu'], ['しゃけ弁当', 'bento/sake'], ['唐揚げ弁当', 'bento/karaage'], ['のり弁当', 'bento/noriben'], ['から揚げ', KARAAGE],
     ['鶏の唐揚げ', KARAAGE], ['ひれかつ', 'fried_main/tonkatsu_hire'], ['アジフライ', 'fried_main/fish_fry'], ['カキフライ', ['fried_main/fish_fry', 'seafood_lean']], ['海老フライ', 'fried_main/ebi_fry'],
     ['クリームコロッケ', 'fried_main/korokke'], ['ポテトコロッケ', 'fried_main/korokke'], ['かき揚げ', 'fried_main/tempura'], ['チーズハンバーグ', 'meat_solo/hamburg'], ['煮込みハンバーグ', 'meat_solo/hamburg'],

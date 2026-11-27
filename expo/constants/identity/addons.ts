@@ -54,7 +54,7 @@ export const PURE_ADDONS: Addon[] = [
     unitLabel: '5g',
     addedMacro: { kcal: 18, protein: 3.5, fat: 0.3, carbs: 0 },
     // 温野菜は外す (ユーザー指摘)。冷奴・お好み焼き・焼うどん等で活用
-    allowedIdentityIds: ['rice', 'side_seasoned', 'okonomi', 'tofu', 'yaki_udon'],
+    allowedIdentityIds: ['rice', 'side_seasoned', 'okonomi', 'tofu', 'udon'],
   },
   {
     id: 'kinako',
@@ -150,7 +150,7 @@ export const PURE_ADDONS: Addon[] = [
     unitAmount: 18,
     unitLabel: '大さじ1',
     addedMacro: { kcal: 22, protein: 0.2, fat: 0, carbs: 5.5 },
-    allowedIdentityIds: ['fried_main', 'okonomi', 'fried_noodles', 'yaki_udon'],
+    allowedIdentityIds: ['fried_main', 'okonomi', 'fried_noodles', 'udon'],
   },
   {
     id: 'lemon_squeeze',
@@ -253,7 +253,7 @@ export const PURE_ADDONS: Addon[] = [
     unitAmount: 1,
     unitLabel: '1個',
     addedMacro: { kcal: 140, protein: 4, fat: 9, carbs: 11 },
-    allowedIdentityIds: ['udon', 'soba', 'tempura_noodle', 'gyudon_class'],
+    allowedIdentityIds: ['udon', 'soba', 'gyudon_class'],
   },
   {
     id: 'kitsune_top',
@@ -317,7 +317,7 @@ export const PURE_ADDONS: Addon[] = [
     unitLabel: '+1玉(200g)',
     // うどん(ゆで) 200g: 文部科学省食品成分データベース準拠
     addedMacro: { kcal: 190, protein: 5, fat: 0.8, carbs: 42 },
-    allowedIdentityIds: ['udon', 'tempura_noodle', 'yaki_udon', 'somen'],
+    allowedIdentityIds: ['udon'],
   },
   {
     id: 'soba_omori',
@@ -327,7 +327,7 @@ export const PURE_ADDONS: Addon[] = [
     unitLabel: '+1玉(200g)',
     // そば(ゆで) 200g: 文部科学省食品成分データベース準拠
     addedMacro: { kcal: 260, protein: 11, fat: 2, carbs: 49 },
-    allowedIdentityIds: ['soba', 'tempura_noodle'],
+    allowedIdentityIds: ['soba'],
   },
   {
     id: 'pasta_omori',

@@ -487,10 +487,10 @@ describe('computeWeeklyRecap — 多めの週の置き換え (SWAP_RULES)', () =
     const ids = ['beef_pork_fatty', 'beef_pork', 'bacon_sausage', 'chicken_thigh', 'chicken_lean', 'red_meat', 'cheese', 'cheese_low_fat',
       'aburaage', 'tofu', 'side_creamy', 'side_seasoned', 'bread_rich', 'bread', 'rice', 'noodle_udon', 'udon', 'soba', 'noodle_pasta',
       'cereal', 'oatmeal', 'sweet_bread', 'sweet_drink', 'fruit_other', 'ramen_heavy', 'tantanmen', 'fried_noodles', 'tsukemen',
-      'ramen_jiro', 'yaki_udon', 'tempura_noodle', 'pasta_tomato', 'pasta_japanese', 'pasta_meat', 'pasta_oil', 'pasta_cream'];
+      'ramen_jiro', 'pasta_tomato', 'pasta_japanese', 'pasta_meat', 'pasta_oil', 'pasta_cream'];
     for (const id of ids) expect(getIdentity(id)).toBeTruthy();
     const attrs: [string, string][] = [['rice', 'white'], ['rice', 'brown'], ['bread', 'plain'], ['bread', 'whole'],
-      ['noodle_udon', 'udon'], ['noodle_udon', 'soba'], ['noodle_pasta', 'regular'], ['noodle_pasta', 'whole']];
+      ['noodle_udon', 'udon'], ['noodle_udon', 'soba'], ['udon', 'tempura'], ['udon', 'nabe_yaki'], ['udon', 'yaki'], ['soba', 'tempura'], ['noodle_pasta', 'regular'], ['noodle_pasta', 'whole']];
     for (const [id, key] of attrs) expect(getIdentity(id)?.attributes?.some((a) => a.key === key)).toBe(true);
   });
 });
@@ -712,7 +712,7 @@ describe('豆知識データ (nutritionNotes) — 出典必須ルール', () => 
   });
 
   it('料理 (dishes) の豆知識は、別系統の補強出典 (alsoSources) を必ず持つ — 単一出典では載せない', () => {
-    const dishIds = ['ramen_light', 'ramen_heavy', 'ramen_jiro', 'soba', 'udon', 'tempura_noodle', 'curry_class', 'katsu_curry',
+    const dishIds = ['ramen_light', 'ramen_heavy', 'ramen_jiro', 'soba', 'udon', 'curry_class', 'katsu_curry',
       'katsudon_tendon', 'fried_main', 'teishoku', 'bento', 'nabe', 'sashimi', 'sushi_plate', 'sushi_piece',
       'pasta_tomato', 'pasta_oil', 'pasta_cream', 'pasta_meat', 'pasta_japanese', 'yakitori'];
     for (const id of dishIds) {

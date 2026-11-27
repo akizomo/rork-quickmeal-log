@@ -88,6 +88,25 @@ export const MIGRATIONS: DataMigration[] = [
     amountRescale: [],
     identityRemap: [{ fromIdentityId: 'gyudon_class', fromAttrKey: 'negitoro', toIdentityId: 'kaisendon' }],
   },
+  {
+    id: 'move-somen-2026-11-27',
+    description: 'そうめんを一皿料理から食材の麺の種類に移す。量は % からゆで麺の g へ換算し、macro は据え置き', // i18n-ignore: 開発者向けの説明 (UI には出さない)
+    // 旧: 100% = 1人前 (乾麺100g)。新: ゆで 270g
+    amountRescale: [{ identityId: 'noodle_udon', attrKey: 'somen', scale: 2.7 }],
+    identityRemap: [{ fromIdentityId: 'somen', toIdentityId: 'noodle_udon', toAttrKey: 'somen' }],
+  },
+  {
+    id: 'fold-tempura-yaki-udon-2026-11-27',
+    description: '天ぷら麺と焼うどんを、うどん・そばの種類に移す (量・macro は据え置き)', // i18n-ignore: 開発者向けの説明 (UI には出さない)
+    amountRescale: [],
+    identityRemap: [
+      // 種類を指定した規則を先に。最後の1件が残り (天そば・種類なし) を受ける
+      { fromIdentityId: 'tempura_noodle', fromAttrKey: 'tempura_udon', toIdentityId: 'udon', toAttrKey: 'tempura' },
+      { fromIdentityId: 'tempura_noodle', fromAttrKey: 'nabe_yaki', toIdentityId: 'udon', toAttrKey: 'nabe_yaki' },
+      { fromIdentityId: 'tempura_noodle', toIdentityId: 'soba', toAttrKey: 'tempura' },
+      { fromIdentityId: 'yaki_udon', toIdentityId: 'udon', toAttrKey: 'yaki' },
+    ],
+  },
 ];
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;

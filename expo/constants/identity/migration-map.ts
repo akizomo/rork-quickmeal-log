@@ -107,8 +107,8 @@ export const LEGACY_TO_IDENTITY_MAP: Record<string, string> = {
   // ---- Dish: japanese_noodles ----
   'japanese_noodles/udon': 'udon',
   'japanese_noodles/soba': 'soba',
-  'japanese_noodles/somen': 'somen',
-  'japanese_noodles/yaki_udon': 'yaki_udon',
+  'japanese_noodles/somen': 'noodle_udon',
+  'japanese_noodles/yaki_udon': 'udon',
   'japanese_noodles/jp_default': 'udon',
 
   // ---- Dish: pasta ----

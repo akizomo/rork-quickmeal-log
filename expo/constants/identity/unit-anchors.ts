@@ -79,6 +79,7 @@ export const JP_ANCHORS: UnitAnchor[] = [
   // ---- 100g (ml) あたり ----
   { key: 'rice/white', kcal: [140, 180], note: '炊飯後 156' },
   { key: 'noodle_udon/udon', kcal: [90, 120], note: 'ゆで 105' },
+  { key: 'noodle_udon/somen', kcal: [100, 130], note: 'ゆで 114' },
   { key: 'noodle_pasta/regular', kcal: [330, 380], note: '乾麺 重量 (80g)' },
   { key: 'chicken_lean/no_skin', kcal: [95, 125] },
   { key: 'chicken_thigh/with_skin', kcal: [180, 250] },

@@ -196,6 +196,38 @@ describe('種類の回収 — ねぎとろ丼を牛丼系から海鮮丼へ', ()
   });
 });
 
+describe('Identity の回収 — 天ぷら麺・焼うどん→うどん・そば', () => {
+  const cases: [string, string | undefined, string, string, { kcal: number; protein: number; fat: number; carbs: number }][] = [
+    ['tempura_noodle', 'tempura_soba', 'soba', 'tempura', { kcal: 665, protein: 22, fat: 17, carbs: 98 }],
+    ['tempura_noodle', undefined, 'soba', 'tempura', { kcal: 665, protein: 22, fat: 17, carbs: 98 }],
+    ['tempura_noodle', 'tempura_udon', 'udon', 'tempura', { kcal: 665, protein: 22, fat: 17, carbs: 98 }],
+    ['tempura_noodle', 'nabe_yaki', 'udon', 'nabe_yaki', { kcal: 732, protein: 26, fat: 20, carbs: 103 }],
+    ['yaki_udon', undefined, 'udon', 'yaki', { kcal: 560, protein: 18, fat: 16, carbs: 86 }],
+  ];
+
+  it.each(cases)('%s/%s は %s/%s に移り、再計算しても値がほぼ変わらない', (from, fromAttr, to, toAttr, macro) => {
+    const { state } = applyDataMigrations({ logs: [oldLog({ identityId: from, originIdentityId: from, attrKey: fromAttr, macro })], settings: settings() });
+    expect(state.logs[0]).toMatchObject({ identityId: to, originIdentityId: to, attrKey: toAttr, macro });
+    const r = resolveLog({ originIdentityId: to, attributeKey: toAttr }).baseMacro;
+    for (const k of ['kcal', 'protein', 'fat', 'carbs'] as const) expect(Math.abs(r[k] - macro[k])).toBeLessThanOrEqual(1);
+  });
+
+  it('⭐️ピンはうどん・そばに付け替わる', () => {
+    const { state } = applyDataMigrations({ logs: [], settings: settings({ frequentPins: ['yaki_udon', 'tempura_noodle', 'udon'] }) });
+    expect(state.settings.frequentPins).toEqual(['udon', 'soba']);
+  });
+});
+
+describe('そうめんを食材の麺へ', () => {
+  it('% の記録はゆで麺の g に換算し、macro は変えない', () => {
+    const macro = { kcal: 600, protein: 15, fat: 2, carbs: 117 };
+    const log = oldLog({ identityId: 'somen', originIdentityId: 'somen', amountValue: 150, macro });
+    const { state } = applyDataMigrations({ logs: [log], settings: settings({ frequentPins: ['somen'] }) });
+    expect(state.logs[0]).toMatchObject({ identityId: 'noodle_udon', originIdentityId: 'noodle_udon', attrKey: 'somen', amountValue: 405, macro });
+    expect(state.settings.frequentPins).toEqual(['noodle_udon']);
+  });
+});
+
 function resolveLogViaNew(a: { identity: string; attr: string; amount: number; addons: { refId: string; refType: 'identity' | 'addon'; units: number }[] }) {
   return resolveLog({ originIdentityId: a.identity, attributeKey: a.attr, amountValue: a.amount, addons: a.addons });
 }

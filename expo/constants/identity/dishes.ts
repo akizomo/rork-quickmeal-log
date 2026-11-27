@@ -543,6 +543,15 @@ const BUCKET_JAPANESE_NOODLES: Identity[] = [
       { key: 'kitsune', label: 'きつね', searchTags: ['きつねうどん'], factor: { kcal: 1.317, protein: 1.444, fat: 5.667, carbs: 1.125 }, includedAddonIds: ['kitsune_top'] },
       { key: 'tsukimi', label: '月見', searchTags: ['つきみうどん'], factor: { kcal: 1.25, protein: 1.667, fat: 4.333 }, includedAddonIds: ['egg'] },
       { key: 'kamaage', label: '釜揚げ', searchTags: ['かまあげうどん'], factor: { kcal: 0.91, fat: 0.78 } },
+      // 天ぷらうどん・鍋焼きうどん・焼うどんは、2026-11-27 に独立した Identity から種類へ移した (値は移す前のまま)。
+      // 天ぷら: 665/P22/F17/C98 (麺 + 天ぷら2-3個)。鍋焼き: その約1.1倍。焼き: 560/P18/F16/C86 (麺250g + 具炒め)。
+      { key: 'tempura', label: '天ぷら', searchTags: ['天ぷらうどん', 'てんぷらうどん', '天うどん'], factor: { kcal: 2.217, protein: 2.444, fat: 11.333, carbs: 1.531 }, includedAddonIds: ['tempura_top'] },
+      { key: 'nabe_yaki', label: '鍋焼き', searchTags: ['鍋焼きうどん', 'なべやきうどん'], factor: { kcal: 2.438, protein: 2.933, fat: 13.033, carbs: 1.608 }, includedAddonIds: ['tempura_top'] },
+      {
+        key: 'yaki', label: '焼うどん', searchTags: ['焼きうどん', 'やきうどん'], factor: { kcal: 1.867, protein: 2.0, fat: 10.667, carbs: 1.344 },
+        defaultAddonIds: ['katsuobushi', 'sauce', 'udon_omori'],
+        allowedAddonIds: ['katsuobushi', 'sauce', 'egg', 'udon_omori'],
+      },
     ],
     defaultAddonIds: ['egg', 'tempura_top', 'tororo', 'udon_omori'],
     allowedAddonIds: ['egg', 'tempura_top', 'kitsune_top', 'tororo', 'udon_omori'],
@@ -567,49 +576,11 @@ const BUCKET_JAPANESE_NOODLES: Identity[] = [
       { key: 'zaru', label: 'ざる', searchTags: ['ざるそば'], factor: { kcal: 0.89 } },
       // 山かけ = とろろを factor に織り込み済みなので tororo トッピングを隠す
       { key: 'yamakake', label: '山かけ', searchTags: ['やまかけそば'], factor: { kcal: 1.06, protein: 1.06 }, includedAddonIds: ['tororo'] },
+      // 天そば: 2026-11-27 に「天ぷら麺」から移した (665/P22/F17/C98。値は移す前のまま)
+      { key: 'tempura', label: '天ぷら', searchTags: ['天そば', '天ぷらそば', 'てんぷらそば', '天ぷら蕎麦', '天ぷらソバ', 'てんそば'], factor: { kcal: 1.622, protein: 1.467, fat: 6.8, carbs: 1.241 }, includedAddonIds: ['tempura_top'] },
     ],
     defaultAddonIds: ['egg', 'tempura_top', 'tororo', 'soba_omori'],
     allowedAddonIds: ['egg', 'tempura_top', 'kitsune_top', 'tororo', 'soba_omori'],
-  },
-  {
-    id: 'tempura_noodle',
-    label: '天ぷら麺',
-    primaryHome: { tab: 'dish', bucket: 'japanese_noodles' },
-    nutritionNotes: [
-      NOTE_TEMPURA,
-    ],
-    defaultMacro: { kcal: 665, protein: 22, fat: 17, carbs: 98 },
-    referenceDescription: '麺250g + 天ぷら2-3個',
-    amount: { unit: 'percent', default: 100, chips: [{ label: '1人前', value: 100 }, { label: '大盛', value: 150 }] },
-    attributes: [
-      // 「天ぷらそば」で打つ人が大半で、属性名「天そば」だけでは層1に着地しなかった (語彙の穴)。
-      { key: 'tempura_soba', label: '天そば', isDefault: true, searchTags: ['天ぷらそば', 'てんぷらそば', '天ぷら蕎麦', '天ぷらソバ', 'てんそば'] },
-      { key: 'tempura_udon', label: '天ぷらうどん', searchTags: ['てんぷらうどん'] },
-      { key: 'nabe_yaki', label: '鍋焼きうどん', factor: { kcal: 1.10, protein: 1.20, fat: 1.15, carbs: 1.05 } },
-    ],
-    defaultAddonIds: ['udon_omori', 'soba_omori'],
-    allowedAddonIds: ['udon_omori', 'soba_omori'],
-  },
-  {
-    id: 'yaki_udon',
-    label: '焼うどん',
-    searchTags: ['やきうどん'],
-    primaryHome: { tab: 'dish', bucket: 'japanese_noodles' },
-    defaultMacro: { kcal: 560, protein: 18, fat: 16, carbs: 86 },
-    referenceDescription: '麺250g + 具炒め',
-    amount: { unit: 'percent', default: 100, chips: [{ label: '1人前', value: 100 }, { label: '大盛', value: 150 }] },
-    defaultAddonIds: ['katsuobushi', 'sauce', 'udon_omori'],
-    allowedAddonIds: ['katsuobushi', 'sauce', 'egg', 'udon_omori'],
-  },
-  {
-    id: 'somen',
-    label: 'そうめん',
-    primaryHome: { tab: 'dish', bucket: 'japanese_noodles' },
-    defaultMacro: { kcal: 400, protein: 10, fat: 1.5, carbs: 78 },
-    referenceDescription: '麺100g (乾麺) + つゆ (トッピングはアドオンで追加)',
-    amount: { unit: 'percent', default: 100, chips: [{ label: '1人前', value: 100 }, { label: '大盛', value: 150 }] },
-    defaultAddonIds: ['udon_omori'],
-    allowedAddonIds: ['udon_omori'],
   },
 ];
 

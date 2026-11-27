@@ -1,7 +1,7 @@
 /**
  * 食品 (Identity) ごとの絵文字。記録シートで、選んでいる食品の名前に添える (PRD §6.5)。
  *
- * 当てはまる絵文字が無い食品は、材料や器で近いものを当てる (豆腐 → 豆、そうめん → 流しそうめんの竹)。
+ * 当てはまる絵文字が無い食品は、材料や器で近いものを当てる (豆腐 → 豆)。
  * 古い端末で表示できないことがあるので、新しすぎる絵文字は使わない。
  * Identity を足したらここにも足す (emoji.test.ts が漏れを検出する)。
  */
@@ -30,7 +30,7 @@ export const IDENTITY_EMOJI: Record<string, string> = {
   gyudon_class: '🥩', kaisendon: '🐟', fried_rice_omurice: '🍳', katsudon_tendon: '🍤', gapao_rice: '🌶️', bibimbap: '🥘',
   curry_class: '🍛', katsu_curry: '🍛', butter_chicken: '🍛', soup_curry: '🥘',
   ramen_light: '🍜', ramen_heavy: '🍜', ramen_jiro: '🍜', tsukemen: '🍜', tantanmen: '🌶️', fried_noodles: '🥢',
-  cold_noodles: '🥒', udon: '🍜', soba: '🥢', tempura_noodle: '🍤', yaki_udon: '🥢', somen: '🎋',
+  cold_noodles: '🥒', udon: '🍜', soba: '🥢',
   pasta_tomato: '🍅', pasta_oil: '🫒', pasta_cream: '🍝', pasta_meat: '🍝', pasta_japanese: '🍄',
   sushi_plate: '🍣', sushi_piece: '🍣', chirashi: '🍱', maki: '🍙',
   cold_sand: '🥪', hot_sand: '🥪', burger: '🍔', burger_big: '🍔', burrito_taco: '🌯', hot_dog_pita: '🌭',

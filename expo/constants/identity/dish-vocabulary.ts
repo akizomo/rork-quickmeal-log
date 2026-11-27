@@ -123,7 +123,6 @@ export const DISH_VOCABULARY: Record<string, BucketKey> = {
   'つけ麺': 'chinese_noodles',
   '炒飯': 'chinese_noodles',
   'チャーハン': 'chinese_noodles',
-  'そうめん': 'japanese_noodles',
   'スパゲティ': 'pasta',
   'ペペロンチーノ': 'pasta',
   'ボロネーゼ': 'pasta',
