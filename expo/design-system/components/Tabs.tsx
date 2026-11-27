@@ -10,12 +10,21 @@ import {
   type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native';
-import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
+import Reanimated, {
+  Easing as ReanimatedEasing,
+  interpolateColor,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { useTheme } from '@/design-system';
 import { duration, easing } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { fontSize as fs, fontWeight } from '@/design-system/tokens/primitives/typography';
 
 /**
  * Material 3 "Primary tabs" 風のタブ。
@@ -57,22 +66,44 @@ export function Tabs<T extends string = string>(props: Props<T>) {
 
 /** 選択中を左端からこれだけ空けて見せる (前の項目が少し見えて、戻れると分かる) */
 const HEADLINE_PEEK = 40;
+/** 見出し型の2つの大きさ (選択中 / ほか)。タイポのトークンをそのまま使う */
+const HEADLINE_SELECTED = fs['2xl'];
+const HEADLINE_REST = fs.lg;
 
 /**
  * 見出しを兼ねる切り替え。選んだものを大きく太く、ほかは小さめの補助色で横に並べる。地や線は付けない。
  * 記録シートの食品の切り替え用 (PRD §6.5)。項目が多ければ横スクロールし、選択中が見える位置へ動く。
+ *
+ * 文字の大きさと色は UI スレッドで徐々に変え、同時に、変化が終わったあとの位置へ横に寄せる
+ * (大きさを一瞬で変えてから寄せると、2段に跳ねて見える)。
  */
 function HeadlineTabs<T extends string = string>({ items, value, onChange, style, testID }: Props<T>) {
   const t = useTheme();
+  const gap = t.spacing['5'];
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  /** 各項目の「選ばれていないとき」の幅。寄せる先を、並べ直しを待たずに計算するため */
+  const restWidths = useRef<Record<string, number>>({});
   const placed = useRef(false);
+
+  useEffect(() => {
+    if (!placed.current) return;
+    let x = 0;
+    for (const item of items) {
+      if (item.key === value) break;
+      x += (restWidths.current[item.key] ?? 0) + gap;
+    }
+    scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: true });
+    // 寄せるのは選び直したときだけ
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
   return (
     <ScrollView
       ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
       style={[styles.headlineScroll, style]}
-      contentContainerStyle={styles.headlineRow}
+      contentContainerStyle={[styles.headlineRow, { gap, paddingRight: t.spacing['4'] }]}
       testID={testID}
       accessibilityRole="tablist"
     >
@@ -82,31 +113,58 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
           <Pressable
             key={item.key}
             onPress={() => onChange(item.key)}
-            // 選ぶと文字が大きくなって位置が変わるので、並べ直しが終わった位置で寄せる (選ぶ前の位置だとずれる)。
-            // 開いた時点 (検索や記録の編集から開いた場合) は動きを付けずに合わせる
             onLayout={(e: LayoutChangeEvent) => {
-              if (item.key !== value) return;
-              scroll.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - HEADLINE_PEEK), animated: placed.current });
-              placed.current = true;
+              const { x, width } = e.nativeEvent.layout;
+              if (!selected) {
+                restWidths.current[item.key] = width;
+                return;
+              }
+              restWidths.current[item.key] ??= width * (HEADLINE_REST / HEADLINE_SELECTED);
+              // 開いた時点 (検索や記録の編集から開いた場合) は、動きを付けずに合わせる
+              if (!placed.current) {
+                scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: false });
+                placed.current = true;
+              }
             }}
             style={({ pressed }) => [styles.headlineTab, pressed && { opacity: 0.6 }]}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             testID={`${testID ?? 'tabs'}-${item.key}`}
           >
-            <Text
-              maxFontSizeMultiplier={1.4}
-              style={[
-                selected ? styles.headlineSelected : styles.headlineLabel,
-                { color: selected ? t.colors.content.primary : t.colors.content.secondary },
-              ]}
-            >
-              {item.label}
-            </Text>
+            <HeadlineLabel label={item.label} selected={selected} />
           </Pressable>
         );
       })}
     </ScrollView>
+  );
+}
+
+function HeadlineLabel({ label, selected }: { label: string; selected: boolean }) {
+  const t = useTheme();
+  const progress = useSharedValue(selected ? 1 : 0);
+  const rest = t.colors.content.secondary;
+  const active = t.colors.content.primary;
+
+  useEffect(() => {
+    progress.set(withTiming(selected ? 1 : 0, {
+      duration: duration.medium,
+      easing: ReanimatedEasing.bezier(...easing.standard),
+      reduceMotion: ReduceMotion.System,
+    }));
+  }, [selected, progress]);
+
+  const animated = useAnimatedStyle(() => {
+    const p = progress.get();
+    return {
+      fontSize: HEADLINE_REST + (HEADLINE_SELECTED - HEADLINE_REST) * p,
+      color: interpolateColor(p, [0, 1], [rest, active]),
+    };
+  }, [rest, active]);
+
+  return (
+    <Reanimated.Text maxFontSizeMultiplier={1.4} style={[styles.headlineLabel, animated]}>
+      {label}
+    </Reanimated.Text>
   );
 }
 
@@ -332,20 +390,14 @@ const styles = StyleSheet.create({
   },
   headlineRow: {
     alignItems: 'baseline',
-    gap: 20,
-    paddingRight: 16,
   },
   headlineTab: {
     minHeight: 44,
     justifyContent: 'center',
   },
-  headlineSelected: {
-    fontSize: fs['2xl'],
-    fontWeight: '700',
-  },
+  // 太さは選択で変えない (太さは徐々に変えられず、切り替えの瞬間に幅が跳ねる)
   headlineLabel: {
-    fontSize: fs.lg,
-    fontWeight: '600',
+    fontWeight: fontWeight.bold,
   },
   indicator: {
     position: 'absolute',

@@ -9,6 +9,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IconButton, useTheme } from '@/design-system';
+import { fontWeight, numeric } from '@/design-system/tokens/primitives/typography';
 import { useT } from '@/hooks/useT';
 
 export function AmountStepperRow({
@@ -55,9 +56,10 @@ export function AmountStepperRow({
         accessibilityLabel={valueA11yLabel}
         testID={`${testIDPrefix}-row`}
       >
-        <Text style={[styles.value, { color: t.colors.content.primary, fontSize: t.typography.fontSize['2xl'] }]}>
+        {/* 主役の数字はホームと同じ細字 (numeric.large) */}
+        <Text style={[numeric.large, { color: t.colors.content.primary }]} maxFontSizeMultiplier={1.2} numberOfLines={1}>
           {value}
-          <Text style={{ color: t.colors.content.secondary, fontSize: t.typography.fontSize.sm }}>
+          <Text style={{ color: t.colors.content.secondary, fontSize: t.typography.fontSize.md, fontWeight: fontWeight.regular, letterSpacing: 0 }}>
             {' '}{unitLabel}
           </Text>
         </Text>
@@ -104,8 +106,5 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  value: {
-    fontWeight: '700',
   },
 });
