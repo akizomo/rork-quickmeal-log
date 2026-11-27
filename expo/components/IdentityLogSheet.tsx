@@ -9,7 +9,14 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  View,
+  StyleSheet,
+  Text,
+} from 'react-native';
 import Reanimated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
 
 import {
@@ -107,20 +114,24 @@ function defaultStyleKey(identity: Identity | undefined): string | undefined {
 // Sub components
 // ---------------------------------------------------------------------------
 
-/** まとまりはラベルと余白で分ける。選択肢の言葉で何の列か分かる場合 (種類) はラベルを付けない */
-function Section({ title, children }: { title?: string; children: React.ReactNode }) {
+/**
+ * まとまり (種類 / 調理 / 量 / トッピング)。見出しは画面に出さず、まとまりの間の余白で区切る
+ * (選択肢の言葉・数字・「＋」で何の列か分かる。2026-11-27)。見出しは読み上げにだけ残す。
+ */
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const t = useTheme();
   return (
-    <View style={{ marginBottom: t.spacing['4'] }}>
-      {title ? (
-        <Caption tone="secondary" style={{ marginBottom: t.spacing['1'] }}>
-          {title}
-        </Caption>
-      ) : null}
+    <View style={{ marginBottom: t.spacing['6'] }}>
+      <Text accessibilityRole="header" style={styles.srOnly}>{title}</Text>
       {children}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // 画面には出さず、読み上げでは読む
+  srOnly: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 },
+});
 
 function ChipRow({ children }: { children: React.ReactNode }) {
   const t = useTheme();
@@ -669,7 +680,7 @@ export function IdentityLogSheet() {
         <Reanimated.View key={origin.id} entering={FadeIn.duration(duration.medium).reduceMotion(ReduceMotion.System)}>
           {/* Attribute */}
           {origin.attributes && origin.attributes.length > 0 ? (
-            <Section>
+            <Section title={tr('identityLog.sections.type')}>
               <ChipRow>
                 {origin.attributes.map((opt) => (
                   <Chip
