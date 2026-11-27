@@ -74,12 +74,18 @@ const HEADLINE_REST = fs.lg;
 /** 絵文字と名前との間を合わせた幅 */
 const HEADLINE_EMOJI_WIDTH = 32;
 
+/** ループするときに並べる組の数 (前 / 中央 / 後ろ) */
+const HEADLINE_COPIES = 3;
+
 /**
  * 見出しを兼ねる切り替え。選んだものを大きく太く、ほかは小さめの補助色で横に並べる。地や線は付けない。
- * 記録シートの食品の切り替え用 (PRD §6.5)。項目が多ければ横スクロールし、選択中が見える位置へ動く。
+ * 記録シートの食品の切り替え用 (PRD §6.5)。選ぶと、選んだものが見える位置へ動く。
  *
- * 文字の大きさと色は UI スレッドで徐々に変え、同時に、変化が終わったあとの位置へ横に寄せる
- * (大きさを一瞬で変えてから寄せると、2段に跳ねて見える)。
+ * - 文字の大きさと色は UI スレッドで徐々に変え、同時に、変化が終わったあとの位置へ横に寄せる
+ *   (大きさを一瞬で変えてから寄せると、2段に跳ねて見える)。
+ * - 横幅に収まらないときは**端がなくつながる** (最後の右には最初が出る。端まで行って戻らなくてよい)。
+ *   同じ並びを3組置き、動きが止まるたびに中央の組の同じ位置へ置き直す。どの組も同じ見た目
+ *   (選択中はどの組でも大きい) なので、置き直しは目に見えない。
  */
 function HeadlineTabs<T extends string = string>({ items, value, onChange, style, testID }: Props<T>) {
   const t = useTheme();
@@ -88,18 +94,52 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
   /** 各項目の「選ばれていないとき」の幅。寄せる先を、並べ直しを待たずに計算するため */
   const restWidths = useRef<Record<string, number>>({});
   const placed = useRef(false);
+  /** 直前に押された組。同じ組の位置へ寄せる (押したものがそのまま左へ来る) */
+  const pressedCopy = useRef<number | null>(null);
+  const viewport = useRef(0);
+  const content = useRef(0);
+  const [loop, setLoop] = useState(false);
+  const copies = loop ? HEADLINE_COPIES : 1;
+  const home = loop ? 1 : 0;
+
+  // 収まらないと分かった時点でループにする (収まる数なら、同じものが2つ見えないように1組のまま)
+  const decideLoop = () => {
+    if (!loop && viewport.current > 0 && content.current > viewport.current + 1) {
+      placed.current = false;
+      setLoop(true);
+    }
+  };
+
+  /** 選択がいまの値のときの、項目1つの幅 */
+  const widthOf = (item: TabItem<T>) => {
+    const rest = restWidths.current[item.key] ?? 0;
+    return item.key === value
+      ? rest * (HEADLINE_SELECTED / HEADLINE_REST) + (item.emoji ? HEADLINE_EMOJI_WIDTH : 0)
+      : rest;
+  };
+  const setWidth = () => items.reduce((sum, item) => sum + widthOf(item) + gap, 0);
 
   useEffect(() => {
     if (!placed.current) return;
-    let x = 0;
+    const copy = pressedCopy.current ?? home;
+    pressedCopy.current = null;
+    let x = copy * setWidth();
     for (const item of items) {
       if (item.key === value) break;
-      x += (restWidths.current[item.key] ?? 0) + gap;
+      x += widthOf(item) + gap;
     }
     scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: true });
     // 寄せるのは選び直したときだけ
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
+
+  /** 動きが止まったら、中央の組の同じ見た目の位置へ置き直す */
+  const recenter = (x: number) => {
+    if (!loop) return;
+    const set = setWidth();
+    if (x < set * 0.5) scroll.current?.scrollTo({ x: x + set, animated: false });
+    else if (x >= set * 1.5) scroll.current?.scrollTo({ x: x - set, animated: false });
+  };
 
   return (
     <ScrollView
@@ -107,39 +147,52 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
       horizontal
       showsHorizontalScrollIndicator={false}
       style={[styles.headlineScroll, style]}
-      contentContainerStyle={[styles.headlineRow, { gap, paddingRight: t.spacing['4'] }]}
+      contentContainerStyle={[styles.headlineRow, { gap, paddingRight: loop ? 0 : t.spacing['4'] }]}
+      onLayout={(e) => { viewport.current = e.nativeEvent.layout.width; decideLoop(); }}
+      onContentSizeChange={(w) => { content.current = w; decideLoop(); }}
+      onMomentumScrollEnd={(e) => recenter(e.nativeEvent.contentOffset.x)}
+      onScrollEndDrag={(e) => {
+        // 勢いがあるうちは置き直さない (流れが止まる)。止めて離したときだけここで置き直す
+        if (Math.abs(e.nativeEvent.velocity?.x ?? 0) < 0.05) recenter(e.nativeEvent.contentOffset.x);
+      }}
       testID={testID}
       accessibilityRole="tablist"
     >
-      {items.map((item) => {
-        const selected = item.key === value;
-        return (
-          <Pressable
-            key={item.key}
-            onPress={() => onChange(item.key)}
-            onLayout={(e: LayoutChangeEvent) => {
-              const { x, width } = e.nativeEvent.layout;
-              if (!selected) {
-                restWidths.current[item.key] = width;
-                return;
-              }
-              restWidths.current[item.key] ??=
-                (width - (item.emoji ? HEADLINE_EMOJI_WIDTH : 0)) * (HEADLINE_REST / HEADLINE_SELECTED);
-              // 開いた時点 (検索や記録の編集から開いた場合) は、動きを付けずに合わせる
-              if (!placed.current) {
-                scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: false });
-                placed.current = true;
-              }
-            }}
-            style={({ pressed }) => [styles.headlineTab, pressed && { opacity: 0.6 }]}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            testID={`${testID ?? 'tabs'}-${item.key}`}
-          >
-            <HeadlineLabel label={item.label} emoji={item.emoji} selected={selected} />
-          </Pressable>
-        );
-      })}
+      {Array.from({ length: copies }, (_, copy) =>
+        items.map((item) => {
+          const selected = item.key === value;
+          const isHome = copy === home;
+          return (
+            <Pressable
+              key={`${copy}-${item.key}`}
+              onPress={() => { pressedCopy.current = copy; onChange(item.key); }}
+              onLayout={(e: LayoutChangeEvent) => {
+                const { x, width } = e.nativeEvent.layout;
+                if (!selected) {
+                  restWidths.current[item.key] = width;
+                  return;
+                }
+                restWidths.current[item.key] ??=
+                  (width - (item.emoji ? HEADLINE_EMOJI_WIDTH : 0)) * (HEADLINE_REST / HEADLINE_SELECTED);
+                // 開いた時点 (検索や記録の編集から開いた場合) は、動きを付けずに合わせる
+                if (!placed.current && isHome) {
+                  scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: false });
+                  placed.current = true;
+                }
+              }}
+              style={({ pressed }) => [styles.headlineTab, pressed && { opacity: 0.6 }]}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              // 読み上げは中央の1組だけ
+              accessibilityElementsHidden={!isHome}
+              importantForAccessibility={isHome ? 'auto' : 'no-hide-descendants'}
+              testID={isHome ? `${testID ?? 'tabs'}-${item.key}` : undefined}
+            >
+              <HeadlineLabel label={item.label} emoji={item.emoji} selected={selected} />
+            </Pressable>
+          );
+        }),
+      )}
     </ScrollView>
   );
 }
