@@ -308,7 +308,7 @@ Identity / Attribute を分けるかは、**群間にマクロの段差がある
 
 | ID | 表示名 | Attribute | Style (special) | 代表PFC (kcal/P/F/C) | Migration |
 |---|---|---|---|---|---|
-| `rice` | ごはん | 白米/玄米/雑穀 | 丼化, カレーかけ, 鍋焼化, 雑炊化 | 234/3.8/0.5/56 (150g) | 丼化→rice_dish, カレー→curry, 鍋焼→misc_dish/nabe_light |
+| `rice` | ごはん | 白米/玄米/雑穀 | 丼に, カレーに, 雑炊に | 234/3.8/0.5/56 (150g) | 丼化→rice_dish, カレー→curry, 鍋焼→misc_dish/nabe_light |
 | `onigiri` | おにぎり | 塩・梅/鮭/ツナマヨ/おかか | – | 170-235/3-5/0.5-8.5/32-38 (1個) | – |
 | `okayu` | おかゆ・雑炊 | – | – | 140-220/2.4-4/0.3-2/33-44 (1杯) | – |
 | `bread` | パン (普通) | 食パン/全粒/ライ麦/ベーグル/ナン | サンド化 | 158/5.3/2.5/28 (60g食パン) | サンド化→sandwich |
@@ -317,7 +317,7 @@ Identity / Attribute を分けるかは、**群間にマクロの段差がある
 | `cereal` | シリアル | プレーン/グラノーラ/加糖 | – | 110-225/2.5-4.5/0.5-8/25-35 (30-50g) | – |
 | `mochi` | 餅 | – | – | 117/2/0.3/25 (1個50g) | – |
 | `potato` | じゃがいも・里芋 | – | 揚げ★, サラダ化★ | 76/1.9/0.1/17 (100g) | 揚げ→misc_dish/fries, サラダ化(マヨ)→veggies/side_creamy |
-| `sweet_potato` | さつまいも | – | 焼き蜜★, 揚げ蜜★ | 130/1.2/0.2/32 (100g) | 焼き蜜・揚げ蜜→snack_drink/wagashi |
+| `sweet_potato` | さつまいも | – | 大学いもに★ | 130/1.2/0.2/32 (100g) | 大学いもに→snack_drink/wagashi |
 
 #### バケット2 「肉魚(低脂肪)」 (低脂P) — 7 Identity
 
@@ -541,12 +541,12 @@ Identity / Attribute を分けるかは、**群間にマクロの段差がある
 | 起点 Identity | Style選択 | 移動先バケット/Identity | 例 |
 |---|---|---|---|
 | `rice` | 丼化 | rice_dish/(該当sub) | 牛丼/親子丼など |
-| `rice` | カレーかけ | curry/curry_class | カレーライス |
+| `rice` | カレーに | curry/curry_class | カレーライス |
 | `rice` | 鍋焼き化・雑炊化 | misc_dish/nabe_light | おじや等 |
 | `bread` | サンド化 | sandwich/(該当sub) | たまごサンド等 |
 | `potato` | 揚げ | misc_dish/fries | フライドポテト |
 | `potato` | サラダ化 (マヨ) | veggies/side_creamy | ポテトサラダ |
-| `sweet_potato` | 焼き蜜・揚げ蜜 | snack_drink/wagashi | 大学いも・焼き芋 |
+| `sweet_potato` | 大学いもに | snack_drink/wagashi | 大学いも・焼き芋 |
 | `egg` | スープ | misc_dish/soup (Attr=たまごスープ) | たまごスープ・かきたま汁 |
 | `chicken_lean` | 揚げ | misc_dish/fried_main (Attr=唐揚げ) | 唐揚げ |
 | `chicken_thigh` | 揚げ | misc_dish/fried_main (Attr=唐揚げ) | 唐揚げ |
@@ -626,6 +626,12 @@ primary Home以外のバケットからも検索ヒットさせる Identity 一�
 ---
 
 ## 5. Add-on (クロスバケット・アドオン設計)
+
+### 5.0 選択肢の言葉 (2026-11-27)
+
+- **別の食品として記録する「調理」の選択肢は「〜に」** (丼に / カレーに / 雑炊に / サンドに / ポテトサラダに)。調理法の名前 (揚げ) はそのまま — 同じ列の「焼き」「蒸し」と同じ並びで読む
+- **トッピングは食品の名前だけ**。「追加」は付けない (チップの「＋」が足すことを表す)。量を増やすものは「大盛り」「増し」(ご飯大盛り / ルー増し)
+- どちらも `db-invariants.test.ts` で検査する
 
 ### 5.1 設計思想
 

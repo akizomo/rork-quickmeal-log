@@ -18,7 +18,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { ALL_IDENTITIES, ALL_US_IDENTITIES } from './index';
+import { ALL_IDENTITIES, ALL_US_IDENTITIES, getAddonLabel } from './index';
 import { JP_ANCHORS, US_ANCHORS, type UnitAnchor } from './unit-anchors';
 import type { Identity } from '@/types/identity';
 import { getEffectiveAmountSpec } from '@/utils/identity-attribute';
@@ -184,3 +184,29 @@ describe('C. 量 (amount) は getEffectiveAmountSpec 経由でだけ読む', () 
     expect(hits).toEqual([]);
   });
 });
+
+describe('選択肢の言葉 (IA spec §5.0)', () => {
+  /** 別の食品になっても、調理法の名前のまま読むもの */
+  const METHOD_LABELS = ['揚げ'];
+
+  it('別の食品として記録する調理の選択肢は「〜に」', () => {
+    const off = ALL_IDENTITIES.flatMap((i) =>
+      (i.styles ?? [])
+        .filter((s) => s.migration && !s.label.endsWith('に') && !METHOD_LABELS.includes(s.label))
+        .map((s) => `${i.id}/${s.key}: ${s.label}`),
+    );
+    expect(off).toEqual([]);
+  });
+
+  it('トッピングの名前に「追加」を付けない', () => {
+    const ids = new Set(
+      ALL_IDENTITIES.flatMap((i) => [
+        ...(i.allowedAddonIds ?? []),
+        ...(i.attributes ?? []).flatMap((a) => a.allowedAddonIds ?? []),
+      ]),
+    );
+    const off = [...ids].map((id) => getAddonLabel(id)).filter((label) => label.includes('追加'));
+    expect(off).toEqual([]);
+  });
+});
+

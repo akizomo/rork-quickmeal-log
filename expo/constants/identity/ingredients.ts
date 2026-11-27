@@ -212,12 +212,12 @@ const BUCKET_STAPLE: Identity[] = [
       },
       {
         key: 'curry_pour',
-        label: 'カレーかけ',
+        label: 'カレーに',
         migration: { bucketKey: 'curry', identityKey: 'curry_class', confirmMessage: 'カレーライスとして記録します' },
       },
       {
         key: 'nabe_yaki',
-        label: '雑炊・鍋焼き',
+        label: '雑炊に',
         migration: { bucketKey: 'misc_dish', identityKey: 'nabe', attributeKey: 'yose', confirmMessage: '雑炊として記録します' },
       },
     ],
@@ -433,7 +433,7 @@ const BUCKET_STAPLE: Identity[] = [
       },
       {
         key: 'salad_mayo',
-        label: 'ポテトサラダ',
+        label: 'ポテトサラダに',
         migration: { bucketKey: 'veggies', identityKey: 'side_creamy', confirmMessage: 'ポテトサラダとして記録します' },
       },
     ],
@@ -454,7 +454,7 @@ const BUCKET_STAPLE: Identity[] = [
       { key: 'baked', label: '焼き', factor: { kcal: 1.25, carbs: 1.27 } },
       {
         key: 'syrup_baked',
-        label: '焼き蜜・揚げ蜜',
+        label: '大学いもに',
         migration: { bucketKey: 'snack_drink', identityKey: 'wagashi', confirmMessage: '焼き芋・大学いもとして記録します' },
       },
     ],
@@ -845,7 +845,7 @@ const BUCKET_EGG: Identity[] = [
       // 検索は soup/egg に直接着地するため、ここには searchTags を持たせない (1位を食い合う)。
       {
         key: 'soup',
-        label: 'スープ',
+        label: 'スープに',
         migration: { bucketKey: 'misc_dish', identityKey: 'soup', attributeKey: 'egg', confirmMessage: 'たまごスープとして記録します' },
       },
     ],

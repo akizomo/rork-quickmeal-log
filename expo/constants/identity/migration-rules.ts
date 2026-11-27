@@ -36,7 +36,7 @@ export interface MigrationRule {
 // ---------------------------------------------------------------------------
 
 export const STYLE_MIGRATIONS: MigrationRule[] = [
-  // Rice — 丼化 / カレーかけ / 鍋焼き化
+  // Rice — 丼に / カレーに / 雑炊に
   {
     fromIdentityId: 'rice',
     trigger: 'style',
@@ -49,7 +49,7 @@ export const STYLE_MIGRATIONS: MigrationRule[] = [
     trigger: 'style',
     triggerKey: 'curry_pour',
     to: { bucketKey: 'curry', identityKey: 'curry_class', confirmMessage: 'カレーライスとして記録します' },
-    description: 'ご飯 + カレーかけ → カレー/カレーライス',
+    description: 'ご飯 + カレーに → カレー/カレーライス',
   },
   {
     fromIdentityId: 'rice',
@@ -84,13 +84,13 @@ export const STYLE_MIGRATIONS: MigrationRule[] = [
     description: 'じゃがいも + サラダ化(マヨ) → 野菜・汁物/副菜(クリーミー)',
   },
 
-  // Sweet potato — 焼き蜜 / 揚げ蜜 → 和菓子
+  // Sweet potato — 大学いもに → 和菓子
   {
     fromIdentityId: 'sweet_potato',
     trigger: 'style',
     triggerKey: 'syrup_baked',
     to: { bucketKey: 'snack_drink', identityKey: 'wagashi', confirmMessage: '焼き芋・大学いもとして記録します' },
-    description: 'さつまいも + 焼き蜜・揚げ蜜 → おやつ甘飲/和菓子',
+    description: 'さつまいも + 大学いもに → おやつ甘飲/和菓子',
   },
 
   // Egg — スープ → たまごスープ

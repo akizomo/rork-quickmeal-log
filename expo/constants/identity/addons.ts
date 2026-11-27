@@ -134,7 +134,7 @@ export const PURE_ADDONS: Addon[] = [
   },
   {
     id: 'granola_top',
-    label: 'グラノーラ追加',
+    label: 'グラノーラ',
     unit: 'g',
     unitAmount: 25,
     unitLabel: '大さじ2',
@@ -248,7 +248,7 @@ export const PURE_ADDONS: Addon[] = [
   },
   {
     id: 'tempura_top',
-    label: '天ぷら追加',
+    label: '天ぷら',
     unit: 'piece',
     unitAmount: 1,
     unitLabel: '1個',
@@ -343,7 +343,7 @@ export const PURE_ADDONS: Addon[] = [
   },
   {
     id: 'katsu_add',
-    label: 'カツ追加',
+    label: 'カツ',
     unit: 'piece',
     unitAmount: 1,
     unitLabel: '1枚',
@@ -352,7 +352,7 @@ export const PURE_ADDONS: Addon[] = [
   },
   {
     id: 'karaage_add',
-    label: '唐揚げ追加',
+    label: '唐揚げ',
     unit: 'piece',
     unitAmount: 2,
     unitLabel: '2個',
@@ -361,7 +361,7 @@ export const PURE_ADDONS: Addon[] = [
   },
   {
     id: 'patty_add',
-    label: 'パティ追加',
+    label: 'パティ',
     unit: 'piece',
     unitAmount: 1,
     unitLabel: '1枚',
@@ -450,7 +450,7 @@ export const PURE_ADDONS: Addon[] = [
   // ---- Yogurt / oatmeal sweet toppings ----
   {
     id: 'berry_top',
-    label: 'ベリー追加',
+    label: 'ベリー',
     unit: 'g',
     unitAmount: 50,
     unitLabel: '50g',
@@ -459,7 +459,7 @@ export const PURE_ADDONS: Addon[] = [
   },
   {
     id: 'banana_slice',
-    label: 'バナナ追加',
+    label: 'バナナ',
     unit: 'g',
     unitAmount: 50,
     unitLabel: '1/2本',
