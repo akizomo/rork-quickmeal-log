@@ -179,6 +179,23 @@ describe('Identity の回収 — おでん→鍋もの / 生春巻き→点心',
   });
 });
 
+describe('種類の回収 — ねぎとろ丼を牛丼系から海鮮丼へ', () => {
+  it('ねぎとろ丼の記録だけが海鮮丼に移り、macro と量は変わらない', () => {
+    const macro = { kcal: 600, protein: 25, fat: 12, carbs: 85 };
+    const log = oldLog({ identityId: 'gyudon_class', originIdentityId: 'gyudon_class', attrKey: 'negitoro', amountValue: 100, macro });
+    const { state } = applyDataMigrations({ logs: [log], settings: settings() });
+    expect(state.logs[0]).toMatchObject({ identityId: 'kaisendon', originIdentityId: 'kaisendon', amountValue: 100, macro });
+    expect(state.logs[0].attrKey).toBeUndefined();
+  });
+
+  it('牛丼の記録と⭐️の牛丼系はそのまま', () => {
+    const log = oldLog({ identityId: 'gyudon_class', originIdentityId: 'gyudon_class', attrKey: 'gyudon' });
+    const { state } = applyDataMigrations({ logs: [log], settings: settings({ frequentPins: ['gyudon_class'] }) });
+    expect(state.logs[0]).toMatchObject({ identityId: 'gyudon_class', attrKey: 'gyudon' });
+    expect(state.settings.frequentPins).toEqual(['gyudon_class']);
+  });
+});
+
 function resolveLogViaNew(a: { identity: string; attr: string; amount: number; addons: { refId: string; refType: 'identity' | 'addon'; units: number }[] }) {
   return resolveLog({ originIdentityId: a.identity, attributeKey: a.attr, amountValue: a.amount, addons: a.addons });
 }

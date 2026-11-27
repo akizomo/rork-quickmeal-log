@@ -177,11 +177,6 @@ describe('getEffectiveDefaultAddonIds — 今回追加分', () => {
     expect(getEffectiveDefaultAddonIds(gyudon, 'gyudon')).toContain('egg');
   });
 
-  it('gyudon_class: ねぎとろ丼は default addon が空', () => {
-    const gyudon = getIdentity('gyudon_class')!;
-    expect(getEffectiveDefaultAddonIds(gyudon, 'negitoro')).toHaveLength(0);
-  });
-
   it('okonomi: たこ焼きは sauce のみ default', () => {
     const okonomi = getIdentity('okonomi')!;
     expect(getEffectiveDefaultAddonIds(okonomi, 'takoyaki')).toEqual(['sauce']);

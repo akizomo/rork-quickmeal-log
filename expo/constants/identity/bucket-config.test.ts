@@ -152,6 +152,16 @@ describe('Add-on 参照の健全性', () => {
   });
   // 記録シート上段のチップは見出しにバケット名が出る文脈なので短縮ラベルを使う。
   // 短縮で同じバケット内の別 Identity と見分けがつかなくなる事故を防ぐ。
+  // 記録シート上段の切り替えは大きな文字で出すので、長い名前は右端で切れる (半角は0.5文字)
+  it('上段に出す名前は全角11文字ぶんまで', () => {
+    const width = (s: string) => [...s].reduce((n, c) => n + (/[\x20-\x7e]/.test(c) ? 0.5 : 1), 0);
+    const long = [...INGREDIENT_BUCKETS, ...DISH_BUCKETS]
+      .flatMap((b) => getIdentitiesInBucket(b.key))
+      .map((i) => i.chipLabel ?? i.label)
+      .filter((name) => width(name) > 11);
+    expect(long).toEqual([]);
+  });
+
   it('chipLabel は label より短く、同じバケット内で一意', () => {
     for (const bucket of [...INGREDIENT_BUCKETS, ...DISH_BUCKETS]) {
       const ids = getIdentitiesInBucket(bucket.key);

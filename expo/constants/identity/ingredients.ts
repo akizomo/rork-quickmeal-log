@@ -206,7 +206,7 @@ const BUCKET_STAPLE: Identity[] = [
       {
         key: 'donburi',
         label: '丼に',
-        // 牛丼系は牛丼/親子丼/ねぎとろ丼/中華丼/麻婆丼で macro・addon が大きく異なるため、
+        // 牛丼系は牛丼/親子丼/中華丼/麻婆丼で macro・addon が大きく異なるため、
         // 既定値に固定せずどんぶりシートを開いてユーザーに選ばせる。
         migration: { bucketKey: 'rice_dish', identityKey: 'gyudon_class', openTargetSheet: true },
       },

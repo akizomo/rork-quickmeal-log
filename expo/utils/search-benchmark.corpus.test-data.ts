@@ -84,7 +84,7 @@ export const TUNING_CORPUS: Item[] = [
     ['羊羹', 'wagashi'], ['グミ', ['snack', 'wagashi', 'chocolate']], ['ガム', ['snack']], ['エナジードリンク', 'sweet_drink'], ['スポーツドリンク', 'sweet_drink'],
   ]),
   ...C('和食', 'base', [
-    ['牛丼', 'gyudon_class/gyudon'], ['親子丼', 'gyudon_class/oyakodon'], ['中華丼', 'gyudon_class/chuka'], ['ねぎとろ丼', 'gyudon_class/negitoro'], ['海鮮丼', 'kaisendon'],
+    ['牛丼', 'gyudon_class/gyudon'], ['親子丼', 'gyudon_class/oyakodon'], ['中華丼', 'gyudon_class/chuka'], ['ねぎとろ丼', 'kaisendon'], ['海鮮丼', 'kaisendon'],
     ['カツ丼', 'katsudon_tendon/katsudon'], ['天丼', 'katsudon_tendon/tendon'], ['豚丼', 'gyudon_class'], ['うな重', ['fatty_fish/unagi']], ['チャーハン', 'fried_rice_omurice/chahan'],
     ['オムライス', 'fried_rice_omurice/omurice'], ['カレー', ['curry_class/curry', 'curry_class']], ['カレーライス', 'curry_class/curry'], ['カツカレー', 'katsu_curry'], ['キーマカレー', 'curry_class/keema'],
     ['シチュー', 'curry_class/stew'], ['ハヤシライス', 'curry_class/hashed'], ['ラーメン', RAMEN], ['醤油ラーメン', 'ramen_light/shoyu'], ['味噌ラーメン', 'ramen_heavy/miso'],

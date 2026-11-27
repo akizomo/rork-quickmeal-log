@@ -815,7 +815,7 @@ T3 amountValue 有    : ここで初めて“量”の話が解禁
 | `kaisendon` | 海鮮丼 | protein, fish, refined_carb |
 | `fried_rice_omurice` | チャーハン・オムライス | protein, refined_carb |
 | `katsudon_tendon` | カツ丼・天丼 | protein, refined_carb, fried, high_sodium |
-| `gapao_rice` | ガパオライス・エスニックライス | protein, refined_carb, high_sodium |
+| `gapao_rice` | ガパオ・エスニック | protein, refined_carb, high_sodium |
 | `bibimbap` | ビビンバ | protein, veg, refined_carb |
 | **curry** | | |
 | `curry_class` | カレー・シチュー系 | protein, refined_carb, high_sodium |

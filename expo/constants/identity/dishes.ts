@@ -208,8 +208,6 @@ const BUCKET_RICE_DISH: Identity[] = [
       { key: 'gyudon', label: '牛丼・豚丼', isDefault: true, searchTags: ['ぎゅうどん'], factor: { kcal: 0.97, protein: 0.76, fat: 1.39, carbs: 1.0 } },
       // 親子丼は卵が主菜のため egg を hidden（二重計上を避ける）
       { key: 'oyakodon', label: '親子丼', factor: { kcal: 0.94, protein: 1.12, fat: 0.82, carbs: 0.93 }, includedAddonIds: ['egg'], searchTags: ['おやこどん'] },
-      // ねぎとろ丼は海鮮系 → rayu/kimchi は合わない
-      { key: 'negitoro', label: 'ねぎとろ丼', factor: { kcal: 0.91, protein: 1, fat: 0.67, carbs: 0.97 }, defaultAddonIds: [] },
       // 中華丼は五目あんかけ → rayu は可・kimchi/egg は不自然
       { key: 'chuka', label: '中華丼', factor: { kcal: 0.91, protein: 0.88, fat: 0.89, carbs: 0.97 }, defaultAddonIds: ['rayu'], searchTags: ['ちゅうかどん'] },
       { key: 'mabo', label: '麻婆丼', factor: { kcal: 0.98, protein: 1, fat: 1.22, carbs: 0.93 }, searchTags: ['まーぼーどん'] },
@@ -223,7 +221,8 @@ const BUCKET_RICE_DISH: Identity[] = [
   {
     id: 'kaisendon',
     label: '海鮮丼',
-    searchTags: ['かいせんどん'],
+    // ねぎとろ丼はここに含める (旧: 牛丼系の種類。マクロがほぼ同じなので種類は分けない)
+    searchTags: ['かいせんどん', 'ねぎとろ丼', 'ネギトロ丼'],
     primaryHome: { tab: 'dish', bucket: 'rice_dish' },
     defaultMacro: { kcal: 580, protein: 28, fat: 10, carbs: 88 },
     referenceDescription: 'ご飯200g + 海鮮ネタ80g',
@@ -266,7 +265,7 @@ const BUCKET_RICE_DISH: Identity[] = [
   },
   {
     id: 'gapao_rice',
-    label: 'ガパオライス・エスニックライス',
+    label: 'ガパオ・エスニック',
     primaryHome: { tab: 'dish', bucket: 'rice_dish' },
     defaultMacro: { kcal: 650, protein: 28, fat: 20, carbs: 78 },
     referenceDescription: 'ご飯200g + ガパオ炒め(肉100g+バジル)',
@@ -276,7 +275,7 @@ const BUCKET_RICE_DISH: Identity[] = [
       { key: 'pad_krapow_pork', label: 'ガパオ(豚)', factor: { kcal: 0.97, protein: 0.96, fat: 0.95 } },
       { key: 'nasi_goreng', label: 'ナシゴレン', factor: { kcal: 1.03, fat: 1.1, carbs: 1.06 } },
     ],
-    searchTags: ['タイ', 'エスニック', 'アジア', 'バジル'],
+    searchTags: ['ガパオライス', 'エスニックライス', 'タイ', 'エスニック', 'アジア', 'バジル'],
   },
   {
     id: 'bibimbap',
@@ -860,6 +859,7 @@ const BUCKET_SANDWICH: Identity[] = [
     // ラーメンを ramen_light / ramen_heavy に分けているのと同じ理由で Identity を分ける。
     id: 'burger_big',
     label: 'バーガー (大きめ・専門店)',
+    chipLabel: '大きめバーガー',
     searchTags: ['ぐるめばーがー', 'グルメバーガー', 'ワッパー', 'バーガーキング', 'クラフトバーガー', 'ぜいたく'],
     primaryHome: { tab: 'dish', bucket: 'sandwich' },
     defaultMacro: { kcal: 700, protein: 29, fat: 40, carbs: 51 },

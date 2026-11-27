@@ -31,14 +31,17 @@ export interface AmountRescaleRule {
 }
 
 /**
- * 廃止した Identity を別 Identity の「種類」に回収したときの付け替え。
- * 量の単位と数値は据え置く (回収先の種類が同じ単位・同じ既定量を持つ前提)。
+ * 廃止した Identity や種類を、別の Identity (の種類) に回収したときの付け替え。
+ * 量の単位と数値は据え置く (回収先が同じ単位・同じ既定量を持つ前提)。
  * 保存済みの macro は変えない。
  */
 export interface IdentityRemapRule {
   fromIdentityId: string;
+  /** 指定すると、その種類の記録だけを移す (Identity は残る)。省略 = Identity ごと */
+  fromAttrKey?: string;
   toIdentityId: string;
-  toAttrKey: string;
+  /** 省略 = 回収先に種類が無い */
+  toAttrKey?: string;
 }
 
 export interface DataMigration {
@@ -79,6 +82,12 @@ export const MIGRATIONS: DataMigration[] = [
       { fromIdentityId: 'fresh_roll', toIdentityId: 'tenshin', toAttrKey: 'fresh_roll' },
     ],
   },
+  {
+    id: 'fold-negitoro-2026-11-27',
+    description: 'ねぎとろ丼を牛丼系の種類から海鮮丼へ移す (量・macro は据え置き)', // i18n-ignore: 開発者向けの説明 (UI には出さない)
+    amountRescale: [],
+    identityRemap: [{ fromIdentityId: 'gyudon_class', fromAttrKey: 'negitoro', toIdentityId: 'kaisendon' }],
+  },
 ];
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -94,13 +103,14 @@ function relabel(identityId: string, attrKey: string, value: number, fallback: s
   return identity ? buildAmountLabel(identity, attrKey, value, 'ja') : fallback;
 }
 
-function findRemap(remaps: IdentityRemapRule[], identityId: string | undefined): IdentityRemapRule | undefined {
-  return identityId ? remaps.find((r) => r.fromIdentityId === identityId) : undefined;
+function findRemap(remaps: IdentityRemapRule[], identityId: string | undefined, attrKey: string | undefined): IdentityRemapRule | undefined {
+  if (!identityId) return undefined;
+  return remaps.find((r) => r.fromIdentityId === identityId && (r.fromAttrKey === undefined || r.fromAttrKey === attrKey));
 }
 
 export function remapLog(log: FoodLog, remaps: IdentityRemapRule[]): FoodLog {
-  const to = findRemap(remaps, log.identityId);
-  const originTo = findRemap(remaps, log.originIdentityId);
+  const to = findRemap(remaps, log.identityId, log.attrKey);
+  const originTo = findRemap(remaps, log.originIdentityId, log.attrKey);
   if (!to && !originTo) return log;
   const next: FoodLog = { ...log };
   if (to) {
@@ -115,7 +125,7 @@ export function remapHistory(history: QuickLogHistoryMap, remaps: IdentityRemapR
   const out: QuickLogHistoryMap = {};
   for (const [key, list] of Object.entries(history)) {
     out[key] = list.map((sel: QuickLogSelection) => {
-      const to = findRemap(remaps, sel.subcategoryKey);
+      const to = findRemap(remaps, sel.subcategoryKey, sel.attrKey);
       if (!to) return sel;
       return { ...sel, subcategoryKey: to.toIdentityId, attrKey: to.toAttrKey as QuickLogSelection['attrKey'] };
     });
@@ -126,7 +136,8 @@ export function remapHistory(history: QuickLogHistoryMap, remaps: IdentityRemapR
 /** ⭐️ のピン留め・非表示の Identity ID を付け替える。付け替えで重複したら先に出た方を残す。 */
 export function remapIdList(ids: string[] | undefined, remaps: IdentityRemapRule[]): string[] | undefined {
   if (!ids) return ids;
-  const mapped = ids.map((id) => findRemap(remaps, id)?.toIdentityId ?? id);
+  // 種類だけを移した付け替えは対象外 (元の Identity は残っている)
+  const mapped = ids.map((id) => findRemap(remaps, id, undefined)?.toIdentityId ?? id);
   return mapped.filter((id, i) => mapped.indexOf(id) === i);
 }
 
