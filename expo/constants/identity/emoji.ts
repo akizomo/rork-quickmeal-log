@@ -22,7 +22,7 @@ export const IDENTITY_EMOJI: Record<string, string> = {
   side_creamy: '🥗', pickles: '🥒', veggie_soup: '🍲',
   banana: '🍌', apple_pear: '🍎', citrus: '🍊', ichigo: '🍓', berry: '🍇', fruit_other: '🥝',
   // 油・調味
-  oil: '🫒', butter_cream: '🧈', mayo: '🥚', dressing: '🥗', avocado: '🥑', nuts: '🥜',
+  oil: '🫗', butter_cream: '🧈', mayo: '🫙', dressing: '🥗', avocado: '🥑', nuts: '🥜',
   // おやつ・飲み物
   chocolate: '🍫', wagashi: '🍘', cake: '🍰', pudding: '🍮', ice: '🍨', cookie: '🍪', snack: '🥨', popcorn: '🍿',
   sweet_bread: '🥐', dried_fruit: '🍇', sweet_drink: '🧃', sweet_drink_rich: '🧋', alcohol: '🍺',
@@ -31,7 +31,7 @@ export const IDENTITY_EMOJI: Record<string, string> = {
   curry_class: '🍛', katsu_curry: '🍛', butter_chicken: '🍛', soup_curry: '🥘',
   ramen_light: '🍜', ramen_heavy: '🍜', ramen_jiro: '🍜', tsukemen: '🍜', tantanmen: '🌶️', fried_noodles: '🥢',
   cold_noodles: '🥒', udon: '🍜', soba: '🥢',
-  pasta_tomato: '🍅', pasta_oil: '🫒', pasta_cream: '🍝', pasta_meat: '🍝', pasta_japanese: '🍄',
+  pasta_tomato: '🍅', pasta_oil: '🧄', pasta_cream: '🍝', pasta_meat: '🍝', pasta_japanese: '🍄',
   sushi_plate: '🍣', sushi_piece: '🍣', chirashi: '🍱', maki: '🍙',
   cold_sand: '🥪', hot_sand: '🥪', burger: '🍔', burger_big: '🍔', burrito_taco: '🌯', hot_dog_pita: '🌭',
   pizza_simple: '🍕', pizza_meat: '🍕', pizza_cheese: '🧀', pizza_seafood: '🦐',
@@ -49,7 +49,7 @@ export const IDENTITY_EMOJI: Record<string, string> = {
   us_salad_greens: '🥗', us_broccoli: '🥦', us_beans_legumes: '🫘', us_corn: '🌽', us_mixed_veg: '🥕',
   us_banana: '🍌', us_apple: '🍎', us_berries: '🫐', us_orange: '🍊', us_grapes: '🍇', us_melon: '🍈',
   us_fruit_other: '🥝',
-  us_butter: '🧈', us_olive_oil: '🫒', us_mayo_tbsp: '🥚', us_ranch_tbsp: '🥗', us_peanut_butter: '🥜',
+  us_butter: '🧈', us_olive_oil: '🫒', us_mayo_tbsp: '🫙', us_ranch_tbsp: '🥗', us_peanut_butter: '🥜',
   us_nuts_mixed: '🌰', us_dip_spread: '🥣',
   us_chips: '🍟', us_cookies: '🍪', us_ice_cream: '🍨', us_soda: '🥤', us_protein_bar: '🍫', us_crackers_snack: '🍘',
   us_coffee_drink: '☕', us_energy_drink: '⚡', us_smoothie: '🥤', us_sweet_tea: '🧋', us_beer: '🍺', us_wine: '🍷',
