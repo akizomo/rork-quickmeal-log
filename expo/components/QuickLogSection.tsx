@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { IDENTITY_EMOJI } from '@/constants/identity/emoji';
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -276,7 +277,9 @@ const FrequentPills = memo(function FrequentPills({
         />
       ) : (
         <Button
-          label={item.label}
+          // 食品の絵文字を名前の前に出す (記録シートの切り替えと同じもの)。読み上げは名前だけ
+          label={IDENTITY_EMOJI[item.identityId] ? `${IDENTITY_EMOJI[item.identityId]} ${item.label}` : item.label}
+          accessibilityLabel={item.label}
           variant="raised"
           size="sm"
           onPress={tap(() => void quickLogIdentity(item.identityId, 'frequent', { frequentSource: item.source }))}
