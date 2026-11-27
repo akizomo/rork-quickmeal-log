@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -44,13 +45,69 @@ interface Props<T extends string = string> {
    * compact: 小さな文字のタブを左から詰めて並べる。選択中はうしろに丸いピル (YouTube 風)。区切り線なし。
    *   ほかの要素 (例: ホームのキー) より主張させたくない場所用 (PRD v1.25 §6.10 のホームのタブ行)。
    */
-  variant?: 'primary' | 'compact';
+  variant?: 'primary' | 'compact' | 'headline';
   /** compact のみ: ピルの位置を「何番目か」の小数で外から動かす (ページを指で送る画面と同じ値を渡すと、ピルも指に付いてくる) */
   position?: SharedValue<number>;
 }
 
 export function Tabs<T extends string = string>(props: Props<T>) {
+  if (props.variant === 'headline') return <HeadlineTabs {...props} />;
   return props.variant === 'compact' ? <CompactTabs {...props} /> : <PrimaryTabs {...props} />;
+}
+
+/** 選択中を左端からこれだけ空けて見せる (前の項目が少し見えて、戻れると分かる) */
+const HEADLINE_PEEK = 40;
+
+/**
+ * 見出しを兼ねる切り替え。選んだものを大きく太く、ほかは小さめの補助色で横に並べる。地や線は付けない。
+ * 記録シートの食品の切り替え用 (PRD §6.5)。項目が多ければ横スクロールし、選択中が見える位置へ動く。
+ */
+function HeadlineTabs<T extends string = string>({ items, value, onChange, style, testID }: Props<T>) {
+  const t = useTheme();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const placed = useRef(false);
+  return (
+    <ScrollView
+      ref={scroll}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={[styles.headlineScroll, style]}
+      contentContainerStyle={styles.headlineRow}
+      testID={testID}
+      accessibilityRole="tablist"
+    >
+      {items.map((item) => {
+        const selected = item.key === value;
+        return (
+          <Pressable
+            key={item.key}
+            onPress={() => onChange(item.key)}
+            // 選ぶと文字が大きくなって位置が変わるので、並べ直しが終わった位置で寄せる (選ぶ前の位置だとずれる)。
+            // 開いた時点 (検索や記録の編集から開いた場合) は動きを付けずに合わせる
+            onLayout={(e: LayoutChangeEvent) => {
+              if (item.key !== value) return;
+              scroll.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - HEADLINE_PEEK), animated: placed.current });
+              placed.current = true;
+            }}
+            style={({ pressed }) => [styles.headlineTab, pressed && { opacity: 0.6 }]}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            testID={`${testID ?? 'tabs'}-${item.key}`}
+          >
+            <Text
+              maxFontSizeMultiplier={1.4}
+              style={[
+                selected ? styles.headlineSelected : styles.headlineLabel,
+                { color: selected ? t.colors.content.primary : t.colors.content.secondary },
+              ]}
+            >
+              {item.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
 }
 
 function CompactTabs<T extends string = string>({ items, value, onChange, style, testID, position }: Props<T>) {
@@ -269,6 +326,26 @@ const styles = StyleSheet.create({
     bottom: 0,
     borderRadius: 9999,
     opacity: 0.08,
+  },
+  headlineScroll: {
+    flexGrow: 0,
+  },
+  headlineRow: {
+    alignItems: 'baseline',
+    gap: 20,
+    paddingRight: 16,
+  },
+  headlineTab: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  headlineSelected: {
+    fontSize: fs['2xl'],
+    fontWeight: '700',
+  },
+  headlineLabel: {
+    fontSize: fs.lg,
+    fontWeight: '600',
   },
   indicator: {
     position: 'absolute',

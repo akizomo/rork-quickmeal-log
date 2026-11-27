@@ -20,6 +20,7 @@ import {
   Label,
   TallSheetScreen,
   useTheme,
+  Tabs,
 } from '@/design-system';
 import { openAmountEditor } from '@/components/AmountEditSheet';
 import { buildIdentityAmountEditConfig, decrementBy, incrementBy } from '@/utils/amount-edit';
@@ -121,20 +122,6 @@ function ChipRow({ children }: { children: React.ReactNode }) {
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing['2'] }}>
       {children}
     </View>
-  );
-}
-
-/** 上段の Identity チップ行。折り返さず横スクロール (縦に伸びてシートが窮屈になるため)。 */
-function HorizontalChipRow({ children }: { children: React.ReactNode }) {
-  const t = useTheme();
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: t.spacing['2'], paddingRight: t.spacing['2'] }}
-    >
-      {children}
-    </ScrollView>
   );
 }
 
@@ -617,7 +604,19 @@ export function IdentityLogSheet() {
 
   return (
     <TallSheetScreen
-      title={bucket ? `${bucket.emoji} ${bucket.label}` : ''}
+      // 見出しは食品の切り替えを兼ねる (選んでいる食品の名前が大きく出る)。バケット名は出さない
+      titleNode={bucket && origin ? (
+        <Tabs
+          variant="headline"
+          items={identitiesInBucket.map((id) => ({ key: id.id, label: id.chipLabel ?? id.label }))}
+          value={origin.id}
+          onChange={(key) => {
+            const next = identitiesInBucket.find((i) => i.id === key);
+            if (next && next.id !== origin.id) handleSelectIdentity(next);
+          }}
+          testID="ils-identity"
+        />
+      ) : undefined}
       primaryAction={{
         label: editingLog ? tr('identityLog.update') : tr('identityLog.save'),
         onPress: handleSave,
@@ -680,23 +679,6 @@ export function IdentityLogSheet() {
     >
       {bucket && origin ? (
         <>
-          {/* Identity chip row (no Section header — bucket emoji+label is in
-              the sheet header above this row). */}
-          <View style={{ marginBottom: t.spacing['3'] }}>
-            <HorizontalChipRow>
-              {identitiesInBucket.map((id) => (
-                <Chip
-                  key={id.id}
-                  label={id.chipLabel ?? id.label}
-                  selected={origin.id === id.id}
-                  onPress={() => handleSelectIdentity(id)}
-                  size="compact"
-                  testID={`ils-identity-${id.id}`}
-                />
-              ))}
-            </HorizontalChipRow>
-          </View>
-
           {/* Attribute */}
           {origin.attributes && origin.attributes.length > 0 ? (
             <Section title={tr('identityLog.sections.type')}>

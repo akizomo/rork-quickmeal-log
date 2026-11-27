@@ -16,6 +16,7 @@ type StatsTab = 'body' | 'meal';
 export default function NavigationScreen() {
   const t = useTheme();
   const [period, setPeriod] = useState<Period>('1m');
+  const [headline, setHeadline] = useState('rice');
   const [statsTab, setStatsTab] = useState<StatsTab>('body');
   const [twoOption, setTwoOption] = useState<'week' | 'month'>('week');
   const [fiveOption, setFiveOption] = useState<'a' | 'b' | 'c' | 'd' | 'e'>('a');
@@ -122,6 +123,13 @@ export default function NavigationScreen() {
               onChange={() => {}}
             />
           </View>
+          <Text style={subTitle(t)}>variant=&quot;headline&quot; (実装例: 記録シートの食品の切り替え。見出しを兼ねる)</Text>
+          <Tabs
+            variant="headline"
+            items={[{ key: 'rice', label: 'ごはん' }, { key: 'onigiri', label: 'おにぎり' }, { key: 'porridge', label: 'おかゆ・雑炊' }, { key: 'bread', label: 'パン' }]}
+            value={headline}
+            onChange={setHeadline}
+          />
         </Section>
       </ScrollView>
     </>

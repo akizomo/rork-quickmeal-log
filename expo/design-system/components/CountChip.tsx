@@ -43,9 +43,7 @@ export function CountChip({ label, count, max = 4, onChange, testID }: CountChip
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     borderRadius: t.radius.full,
-    borderWidth: 1,
     overflow: 'hidden' as const,
-    borderColor: selected ? t.colors.border.selected : t.colors.border.interactive,
     backgroundColor: selected ? t.colors.action.primary.container : t.colors.surface.raised,
   };
 
@@ -94,7 +92,7 @@ export function CountChip({ label, count, max = 4, onChange, testID }: CountChip
         <Icon name="close" size={12} color={textColor} />
         <Text style={textStyle}>{count > 1 ? `${label} ×${count}` : label}</Text>
       </Pressable>
-      <View style={{ width: 1, alignSelf: 'stretch', marginVertical: t.spacing['1'], backgroundColor: t.colors.border.selected }} />
+      <View style={{ width: 1, alignSelf: 'stretch', marginVertical: t.spacing['2'], backgroundColor: t.colors.action.primary.onContainer, opacity: 0.25 }} />
       <Pressable
         onPress={() => onChange(count + 1)}
         disabled={!canAdd}

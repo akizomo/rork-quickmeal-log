@@ -5,6 +5,9 @@
  * SelectCard より小さく、並列に複数並べる用途向け。
  *
  *   <Chip label="ごはんもの" selected onPress={toggle} />
+ *
+ * 枠線は引かない (2026-11-27)。未選択は白い面、選択中は淡いセージの面 + 濃い緑の文字で分ける。
+ * 地 (surface.default) の上に置く前提で、白いカード (surface.raised) の中には置かない (面が見えなくなる)。
  */
 
 import React from 'react';
@@ -68,10 +71,6 @@ export function Chip({
           // compact: 6px は 4px グリッドの中間点。シート内チップ密度の意図的な調整値
           paddingVertical: isSm ? t.spacing['1'] : isCompact ? 6 : t.spacing['2'],
           borderRadius: t.radius.full,
-          borderWidth: 1,
-          borderColor: selected
-            ? t.colors.border.selected
-            : t.colors.border.interactive,
           backgroundColor: selected
             ? t.colors.action.primary.container
             : pressed

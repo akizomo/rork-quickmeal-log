@@ -68,6 +68,8 @@ export function tallSheetOptions(t: Theme, detents: number[] = [0.6, 1.0]): Nati
 
 export type TallSheetScreenProps = {
   title?: string;
+  /** 見出しの代わりに置く要素 (例: 食品の切り替え)。右の操作を除いた幅を使う。title より優先 */
+  titleNode?: React.ReactNode;
   /** 見出し右側。既定は × (router.back())。差し替えると × は出ないので、必要なら自分で含める */
   headerRight?: React.ReactNode;
   /** 既定の × で閉じるときの処理。既定は router.back() */
@@ -90,6 +92,7 @@ export type TallSheetScreenProps = {
 
 export function TallSheetScreen({
   title,
+  titleNode,
   headerRight,
   onClose,
   children,
@@ -187,7 +190,9 @@ export function TallSheetScreen({
         collapsable={false}
         onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}
         style={[styles.header, { backgroundColor: t.colors.surface.default, paddingHorizontal: t.spacing['5'], paddingTop: t.spacing['5'], paddingBottom: t.spacing['2'] }]}>
-        {title ? <Heading size="lg">{title}</Heading> : <View />}
+        {titleNode ? (
+          <View style={[styles.titleNode, { marginRight: t.spacing['2'] }]}>{titleNode}</View>
+        ) : title ? <Heading size="lg">{title}</Heading> : <View />}
         {headerRight !== undefined ? (
           headerRight
         ) : (
@@ -215,6 +220,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   overlay: { ...StyleSheet.absoluteFill, justifyContent: 'space-between' },
+  titleNode: { flex: 1 },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
