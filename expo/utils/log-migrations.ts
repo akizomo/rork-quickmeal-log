@@ -17,10 +17,12 @@
  *   3. db-invariants.test.ts の KNOWN_ANCHOR_VIOLATIONS から該当項目を外す
  *   4. log-migrations.test.ts に「旧データ → 新データ」のケースを足す
  */
-import { getIdentity } from '@/constants/identity';
+import { getBucketDef, getIdentity } from '@/constants/identity';
+import type { BucketKey } from '@/types/identity';
 import type { AppSettings, FoodLog } from '@/types/nutrition';
 import type { QuickLogHistoryMap, QuickLogSelection } from '@/types/quick-log';
 import { buildAmountLabel } from './identity-log-bridge';
+import { HISTORY_PER_CATEGORY_LIMIT } from './quick-log-history';
 
 /** 旧い amountValue に scale を掛けると、新しい amount spec での値になる。 */
 export interface AmountRescaleRule {
@@ -50,6 +52,8 @@ export interface DataMigration {
   amountRescale: AmountRescaleRule[];
   /** 廃止した Identity の付け替え。省略 = なし。amountRescale より先に適用する。 */
   identityRemap?: IdentityRemapRule[];
+  /** ボタン (バケット) の組み替え。記録と履歴の所属を、いまの Identity のボタンに合わせる */
+  rebucket?: boolean;
 }
 
 export const MIGRATIONS: DataMigration[] = [
@@ -107,6 +111,12 @@ export const MIGRATIONS: DataMigration[] = [
       { fromIdentityId: 'yaki_udon', toIdentityId: 'udon', toAttrKey: 'yaki' },
     ],
   },
+  {
+    id: 'rebucket-dishes-2026-11-27',
+    description: 'ボタンの組み替え (パスタ・ピザの統合、定食・単品・汁の分割) と、食品の移動に所属を合わせる', // i18n-ignore: 開発者向けの説明 (UI には出さない)
+    amountRescale: [],
+    rebucket: true,
+  },
 ];
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -160,6 +170,44 @@ export function remapIdList(ids: string[] | undefined, remaps: IdentityRemapRule
   return mapped.filter((id, i) => mapped.indexOf(id) === i);
 }
 
+/** 廃止したボタン。ここか現行のボタンを指す記録だけを組み替える (直接入力などの独自キーは触らない) */
+const RETIRED_BUCKETS = ['pizza'];
+
+function movedBucket(identityId: string | undefined, current: string) {
+  const identity = identityId ? getIdentity(identityId) : undefined;
+  if (!identity) return undefined;
+  if (!getBucketDef(current as BucketKey) && !RETIRED_BUCKETS.includes(current)) return undefined;
+  const bucket = getBucketDef(identity.primaryHome.bucket);
+  return bucket && bucket.key !== current ? bucket : undefined;
+}
+
+export function rebucketLog(log: FoodLog): FoodLog {
+  const bucket = movedBucket(log.identityId, log.categoryKey);
+  if (!bucket) return log;
+  return { ...log, mode: bucket.tab, categoryKey: bucket.key, categoryLabel: bucket.label };
+}
+
+/** 履歴はボタンごと (料理は `dish:<key>`) に持つので、移った分を新しいキーへ入れ直す */
+export function rebucketHistory(history: QuickLogHistoryMap): QuickLogHistoryMap {
+  const out: QuickLogHistoryMap = {};
+  const received = new Set<string>();
+  for (const [key, list] of Object.entries(history)) {
+    for (const sel of list) {
+      const bucket = movedBucket(sel.subcategoryKey, sel.categoryKey);
+      const to = bucket ? (bucket.tab === 'dish' ? `dish:${bucket.key}` : bucket.key) : key;
+      (out[to] ??= []).push(bucket ? { ...sel, categoryKey: bucket.key } : sel);
+      if (bucket) received.add(to);
+    }
+  }
+  // 合流した並びは新しい順に直し、件数の上限をそろえる
+  for (const key of received) {
+    out[key] = [...out[key]!]
+      .sort((a, b) => String(b.loggedAtISO ?? '').localeCompare(String(a.loggedAtISO ?? '')))
+      .slice(0, HISTORY_PER_CATEGORY_LIMIT);
+  }
+  return out;
+}
+
 export function migrateLog(log: FoodLog, rules: AmountRescaleRule[]): FoodLog {
   const rule = findRule(rules, log.identityId, log.attrKey);
   // amountValue 無し = 既定量で記録した古いログ。既定量は新 spec の既定と同じ macro を指すので換算不要。
@@ -211,6 +259,10 @@ export function applyDataMigrations<T extends MigratableState>(state: T, migrati
     }
     logs = logs.map((l) => migrateLog(l, m.amountRescale));
     history = migrateHistory(history, m.amountRescale);
+    if (m.rebucket) {
+      logs = logs.map(rebucketLog);
+      history = rebucketHistory(history);
+    }
     applied.add(m.id);
   }
   return {

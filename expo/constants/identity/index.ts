@@ -50,11 +50,11 @@ export const DISH_BUCKETS: BucketDef[] = [
   { key: 'curry',            tab: 'dish', label: 'カレー',         shortLabel: 'カレー', emoji: '🍛', locale: 'ja', labelEn: 'Curry',            shortLabelEn: 'Curry'   },
   { key: 'chinese_noodles',  tab: 'dish', label: 'ラーメン中華麺', shortLabel: '中華麺', emoji: '🍜', locale: 'ja', labelEn: 'Ramen & Noodles', shortLabelEn: 'Ramen',   quickTapDisabled: true },
   { key: 'japanese_noodles', tab: 'dish', label: 'うどん蕎麦',     shortLabel: '和麺',   emoji: '🍲', locale: 'ja', labelEn: 'Udon & Soba',     shortLabelEn: 'Udon'    },
-  { key: 'pasta',            tab: 'dish', label: 'パスタ',         shortLabel: 'パスタ', emoji: '🍝', locale: 'ja', labelEn: 'Pasta',            shortLabelEn: 'Pasta'   },
+  { key: 'pasta',            tab: 'dish', label: 'パスタ・ピザ',   shortLabel: 'パスタ', emoji: '🍝', locale: 'ja', labelEn: 'Pasta & Pizza',    shortLabelEn: 'Pasta',   quickTapDisabled: true },
   { key: 'sushi',            tab: 'dish', label: '寿司',           shortLabel: '寿司',   emoji: '🍣', locale: 'ja', labelEn: 'Sushi',            shortLabelEn: 'Sushi',   quickTapDisabled: true },
   { key: 'sandwich',         tab: 'dish', label: 'サンドバーガー', shortLabel: 'サンド', emoji: '🥪', locale: 'ja', labelEn: 'Sandwiches',       shortLabelEn: 'Sand.'   },
-  { key: 'pizza',            tab: 'dish', label: 'ピザ',           shortLabel: 'ピザ',   emoji: '🍕', locale: 'ja', labelEn: 'Pizza',            shortLabelEn: 'Pizza',   quickTapDisabled: true },
-  { key: 'misc_dish',        tab: 'dish', label: '定食・単品・汁', shortLabel: '定食汁', emoji: '🍱', locale: 'ja', labelEn: 'Set Meals',        shortLabelEn: 'Set',     quickTapDisabled: true },
+  { key: 'misc_dish',        tab: 'dish', label: 'おかず・単品',   shortLabel: 'おかず', emoji: '🍤', locale: 'ja', labelEn: 'Single Dishes',    shortLabelEn: 'Dishes',  quickTapDisabled: true },
+  { key: 'meal_soup',        tab: 'dish', label: '定食・鍋・汁',   shortLabel: '定食汁', emoji: '🍱', locale: 'ja', labelEn: 'Sets & Soups',     shortLabelEn: 'Sets',    quickTapDisabled: true },
 ];
 
 export const US_DISH_BUCKETS: BucketDef[] = [

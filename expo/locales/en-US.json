@@ -647,7 +647,7 @@
       "dishes": {
         "body": "Dish buttons log a representative value for a complete meal. Pick the dish closest to what you ate.",
         "footnote1": "Many dish buttons (set meals, sushi, pizza, ramen, etc.) have a wide calorie range, so long-press is the default for those.",
-        "footnote2": "Soups such as miso soup and tonjiru are under \"Set meal / Single dish / Soup\".",
+        "footnote2": "Soups such as miso soup and tonjiru are under \"Sets & Soups\".",
       "bodyUS": "Dish buttons log a representative value for a complete meal. Pick the dish closest to what you ate.",
       "footnote1US": "Some dish buttons (Pizza & Pasta, American Plates, Asian Takeout) have a wide calorie range, so long-press is the default for those.",
       "footnote2US": "Chili and soups are under \"Soups & Stews\"."

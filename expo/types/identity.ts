@@ -39,11 +39,11 @@ export type DishBucketKey =
   | 'curry'             // カレー
   | 'chinese_noodles'   // ラーメン中華麺
   | 'japanese_noodles'  // うどん蕎麦
-  | 'pasta'             // パスタ
+  | 'pasta'             // パスタ・ピザ
   | 'sushi'             // 寿司
   | 'sandwich'          // サンドバーガー
-  | 'pizza'             // ピザ
   | 'misc_dish'         // おかず・単品
+  | 'meal_soup'         // 定食・鍋・汁
   // ── US (locale: 'en-US') — Phase 2 data (docs/US-food-db-design.md §3) ──
   | 'burger_sandwich'   // Burgers & Sandwiches
   | 'pizza_pasta'       // Pizza & Pasta

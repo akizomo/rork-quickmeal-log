@@ -4,12 +4,12 @@ import { IDENTITY_ADDON_REFS } from './addons';
 import type { AppLocale } from '@/types/locale';
 
 describe('v1.2 IA changes sanity', () => {
-  it('soup Identity is in misc_dish, not veggies', () => {
+  it('soup Identity is in meal_soup, not veggies', () => {
     // v1.9: 味噌汁/豚汁/洋風/クリームの4 Identity → 1 (soup) に統合。
-    expect(IDENTITY_REGISTRY.byId['soup']?.primaryHome.bucket).toBe('misc_dish');
+    expect(IDENTITY_REGISTRY.byId['soup']?.primaryHome.bucket).toBe('meal_soup');
     const veggieIds = INGREDIENT_IDENTITIES_BY_BUCKET.veggies.map(x => x.id);
     expect(veggieIds).not.toContain('soup');
-    const miscIds = DISH_IDENTITIES_BY_BUCKET.misc_dish.map(x => x.id);
+    const miscIds = DISH_IDENTITIES_BY_BUCKET.meal_soup.map(x => x.id);
     expect(miscIds).toContain('soup');
   });
   it('veggies bucket label is 野菜', () => {
@@ -17,10 +17,10 @@ describe('v1.2 IA changes sanity', () => {
     expect(def?.label).toBe('野菜');
     expect(def?.shortLabel).toBe('野菜');
   });
-  it('misc_dish bucket label is 定食・単品・汁', () => {
-    const def = getBucketDef('misc_dish');
-    expect(def?.label).toBe('定食・単品・汁');
-    expect(def?.shortLabel).toBe('定食汁');
+  it('おかず・単品 と 定食・鍋・汁 に分かれている', () => {
+    expect(getBucketDef('misc_dish')?.label).toBe('おかず・単品');
+    expect(getBucketDef('meal_soup')?.label).toBe('定食・鍋・汁');
+    expect(DISH_IDENTITIES_BY_BUCKET.meal_soup.map((x) => x.id)).toEqual(['teishoku', 'bento', 'nabe', 'soup']);
   });
   it('fatty_protein default = chicken_thigh', () => {
     expect(INGREDIENT_IDENTITIES_BY_BUCKET.fatty_protein[0]?.id).toBe('chicken_thigh');

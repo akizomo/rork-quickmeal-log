@@ -56,8 +56,8 @@ const DISH_BUCKETS_JA: BucketKey[] = [
   'pasta',
   'sushi',
   'sandwich',
-  'pizza',
   'misc_dish',
+  'meal_soup',
 ];
 
 const DISH_BUCKETS_US: BucketKey[] = [

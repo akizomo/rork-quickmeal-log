@@ -50,11 +50,11 @@ export const MODAL_SETS: Record<BucketKey, string[]> = {
   curry: ['curry_class', 'katsu_curry'],
   chinese_noodles: ['ramen_light', 'ramen_heavy', 'tsukemen', 'fried_noodles'], // bucket quickTapDisabled
   japanese_noodles: ['udon', 'soba'],
-  pasta: ['pasta_tomato', 'pasta_cream', 'pasta_meat', 'pasta_japanese'],
+  pasta: ['pasta_tomato', 'pasta_cream', 'pasta_meat', 'pasta_japanese', 'pizza_simple', 'pizza_meat', 'pizza_cheese'], // bucket quickTapDisabled
   sushi: ['sushi_plate', 'sushi_piece'], // bucket quickTapDisabled
   sandwich: ['cold_sand', 'burger'],
-  pizza: ['pizza_simple', 'pizza_meat', 'pizza_cheese'], // bucket quickTapDisabled
-  misc_dish: ['teishoku', 'bento', 'fried_main', 'sashimi', 'nabe'], // bucket quickTapDisabled
+  misc_dish: ['fried_main', 'sashimi'], // bucket quickTapDisabled
+  meal_soup: ['teishoku', 'bento', 'nabe'], // bucket quickTapDisabled
 
   // ---- US dish: MODAL_SETS_US を参照 (ここは JP 用) ----
   burger_sandwich: [],

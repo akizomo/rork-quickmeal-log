@@ -218,7 +218,7 @@ const BUCKET_STAPLE: Identity[] = [
       {
         key: 'nabe_yaki',
         label: '雑炊に',
-        migration: { bucketKey: 'misc_dish', identityKey: 'nabe', attributeKey: 'yose', confirmMessage: '雑炊として記録します' },
+        migration: { bucketKey: 'meal_soup', identityKey: 'nabe', attributeKey: 'yose', confirmMessage: '雑炊として記録します' },
       },
     ],
     defaultAddonIds: ['natto', 'egg', 'kimchi_top', 'salmon_flake', 'mentaiko', 'nori_furikake'],
@@ -853,7 +853,7 @@ const BUCKET_EGG: Identity[] = [
       {
         key: 'soup',
         label: 'スープに',
-        migration: { bucketKey: 'misc_dish', identityKey: 'soup', attributeKey: 'egg', confirmMessage: 'たまごスープとして記録します' },
+        migration: { bucketKey: 'meal_soup', identityKey: 'soup', attributeKey: 'egg', confirmMessage: 'たまごスープとして記録します' },
       },
     ],
     asAddon: {

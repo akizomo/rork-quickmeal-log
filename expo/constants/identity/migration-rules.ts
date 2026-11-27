@@ -55,8 +55,8 @@ export const STYLE_MIGRATIONS: MigrationRule[] = [
     fromIdentityId: 'rice',
     trigger: 'style',
     triggerKey: 'nabe_yaki',
-    to: { bucketKey: 'misc_dish', identityKey: 'nabe', attributeKey: 'yose', confirmMessage: '雑炊・鍋焼きとして記録します' },
-    description: 'ご飯 + 雑炊化 → おかず・単品/鍋(あっさり)',
+    to: { bucketKey: 'meal_soup', identityKey: 'nabe', attributeKey: 'yose', confirmMessage: '雑炊・鍋焼きとして記録します' },
+    description: 'ご飯 + 雑炊化 → 定食・鍋・汁/鍋(あっさり)',
   },
 
   // Bread — サンド化
@@ -98,7 +98,7 @@ export const STYLE_MIGRATIONS: MigrationRule[] = [
     fromIdentityId: 'egg',
     trigger: 'style',
     triggerKey: 'soup',
-    to: { bucketKey: 'misc_dish', identityKey: 'soup', attributeKey: 'egg', confirmMessage: 'たまごスープとして記録します' },
+    to: { bucketKey: 'meal_soup', identityKey: 'soup', attributeKey: 'egg', confirmMessage: 'たまごスープとして記録します' },
     description: '卵 + スープ → おかず・単品/汁物・スープ(たまごスープ)',
   },
 

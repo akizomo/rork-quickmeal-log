@@ -228,6 +228,32 @@ describe('そうめんを食材の麺へ', () => {
   });
 });
 
+describe('ボタンの組み替え', () => {
+  const sel = (categoryKey: string, subcategoryKey: string, loggedAtISO: string) => ({ categoryKey, subcategoryKey, loggedAtISO, amountValue: 100, amountUnit: 'g' });
+
+  it('記録と履歴の所属が新しいボタンになり、macro は変えない', () => {
+    const macro = { kcal: 150, protein: 6, fat: 6, carbs: 18 };
+    const logs = [
+      oldLog({ id: 'p', identityId: 'pizza_meat', categoryKey: 'pizza', macro }),
+      oldLog({ id: 't', identityId: 'teishoku', categoryKey: 'misc_dish', macro }),
+      oldLog({ id: 'd', categoryKey: 'direct_input', macro }),
+    ];
+    const history = {
+      'dish:pizza': [sel('pizza', 'pizza_meat', '2026-11-02')],
+      'dish:pasta': [sel('pasta', 'pasta_tomato', '2026-11-01')],
+      'dish:misc_dish': [sel('misc_dish', 'teishoku', '2026-11-03'), sel('misc_dish', 'fried_main', '2026-11-04')],
+    };
+    const { state } = applyDataMigrations({ logs, settings: settings({ quickLogHistory: history as unknown as QuickLogHistoryMap }) });
+    expect(state.logs.map((l) => l.categoryKey)).toEqual(['pasta', 'meal_soup', 'direct_input']);
+    expect(state.logs[1]).toMatchObject({ categoryLabel: '定食・鍋・汁', macro });
+    const out = state.settings.quickLogHistory as unknown as QuickLogHistoryMap;
+    expect(out['dish:pasta'].map((s) => s.subcategoryKey)).toEqual(['pizza_meat', 'pasta_tomato']);
+    expect(out['dish:meal_soup'].map((s) => s.subcategoryKey)).toEqual(['teishoku']);
+    expect(out['dish:misc_dish'].map((s) => s.subcategoryKey)).toEqual(['fried_main']);
+    expect(out['dish:pizza']).toBeUndefined();
+  });
+});
+
 function resolveLogViaNew(a: { identity: string; attr: string; amount: number; addons: { refId: string; refType: 'identity' | 'addon'; units: number }[] }) {
   return resolveLog({ originIdentityId: a.identity, attributeKey: a.attr, amountValue: a.amount, addons: a.addons });
 }

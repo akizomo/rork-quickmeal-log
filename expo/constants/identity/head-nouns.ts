@@ -44,11 +44,11 @@ export const HEAD_NOUNS: HeadNounEntry[] = [
 
   // ── 料理形式 ──────────────────────────────────────────────
   { heads: ['どん', '丼', 'どんぶり'], targets: [{ bucket: 'rice_dish' }] },
-  { heads: ['ていしょく', '定食'], targets: [{ bucket: 'misc_dish', identity: 'teishoku' }] },
-  { heads: ['べんとう', '弁当', 'べん', '弁'], targets: [{ bucket: 'misc_dish', identity: 'bento' }] },
-  { heads: ['なべ', '鍋'], targets: [{ bucket: 'misc_dish', identity: 'nabe' }] },
-  { heads: ['じる', 'しる', '汁'], targets: [{ bucket: 'misc_dish', identity: 'soup' }] },
-  { heads: ['すぷ'], targets: [{ bucket: 'misc_dish', identity: 'soup' }] },
+  { heads: ['ていしょく', '定食'], targets: [{ bucket: 'meal_soup', identity: 'teishoku' }] },
+  { heads: ['べんとう', '弁当', 'べん', '弁'], targets: [{ bucket: 'meal_soup', identity: 'bento' }] },
+  { heads: ['なべ', '鍋'], targets: [{ bucket: 'meal_soup', identity: 'nabe' }] },
+  { heads: ['じる', 'しる', '汁'], targets: [{ bucket: 'meal_soup', identity: 'soup' }] },
+  { heads: ['すぷ'], targets: [{ bucket: 'meal_soup', identity: 'soup' }] },
   { heads: ['さらだ'], targets: [{ bucket: 'veggies', identity: 'salad_raw' }] },
   { heads: ['かれ'], targets: [{ bucket: 'curry' }] },
   { heads: ['しちゅ'], targets: [{ bucket: 'curry', identity: 'curry_class' }] },

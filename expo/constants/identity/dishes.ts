@@ -592,7 +592,6 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_tomato',
     label: 'トマト系パスタ',
-    chipLabel: 'トマト系',
     searchTags: ['トマトパスタ', 'アラビアータ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -607,7 +606,6 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_oil',
     label: 'オイル系パスタ',
-    chipLabel: 'オイル系',
     searchTags: ['ペペロンチーノ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -622,7 +620,6 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_cream',
     label: 'クリーム系パスタ',
-    chipLabel: 'クリーム系',
     searchTags: ['カルボナーラ', 'クリームパスタ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -637,7 +634,6 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_meat',
     label: 'ミート系パスタ',
-    chipLabel: 'ミート系',
     searchTags: ['ミートソース', 'ボロネーゼ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -652,7 +648,6 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_japanese',
     label: '和風パスタ',
-    chipLabel: '和風',
     searchTags: ['わふうぱすた', 'たらこぱすた', 'めんたいこぱすた'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -905,7 +900,7 @@ const BUCKET_SANDWICH: Identity[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Bucket 8: ピザ (pizza) — 4 Identity (種類別に分類)
+// ピザ — 4 Identity (種類別に分類)。ボタンはパスタと共通の「パスタ・ピザ」(pasta)
 // ---------------------------------------------------------------------------
 
 const BUCKET_PIZZA: Identity[] = [
@@ -913,7 +908,7 @@ const BUCKET_PIZZA: Identity[] = [
     id: 'pizza_simple',
     label: 'マルゲリータ系',
     searchTags: ['ピザ', 'マルゲリータ'],
-    primaryHome: { tab: 'dish', bucket: 'pizza' },
+    primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 210, protein: 9, fat: 7, carbs: 26 }, // 2切=210kcal
     referenceDescription: '1切=生地30g+トマトソース+モッツァレラ',
     amount: { unit: 'slice', default: 2 },
@@ -926,9 +921,8 @@ const BUCKET_PIZZA: Identity[] = [
   {
     id: 'pizza_meat',
     label: '肉系ピザ',
-    chipLabel: '肉系',
     searchTags: ['にくピザ', 'ペパロニ'],
-    primaryHome: { tab: 'dish', bucket: 'pizza' },
+    primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 350, protein: 16, fat: 16, carbs: 36 }, // 2切=350kcal
     referenceDescription: '1切=生地30g+ソース+チーズ+肉具',
     amount: { unit: 'slice', default: 2 },
@@ -943,9 +937,8 @@ const BUCKET_PIZZA: Identity[] = [
   {
     id: 'pizza_cheese',
     label: 'チーズ系ピザ',
-    chipLabel: 'チーズ系',
     searchTags: ['ちーずピザ', 'クアトロフォルマッジ'],
-    primaryHome: { tab: 'dish', bucket: 'pizza' },
+    primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 440, protein: 22, fat: 24, carbs: 34 }, // 2切=440kcal
     referenceDescription: '1切=生地30g+チーズ多め',
     amount: { unit: 'slice', default: 2 },
@@ -959,9 +952,8 @@ const BUCKET_PIZZA: Identity[] = [
   {
     id: 'pizza_seafood',
     label: 'シーフード系ピザ',
-    chipLabel: 'シーフード系',
     searchTags: ['しーふーどピザ'],
-    primaryHome: { tab: 'dish', bucket: 'pizza' },
+    primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 300, protein: 16, fat: 12, carbs: 34 }, // 2切=300kcal
     referenceDescription: '1切=生地30g+ソース+海鮮',
     amount: { unit: 'slice', default: 2 },
@@ -975,7 +967,8 @@ const BUCKET_PIZZA: Identity[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Bucket 9: 定食・単品・汁 (misc_dish) — 14 Identity (v1.2: 汁物4 Identity 追加)
+// Bucket 8・9: おかず・単品 (misc_dish) / 定食・鍋・汁 (meal_soup)。2026-11-27 に「定食・単品・汁」を2つに分けた
+// (並びは1つの配列のまま、primaryHome で振り分ける)
 // (Note: teishoku/bento are placed first as the most frequent daily entries.)
 // (v1.2: miso_soup / tonjiru / soup_western / soup_creamy を veggies から移送。
 //        「スープ=料理」観点で素材ベース食品から分離。本バケットは quickTapDisabled
@@ -989,7 +982,7 @@ const BUCKET_MISC_DISH: Identity[] = [
     id: 'teishoku',
     label: '定食',
     searchTags: ['ていしょく'],
-    primaryHome: { tab: 'dish', bucket: 'misc_dish' },
+    primaryHome: { tab: 'dish', bucket: 'meal_soup' },
     nutritionNotes: [
       {
         text: '定食は、ごはん（主食）、肉や魚のおかず（主菜）、野菜のおかず（副菜）がそろいやすい形です。国の「食事バランスガイド」も、この3つをそろえる食べ方をすすめています。',
@@ -1027,7 +1020,7 @@ const BUCKET_MISC_DISH: Identity[] = [
     id: 'bento',
     label: '弁当',
     searchTags: ['べんとう'],
-    primaryHome: { tab: 'dish', bucket: 'misc_dish' },
+    primaryHome: { tab: 'dish', bucket: 'meal_soup' },
     nutritionNotes: [
       {
         text: 'お弁当は、ごはんに、肉や魚のおかず（主菜）と野菜のおかず（副菜）を詰めた形です。野菜のおかずが少ないときは、サラダを足すとそろいます。',
@@ -1309,7 +1302,7 @@ const BUCKET_MISC_DISH: Identity[] = [
     id: 'nabe',
     label: '鍋もの',
     searchTags: ['なべもの', 'なべ'],
-    primaryHome: { tab: 'dish', bucket: 'misc_dish' },
+    primaryHome: { tab: 'dish', bucket: 'meal_soup' },
     nutritionNotes: [
       {
         text: '国の目標は、野菜を1日350g（野菜のおかず5〜6皿分）以上です。ふだんの平均はあと1皿分ほど足りず、鍋の野菜もこの量に入ります。',
@@ -1352,8 +1345,8 @@ const BUCKET_MISC_DISH: Identity[] = [
   },
   {
     id: 'sashimi',
-    label: '刺身盛り',
-    searchTags: ['さしみ', '刺身', 'おさしみ', 'お刺身'],
+    label: '刺身',
+    searchTags: ['刺身盛り', 'さしみ', '刺身', 'おさしみ', 'お刺身'],
     primaryHome: { tab: 'dish', bucket: 'misc_dish' },
     nutritionNotes: [
       NOTE_TUNA,
@@ -1406,7 +1399,7 @@ const BUCKET_MISC_DISH: Identity[] = [
     id: 'soup',
     label: '汁物・スープ',
     searchTags: ['しるもの', 'みそしる'],
-    primaryHome: { tab: 'dish', bucket: 'misc_dish' },
+    primaryHome: { tab: 'dish', bucket: 'meal_soup' },
     // 和風(味噌汁/豚汁)と洋風(コンソメ/クリーム)を統合。基準は味噌汁(具薄)。
     quickTapDisabled: true,
     defaultMacro: { kcal: 40, protein: 2.5, fat: 1, carbs: 4 },
@@ -1466,9 +1459,9 @@ export const DISH_IDENTITIES_BY_BUCKET = {
   curry: BUCKET_CURRY,
   chinese_noodles: BUCKET_CHINESE_NOODLES,
   japanese_noodles: BUCKET_JAPANESE_NOODLES,
-  pasta: BUCKET_PASTA,
+  pasta: [...BUCKET_PASTA, ...BUCKET_PIZZA],
   sushi: BUCKET_SUSHI,
   sandwich: BUCKET_SANDWICH,
-  pizza: BUCKET_PIZZA,
-  misc_dish: BUCKET_MISC_DISH,
+  misc_dish: BUCKET_MISC_DISH.filter((i) => i.primaryHome.bucket === 'misc_dish'),
+  meal_soup: BUCKET_MISC_DISH.filter((i) => i.primaryHome.bucket === 'meal_soup'),
 } as const;

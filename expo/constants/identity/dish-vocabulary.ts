@@ -34,7 +34,7 @@ export const DISH_VOCABULARY: Record<string, BucketKey> = {
   'ちぢみ': 'misc_dish',
   'なむる': 'veggies',
   'びりやに': 'rice_dish',
-  'おでん': 'misc_dish',
+  'おでん': 'meal_soup',
 
   // ── 洋食・エスニック ──────────────────────
   'すこーん': 'snack_drink',
@@ -136,9 +136,9 @@ export const DISH_VOCABULARY: Record<string, BucketKey> = {
   'ハンバーガー': 'sandwich',
   'ホットドッグ': 'sandwich',
   'サブウェイ': 'sandwich',
-  'ピザ': 'pizza',
-  'ピッツァ': 'pizza',
-  'コンビニ': 'misc_dish',
+  'ピザ': 'pasta',
+  'ピッツァ': 'pasta',
+  'コンビニ': 'meal_soup',
   '焼き魚': 'misc_dish',
 
   // ── 拡充 (2026-08-11, デスクリサーチベース。§5.4.6 目安200〜300語に対応) ──
@@ -152,7 +152,7 @@ export const DISH_VOCABULARY: Record<string, BucketKey> = {
   'てりーぬ': 'misc_dish',
   'きっしゅ': 'egg',
   'ふりったーた': 'egg',
-  'かるつぉーね': 'pizza',
+  'かるつぉーね': 'pasta',
   'ふぉかっちゃ': 'staple',
   'ちゃばた': 'staple',
   'ぶりおっしゅ': 'staple',
@@ -165,7 +165,7 @@ export const DISH_VOCABULARY: Record<string, BucketKey> = {
   'りえっと': 'fatty_protein',
   'むにえる': 'lean_protein',
   'あくあぱっつぁ': 'lean_protein',
-  'ぶいやべーす': 'misc_dish',
+  'ぶいやべーす': 'meal_soup',
   'ぱんなこった': 'snack_drink',
   'くれーむぶりゅれ': 'snack_drink',
   'ぷろふぃっとろーる': 'snack_drink',
@@ -184,7 +184,7 @@ export const DISH_VOCABULARY: Record<string, BucketKey> = {
   // 東南アジア・南アジア
   'かおまんがい': 'rice_dish',
   'かおぱっと': 'rice_dish',
-  'とむやむくん': 'misc_dish',
+  'とむやむくん': 'meal_soup',
   'そむたむ': 'veggies',
   'らくさ': 'chinese_noodles',
   'ばいんせお': 'misc_dish',
@@ -201,9 +201,9 @@ export const DISH_VOCABULARY: Record<string, BucketKey> = {
   'とっぽぎ': 'snack_drink',
   'きむぱぷ': 'rice_dish',
   'ほっとく': 'snack_drink',
-  'すんどぅぶ': 'misc_dish',
+  'すんどぅぶ': 'meal_soup',
   'けらんちむ': 'egg',
-  'さむげたん': 'misc_dish',
+  'さむげたん': 'meal_soup',
 
   // 中華
   'ぱいこーめん': 'chinese_noodles',
