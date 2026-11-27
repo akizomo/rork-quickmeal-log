@@ -93,6 +93,8 @@ export type TallSheetScreenProps = {
    * 高さ0のアンカーに置くので本文の余白は変わらず、空いた部分のタッチは下の本文へ通す。
    */
   footerAccessory?: React.ReactNode;
+  /** シート全面に重ねる要素 (見出し・本文・フッターより前面)。タッチを通すかは要素側で決める */
+  overlay?: React.ReactNode;
   /**
    * 本文の左右スワイプ (左へ払う = 1 = 次、右へ払う = -1 = 前)。隣の項目への切り替え用。
    * 縦に動かし始めた指はスクロールとシートのドラッグに渡す
@@ -114,6 +116,7 @@ export function TallSheetScreen({
   footerLeft,
   footerAccessory,
   onSwipeHorizontal,
+  overlay,
   scrollEnabled = true,
   testID,
 }: TallSheetScreenProps) {
@@ -234,6 +237,7 @@ export function TallSheetScreen({
       </View>
 
       {hasFooter ? footerNode : null}
+      {overlay}
       </View>
     </>
   );

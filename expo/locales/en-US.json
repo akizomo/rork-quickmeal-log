@@ -463,7 +463,6 @@
     }
   },
   "identityLog": {
-    "chooseFood": "Choose a food",
     "sections": {
       "type": "Type",
       "cooking": "Cooking",

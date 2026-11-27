@@ -46,12 +46,34 @@ interface TabItem<T extends string = string> {
   emoji?: string;
 }
 
+/** headline の列の、いまの見え方。一覧との行き来 (`HeadlineMorph`) に使う */
+export type HeadlineRowLayout = {
+  /** 列の枠 (画面上の座標) */
+  frame: { x: number; y: number; width: number; height: number };
+  /** この列で選択中の項目 */
+  selected: string;
+  /** 選択中の項目で、絵文字が名前の前に占める幅 */
+  emojiWidth: number;
+  /** 項目ごとの左端 (枠の左端から) と、選ばれていないときの幅 */
+  items: Record<string, { left: number; rest: number }>;
+};
+
+export type HeadlineController = {
+  /**
+   * `selected` が選ばれているときの列の見え方を返す。`snap` なら、その位置へ動きを付けずに寄せる
+   * (列を隠している間に、選び直したあとの位置を先に作る)
+   */
+  rowLayout: (selected: string, snap: boolean, done: (layout: HeadlineRowLayout) => void) => void;
+};
+
 interface Props<T extends string = string> {
   items: TabItem<T>[];
   value: T;
   onChange: (key: T) => void;
   /** headline のみ: 渡すと選択中の名前に「⌄」が付き、押すと呼ぶ (全体の一覧を開く) */
   onPressSelected?: () => void;
+  /** headline のみ: 列の位置を外から読むための参照 */
+  controllerRef?: React.MutableRefObject<HeadlineController | null>;
   style?: ViewStyle;
   testID?: string;
   /**
@@ -92,7 +114,8 @@ const HEADLINE_COPIES = 3;
  *   同じ並びを3組置き、動きが止まるたびに中央の組の同じ位置へ置き直す。どの組も同じ見た目
  *   (選択中はどの組でも大きい) なので、置き直しは目に見えない。
  */
-function HeadlineTabs<T extends string = string>({ items, value, onChange, onPressSelected, style, testID }: Props<T>) {
+function HeadlineTabs<T extends string = string>({ items, value, onChange, onPressSelected, controllerRef, style, testID }: Props<T>) {
+  const wrapper = useRef<React.ComponentRef<typeof View>>(null);
   const t = useTheme();
   const gap = t.spacing['5'];
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -137,14 +160,23 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, onPre
   const selectedExtra = (item: TabItem<T>) =>
     (item.emoji ? HEADLINE_EMOJI_WIDTH : 0) + (onPressSelected ? HEADLINE_CHEVRON_WIDTH : 0);
 
-  /** 選択がいまの値のときの、項目1つの幅 */
-  const widthOf = (item: TabItem<T>) => {
+  /** `selected` が選ばれているときの、項目1つの幅 (省略 = いまの値) */
+  const widthOf = (item: TabItem<T>, selected: string = value) => {
     const rest = restWidths.current[item.key] ?? 0;
-    return item.key === value
+    return item.key === selected
       ? rest * (HEADLINE_SELECTED / HEADLINE_REST) + selectedExtra(item)
       : rest;
   };
-  const setWidth = () => items.reduce((sum, item) => sum + widthOf(item) + gap, 0);
+  const setWidth = (selected: string = value) => items.reduce((sum, item) => sum + widthOf(item, selected) + gap, 0);
+  /** 1組の中での、項目の左端 */
+  const leftWithin = (key: string, selected: string) => {
+    let x = 0;
+    for (const item of items) {
+      if (item.key === key) break;
+      x += widthOf(item, selected) + gap;
+    }
+    return x;
+  };
 
   useEffect(() => {
     if (!placed.current) return;
@@ -174,12 +206,46 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, onPre
     else if (x >= set * 1.5) scroll.current?.scrollTo({ x: x - set, animated: false });
   };
 
+  useEffect(() => {
+    if (!controllerRef) return;
+    controllerRef.current = {
+      rowLayout: (selected, snap, done) => {
+        const set = setWidth(selected);
+        let x = offset.current;
+        if (snap) {
+          // 収まる列は動かない。ループする列は、いまの位置に近い組の同じ見え方へ
+          x = !loop ? 0 : Array.from({ length: copies }, (_, copy) => Math.max(0, copy * set + leftWithin(selected, selected) - HEADLINE_PEEK))
+            .reduce((best, next) => (Math.abs(next - offset.current) < Math.abs(best - offset.current) ? next : best));
+          offset.current = x;
+          scroll.current?.scrollTo({ x, animated: false });
+        }
+        const view = viewport.current;
+        const layout: HeadlineRowLayout['items'] = {};
+        for (const item of items) {
+          const width = widthOf(item, selected);
+          // 同じ項目が複数の組にあるので、いちばん見えている (近い) ものを使う
+          const score = (left: number) =>
+            Math.max(0, Math.min(view, left + width) - Math.max(0, left)) * 10000 - Math.abs(left + width / 2 - view / 2);
+          const left = Array.from({ length: copies }, (_, copy) => copy * set + leftWithin(item.key, selected) - x)
+            .reduce((best, next) => (score(next) > score(best) ? next : best));
+          layout[item.key] = { left, rest: restWidths.current[item.key] ?? 0 };
+        }
+        wrapper.current?.measureInWindow((wx, wy, width, height) =>
+          done({ frame: { x: wx, y: wy, width, height }, selected, emojiWidth: HEADLINE_EMOJI_WIDTH, items: layout }));
+      },
+    };
+    return () => {
+      controllerRef.current = null;
+    };
+  });
+
   return (
+    <View ref={wrapper} collapsable={false} style={style}>
     <ScrollView
       ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={[styles.headlineScroll, style]}
+      style={styles.headlineScroll}
       contentContainerStyle={[styles.headlineRow, { gap, paddingRight: loop ? 0 : t.spacing['4'] }]}
       onLayout={(e) => { viewport.current = e.nativeEvent.layout.width; decideLoop(); place(); }}
       onContentSizeChange={(w) => { content.current = w; decideLoop(); place(); }}
@@ -235,6 +301,7 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, onPre
         }),
       )}
     </ScrollView>
+    </View>
   );
 }
 

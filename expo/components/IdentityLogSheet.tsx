@@ -8,6 +8,7 @@
  * トリガーのみを担う。
  */
 
+import type { HeadlineController, HeadlineRowLayout } from '@/design-system/components/Tabs';
 import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -30,7 +31,7 @@ import {
   TallSheetScreen,
   useTheme,
   Tabs,
-  TileGrid,
+  HeadlineMorph,
 } from '@/design-system';
 import { openAmountEditor } from '@/components/AmountEditSheet';
 import { buildIdentityAmountEditConfig, decrementBy, incrementBy } from '@/utils/amount-edit';
@@ -607,9 +608,28 @@ export function IdentityLogSheet() {
 
   /** 直前の切り替えがスワイプならその向き (1 = 次へ、-1 = 前へ)。上の切り替えで選んだときは 0 */
   const [swipedFrom, setSwipedFrom] = useState<-1 | 0 | 1>(0);
-  /** 食品の一覧を開いているか */
-  const [overview, setOverview] = useState(false);
+  /** 食品の一覧 (見出しの列から広がる)。null = 閉じている */
+  const [morph, setMorph] = useState<{ row: HeadlineRowLayout; open: boolean } | null>(null);
+  const [morphShown, setMorphShown] = useState(false);
+  const headline = useRef<HeadlineController | null>(null);
+  const headlineItems = identitiesInBucket.map((i) => ({ key: i.id, label: i.chipLabel ?? i.label, emoji: IDENTITY_EMOJI[i.id] }));
   const ignoreSwipe = () => undefined;
+  const handleOpenOverview = () => {
+    if (!origin) return;
+    headline.current?.rowLayout(origin.id, false, (row) => setMorph({ row, open: true }));
+  };
+  /** 選んで (いまの食品なら選び直さずに) 列へ戻す */
+  const handleCloseOverview = (key: string) => {
+    headline.current?.rowLayout(key, true, (row) => {
+      setMorph({ row, open: false });
+      const next = identitiesInBucket.find((i) => i.id === key);
+      if (next && next.id !== origin?.id) {
+        setSwipedFrom(0);
+        handleSelectIdentity(next);
+        Haptics.selectionAsync().catch(() => undefined);
+      }
+    });
+  };
   const handleSwipeIdentity = (direction: 1 | -1) => {
     const count = identitiesInBucket.length;
     const index = identitiesInBucket.findIndex((i) => i.id === origin?.id);
@@ -622,18 +642,36 @@ export function IdentityLogSheet() {
   return (
     <TallSheetScreen
       // 本文の左右スワイプで、隣の食品へ (上の切り替えと同じく端はつながる)
-      onSwipeHorizontal={overview ? ignoreSwipe : handleSwipeIdentity}
-      title={overview ? tr('identityLog.chooseFood') : undefined}
+      onSwipeHorizontal={morph ? ignoreSwipe : handleSwipeIdentity}
       // 一覧を開いているときの × は、一覧だけを閉じる
-      onClose={overview ? () => setOverview(false) : undefined}
+      onClose={morph && origin ? () => handleCloseOverview(origin.id) : undefined}
+      // 一覧は、見出しに並んでいる名前そのものが格子へ移動して現れる
+      overlay={morph && origin ? (
+        <HeadlineMorph
+          items={headlineItems}
+          row={morph.row}
+          open={morph.open}
+          onSelect={handleCloseOverview}
+          onShown={() => setMorphShown(true)}
+          onReveal={() => setMorphShown(false)}
+          onClosed={() => {
+            setMorph(null);
+            setMorphShown(false);
+          }}
+          testID="ils-overview"
+        />
+      ) : undefined}
       // 見出しは食品の切り替えを兼ねる (選んでいる食品の名前が大きく出る)。バケット名は出さない
-      titleNode={!overview && bucket && origin ? (
+      titleNode={bucket && origin ? (
+        // 一覧が重なっている間は透明にする (名前は一覧の側が描く)
+        <View style={{ opacity: morphShown ? 0 : 1 }} pointerEvents={morph ? 'none' : 'auto'}>
         <Tabs
+          controllerRef={headline}
           variant="headline"
-          items={identitiesInBucket.map((id) => ({ key: id.id, label: id.chipLabel ?? id.label, emoji: IDENTITY_EMOJI[id.id] }))}
+          items={headlineItems}
           value={origin.id}
           // 全部が見出しに並びきらない数のときだけ、一覧を開けるようにする
-          onPressSelected={identitiesInBucket.length > OVERVIEW_MIN_COUNT ? () => setOverview(true) : undefined}
+          onPressSelected={identitiesInBucket.length > OVERVIEW_MIN_COUNT ? handleOpenOverview : undefined}
           onChange={(key) => {
             const next = identitiesInBucket.find((i) => i.id === key);
             if (next && next.id !== origin.id) {
@@ -643,13 +681,14 @@ export function IdentityLogSheet() {
           }}
           testID="ils-identity"
         />
+        </View>
       ) : undefined}
-      primaryAction={overview ? undefined : {
+      primaryAction={{
         label: editingLog ? tr('identityLog.update') : tr('identityLog.save'),
         onPress: handleSave,
         disabled: !canSave,
       }}
-      footerLeft={overview ? undefined :
+      footerLeft={
         <LogFooterPreview
           macro={resolved?.totalMacro ?? null}
           // ⭐️ は「いま選んでいる Identity」に付く。名前と並べて、何を ⭐️ にするのかを見せる (記録の編集中は出さない)
@@ -666,7 +705,7 @@ export function IdentityLogSheet() {
           }
         />
       }
-      footerAccessory={overview ? undefined :
+      footerAccessory={
         <>
         {pinNoticeState.accessory}
         <Callout
@@ -704,21 +743,7 @@ export function IdentityLogSheet() {
       // 中身の増減でシートが上下しないよう、はみ出しは本文の ScrollView が吸収する
       testID="identity-log-sheet"
     >
-      {overview && origin ? (
-        <Reanimated.View key="overview" entering={FadeIn.duration(duration.medium).reduceMotion(ReduceMotion.System)}>
-          <TileGrid
-            items={identitiesInBucket.map((id) => ({ key: id.id, label: id.chipLabel ?? id.label, emoji: IDENTITY_EMOJI[id.id] }))}
-            value={origin.id}
-            onSelect={(key) => {
-              const next = identitiesInBucket.find((i) => i.id === key);
-              setSwipedFrom(0);
-              setOverview(false);
-              if (next && next.id !== origin.id) handleSelectIdentity(next);
-            }}
-            testID="ils-overview"
-          />
-        </Reanimated.View>
-      ) : bucket && origin ? (
+      {bucket && origin ? (
         // 食品ごとに中身の行数が違うので、切り替えは薄れて現れる形にする (並びが一瞬で入れ替わると引っかかって見える)
         // スワイプで切り替えたときは、指の向きに合わせて横から現れる
         <Reanimated.View

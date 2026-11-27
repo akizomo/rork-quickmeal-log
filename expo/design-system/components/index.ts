@@ -18,8 +18,8 @@ export { Chip } from './Chip';
 export type { ChipProps, ChipSize } from './Chip';
 export { CountChip } from './CountChip';
 export type { CountChipProps } from './CountChip';
-export { TileGrid } from './TileGrid';
-export type { TileGridProps, TileGridItem } from './TileGrid';
+export { HeadlineMorph } from './HeadlineMorph';
+export type { HeadlineMorphProps, HeadlineMorphItem } from './HeadlineMorph';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeTone, BadgeSize } from './Badge';
 export { BottomSheet } from './BottomSheet';
@@ -47,5 +47,5 @@ export type {
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlProps } from './SegmentedControl';
 export { Tabs } from './Tabs';
-export type { TabsProps } from './Tabs';
+export type { TabsProps, HeadlineController, HeadlineRowLayout } from './Tabs';
 export { SettingsSectionLabel, SettingsListCard, SettingsLinkRow, SettingsDivider } from './SettingsList';

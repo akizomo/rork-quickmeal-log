@@ -2,11 +2,12 @@
  * Navigation — SegmentedControl / Tabs のショーケース。DEV 専用。
  */
 
+import type { HeadlineController, HeadlineRowLayout } from '@/design-system/components/Tabs';
 import { Stack } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { SegmentedControl, Tabs, useTheme, TileGrid } from '@/design-system';
+import { SegmentedControl, Tabs, useTheme, HeadlineMorph } from '@/design-system';
 import { Section, subTitle, labelStyle } from '../_shared';
 import { Text } from 'react-native';
 
@@ -130,14 +131,52 @@ export default function NavigationScreen() {
             value={headline}
             onChange={setHeadline}
           />
-          <Text style={subTitle(t)}>TileGrid (見出しの「⌄」から開く一覧)</Text>
-          <TileGrid
-            items={[{ key: 'rice', label: 'ごはん', emoji: '🍚' }, { key: 'onigiri', label: 'おにぎり', emoji: '🍙' }, { key: 'porridge', label: 'おかゆ・雑炊', emoji: '🥣' }, { key: 'bread', label: 'パン', emoji: '🍞' }]}
-            value={headline}
-            onSelect={setHeadline}
-          />
+          <Text style={subTitle(t)}>HeadlineMorph (「⌄」を押すと、列の名前がボタンになって一覧へ移動する)</Text>
+          <MorphDemo />
         </Section>
       </ScrollView>
     </>
   );
 }
+
+const MORPH_ITEMS = [
+  { key: 'rice', label: 'ごはん', emoji: '🍚' },
+  { key: 'onigiri', label: 'おにぎり', emoji: '🍙' },
+  { key: 'porridge', label: 'おかゆ・雑炊', emoji: '🥣' },
+  { key: 'bread', label: 'パン', emoji: '🍞' },
+  { key: 'oatmeal', label: 'オートミール', emoji: '🥣' },
+];
+
+function MorphDemo() {
+  const [value, setValue] = useState('rice');
+  const [morph, setMorph] = useState<{ row: HeadlineRowLayout; open: boolean } | null>(null);
+  const [shown, setShown] = useState(false);
+  const controller = useRef<HeadlineController | null>(null);
+  const go = (key: string, open: boolean) =>
+    controller.current?.rowLayout(key, !open, (row) => {
+      setMorph({ row, open });
+      setValue(key);
+    });
+  return (
+    <View style={{ height: 280 }}>
+      <View style={{ opacity: shown ? 0 : 1 }}>
+        <Tabs variant="headline" items={MORPH_ITEMS} value={value} onChange={setValue} onPressSelected={() => go(value, true)} controllerRef={controller} />
+      </View>
+      {morph ? (
+        <HeadlineMorph
+          items={MORPH_ITEMS}
+          row={morph.row}
+          open={morph.open}
+          onSelect={(key) => go(key, false)}
+          onShown={() => setShown(true)}
+          onReveal={() => setShown(false)}
+          onClosed={() => {
+            setMorph(null);
+            setShown(false);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
