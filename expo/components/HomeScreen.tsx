@@ -201,7 +201,7 @@ function WeekBars({
             onPress={tappable ? () => onDayPress?.(dk) : undefined}
             hitSlop={{ top: 16, bottom: 16, left: 3, right: 3 }}
             accessibilityRole={tappable ? 'button' : undefined}
-            accessibilityLabel={tappable ? `${tr('home.a11y.dayRecord', { day: weekDayLabels[i] })}、${Math.round(ratio * 100)}%` : undefined}
+            accessibilityLabel={tappable ? `${tr('home.a11y.dayRecord', { day: weekDayLabels[i] })}, ${Math.round(ratio * 100)}%` : undefined}
           >
             <View
               style={[

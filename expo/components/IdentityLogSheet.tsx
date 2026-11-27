@@ -8,6 +8,7 @@
  * トリガーのみを担う。
  */
 
+import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -17,7 +18,7 @@ import {
   StyleSheet,
   Text,
 } from 'react-native';
-import Reanimated, { FadeIn, ReduceMotion } from 'react-native-reanimated';
+import Reanimated, { FadeIn, FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 
 import {
   Callout,
@@ -600,8 +601,21 @@ export function IdentityLogSheet() {
       .map((id) => getAddonLabel(id));
   }, [amountBasis]);
 
+  /** 直前の切り替えがスワイプならその向き (1 = 次へ、-1 = 前へ)。上の切り替えで選んだときは 0 */
+  const [swipedFrom, setSwipedFrom] = useState<-1 | 0 | 1>(0);
+  const handleSwipeIdentity = (direction: 1 | -1) => {
+    const count = identitiesInBucket.length;
+    const index = identitiesInBucket.findIndex((i) => i.id === origin?.id);
+    if (count < 2 || index < 0) return;
+    setSwipedFrom(direction);
+    handleSelectIdentity(identitiesInBucket[(index + direction + count) % count]!);
+    Haptics.selectionAsync().catch(() => undefined);
+  };
+
   return (
     <TallSheetScreen
+      // 本文の左右スワイプで、隣の食品へ (上の切り替えと同じく端はつながる)
+      onSwipeHorizontal={handleSwipeIdentity}
       // 見出しは食品の切り替えを兼ねる (選んでいる食品の名前が大きく出る)。バケット名は出さない
       titleNode={bucket && origin ? (
         <Tabs
@@ -610,7 +624,10 @@ export function IdentityLogSheet() {
           value={origin.id}
           onChange={(key) => {
             const next = identitiesInBucket.find((i) => i.id === key);
-            if (next && next.id !== origin.id) handleSelectIdentity(next);
+            if (next && next.id !== origin.id) {
+              setSwipedFrom(0);
+              handleSelectIdentity(next);
+            }
           }}
           testID="ils-identity"
         />
@@ -677,7 +694,13 @@ export function IdentityLogSheet() {
     >
       {bucket && origin ? (
         // 食品ごとに中身の行数が違うので、切り替えは薄れて現れる形にする (並びが一瞬で入れ替わると引っかかって見える)
-        <Reanimated.View key={origin.id} entering={FadeIn.duration(duration.medium).reduceMotion(ReduceMotion.System)}>
+        // スワイプで切り替えたときは、指の向きに合わせて横から現れる
+        <Reanimated.View
+          key={origin.id}
+          entering={(swipedFrom > 0 ? FadeInRight : swipedFrom < 0 ? FadeInLeft : FadeIn)
+            .duration(duration.medium)
+            .reduceMotion(ReduceMotion.System)}
+        >
           {/* Attribute */}
           {origin.attributes && origin.attributes.length > 0 ? (
             <Section title={tr('identityLog.sections.type')}>
@@ -810,7 +833,8 @@ export function IdentityLogSheet() {
               </ChipRow>
               {includedAddonLabels.length > 0 ? (
                 <Caption tone="secondary" style={{ marginTop: t.spacing['2'] }} testID="ils-addon-included-note">
-                  {tr('identityLog.includedAddonNote', { names: includedAddonLabels.join('・') })}
+                  {/* i18n-ignore: 区切りの中黒のみ。次の行 */}
+                  {tr('identityLog.includedAddonNote', { names: includedAddonLabels.join(uiLanguage === 'ja' ? '・' : ', ') })}
                 </Caption>
               ) : null}
             </Section>

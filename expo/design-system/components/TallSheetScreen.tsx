@@ -26,6 +26,7 @@ import React, { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { NativeStackNavigationOptions } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
 import type { Theme } from '../theme';
 import { useTheme } from '../theme';
@@ -66,6 +67,13 @@ export function tallSheetOptions(t: Theme, detents: number[] = [0.6, 1.0]): Nati
   };
 }
 
+/** 左右スワイプ: この距離だけ横に動いたら横の操作とみなす / 先にこれだけ縦に動いたら横の操作にしない */
+const SWIPE_ACTIVATE = 24;
+const SWIPE_FAIL_Y = 12;
+/** 切り替えが決まる距離と、短くても払ったとみなす速さ (px/s) */
+const SWIPE_DISTANCE = 64;
+const SWIPE_VELOCITY = 500;
+
 export type TallSheetScreenProps = {
   title?: string;
   /** 見出しの代わりに置く要素 (例: 食品の切り替え)。右の操作を除いた幅を使う。title より優先 */
@@ -85,6 +93,11 @@ export type TallSheetScreenProps = {
    * 高さ0のアンカーに置くので本文の余白は変わらず、空いた部分のタッチは下の本文へ通す。
    */
   footerAccessory?: React.ReactNode;
+  /**
+   * 本文の左右スワイプ (左へ払う = 1 = 次、右へ払う = -1 = 前)。隣の項目への切り替え用。
+   * 縦に動かし始めた指はスクロールとシートのドラッグに渡す
+   */
+  onSwipeHorizontal?: (direction: 1 | -1) => void;
   /** 本文のスクロールを止める (本文の中でドラッグ並べ替えをしている間など)。既定 true */
   scrollEnabled?: boolean;
   testID?: string;
@@ -100,6 +113,7 @@ export function TallSheetScreen({
   primaryAction,
   footerLeft,
   footerAccessory,
+  onSwipeHorizontal,
   scrollEnabled = true,
   testID,
 }: TallSheetScreenProps) {
@@ -153,15 +167,7 @@ export function TallSheetScreen({
     </View>
   ) : null;
 
-  return (
-    <>
-      {/* react-native-screens は formSheet 内の ScrollView の frame を「シート全体 (原点 0,0)」に強制補正する
-          (RNSScreen.mm の applyFrameCorrectionForDescendantScrollView)。ScrollView を見出しの兄弟として
-          flex で並べると、Yoga の位置 (見出しの下) と無視されて、本文が見出しの上へはみ出して描画された
-          (2026-10-18 iOS 27 / react-native-screens 4.30 で確認)。補正と矛盾しないよう、ScrollView を最初から
-          シート全面に置き、見出し・フッターを前面に重ねて、その高さ分を本文の余白に足す。
-          ScrollView は画面直下の最初の子、見出し+フッターは 1 枚のオーバーレイにして、直下を 2 要素に保つ
-          (3 つ以上だと RNSScreenContentWrapper が警告し、補正の前提が崩れる)。 */}
+  const body = (
       <ScrollView
         testID={testID}
         style={StyleSheet.absoluteFill}
@@ -185,6 +191,27 @@ export function TallSheetScreen({
       >
         {children}
       </ScrollView>
+  );
+  const swipe = Gesture.Pan()
+    .runOnJS(true)
+    .activeOffsetX([-SWIPE_ACTIVATE, SWIPE_ACTIVATE])
+    .failOffsetY([-SWIPE_FAIL_Y, SWIPE_FAIL_Y])
+    .onEnd((e) => {
+      const far = Math.abs(e.translationX) >= SWIPE_DISTANCE;
+      const flick = Math.abs(e.velocityX) >= SWIPE_VELOCITY && Math.sign(e.velocityX) === Math.sign(e.translationX);
+      if (far || flick) onSwipeHorizontal?.(e.translationX < 0 ? 1 : -1);
+    });
+
+  return (
+    <>
+      {/* react-native-screens は formSheet 内の ScrollView の frame を「シート全体 (原点 0,0)」に強制補正する
+          (RNSScreen.mm の applyFrameCorrectionForDescendantScrollView)。ScrollView を見出しの兄弟として
+          flex で並べると、Yoga の位置 (見出しの下) と無視されて、本文が見出しの上へはみ出して描画された
+          (2026-10-18 iOS 27 / react-native-screens 4.30 で確認)。補正と矛盾しないよう、ScrollView を最初から
+          シート全面に置き、見出し・フッターを前面に重ねて、その高さ分を本文の余白に足す。
+          ScrollView は画面直下の最初の子、見出し+フッターは 1 枚のオーバーレイにして、直下を 2 要素に保つ
+          (3 つ以上だと RNSScreenContentWrapper が警告し、補正の前提が崩れる)。 */}
+      {onSwipeHorizontal ? <GestureDetector gesture={swipe}>{body}</GestureDetector> : body}
       <View style={styles.overlay} pointerEvents="box-none" collapsable={false}>
       <View
         collapsable={false}

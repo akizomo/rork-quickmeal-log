@@ -100,6 +100,8 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
   const pressedCopy = useRef<number | null>(null);
   const viewport = useRef(0);
   const content = useRef(0);
+  /** いまの横位置。外から選び直されたとき、近いほうの組へ寄せるため */
+  const offset = useRef(0);
   const [loop, setLoop] = useState(false);
   const copies = loop ? HEADLINE_COPIES : 1;
   const home = loop ? 1 : 0;
@@ -137,14 +139,20 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
 
   useEffect(() => {
     if (!placed.current) return;
-    const copy = pressedCopy.current ?? home;
-    pressedCopy.current = null;
-    let x = copy * setWidth();
+    let within = 0;
     for (const item of items) {
       if (item.key === value) break;
-      x += widthOf(item) + gap;
+      within += widthOf(item) + gap;
     }
-    scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: true });
+    const targetIn = (copy: number) => Math.max(0, copy * setWidth() + within - HEADLINE_PEEK);
+    // 押したときはその組へ。外から選び直されたとき (本文のスワイプ) は、いまの位置に近い組へ
+    // (最後の次が最初のとき、並び全体を逆に流さない)
+    const x = pressedCopy.current !== null
+      ? targetIn(pressedCopy.current)
+      : Array.from({ length: copies }, (_, copy) => targetIn(copy))
+          .reduce((best, next) => (Math.abs(next - offset.current) < Math.abs(best - offset.current) ? next : best));
+    pressedCopy.current = null;
+    scroll.current?.scrollTo({ x, animated: true });
     // 寄せるのは選び直したときだけ
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
@@ -166,6 +174,8 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
       contentContainerStyle={[styles.headlineRow, { gap, paddingRight: loop ? 0 : t.spacing['4'] }]}
       onLayout={(e) => { viewport.current = e.nativeEvent.layout.width; decideLoop(); place(); }}
       onContentSizeChange={(w) => { content.current = w; decideLoop(); place(); }}
+      onScroll={(e) => { offset.current = e.nativeEvent.contentOffset.x; }}
+      scrollEventThrottle={16}
       onMomentumScrollEnd={(e) => recenter(e.nativeEvent.contentOffset.x)}
       onScrollEndDrag={(e) => {
         // 勢いがあるうちは置き直さない (流れが止まる)。止めて離したときだけここで置き直す
