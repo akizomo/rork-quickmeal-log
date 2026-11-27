@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Chip, IconButton, Label, Overline, TallSheetScreen, Toast, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';
-import { fontSize as fs, letterSpacing as ls } from '@/design-system/tokens/primitives/typography';
+import { fontSize as fs, letterSpacing as ls, numeric } from '@/design-system/tokens/primitives/typography';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { ACTIVITY_LEVEL_I18N_KEY } from '@/constants/onboarding';
 import {
@@ -383,7 +383,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
   },
-  summaryKcal: { fontSize: fs['3xl'], fontWeight: '700', color: t.colors.content.primary, letterSpacing: ls.tight },
+  summaryKcal: { ...numeric.medium, color: t.colors.content.primary },
   summaryKcalUnit: { fontSize: fs.xs, fontWeight: '500', color: t.colors.content.secondary },
   ledgerRow: {
     flexDirection: 'row',
@@ -441,5 +441,5 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   },
   previewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   previewLabel: { fontSize: fs.md, fontWeight: '600', color: t.colors.content.primary },
-  previewKcal: { fontSize: fs.xl, fontWeight: '700', color: t.colors.content.primary },
+  previewKcal: { ...numeric.small, color: t.colors.content.primary },
 });

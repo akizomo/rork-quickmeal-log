@@ -30,7 +30,7 @@ import { create } from 'zustand';
 import { Chip, SheetScreen, useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { radius } from '@/design-system/tokens/primitives/radius';
-import { fontSize as fs, letterSpacing as ls } from '@/design-system/tokens/primitives/typography';
+import { fontSize as fs, numeric } from '@/design-system/tokens/primitives/typography';
 import {
   type AmountEditConfig,
   clampToRange,
@@ -386,9 +386,10 @@ const styles = StyleSheet.create({
   // design-system の NumberField と同じ「大きい数値入力欄」ロール (3xl は NumberField の
   // size 範囲内)。letterSpacing は NumberField 本体と揃えて tighter に統一。
   valueInput: {
-    fontSize: fs['3xl'],
-    fontWeight: '700',
-    letterSpacing: ls.tighter,
+    // 1行の入力欄なので lineHeight は指定しない (iOS で文字が下がる)
+    fontSize: numeric.medium.fontSize,
+    fontWeight: numeric.medium.fontWeight,
+    letterSpacing: numeric.medium.letterSpacing,
     textAlign: 'center',
     minWidth: 48,
     paddingVertical: 0,
@@ -396,7 +397,7 @@ const styles = StyleSheet.create({
   // 3xl の valueInput に添える単位。NumberField の非 compact 時の単位 (lg) に揃える。
   unitText: {
     fontSize: fs.lg,
-    fontWeight: '600',
+    fontWeight: '400',
   },
   presetRow: {
     flexDirection: 'row',

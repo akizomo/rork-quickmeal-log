@@ -12,9 +12,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SettingsDivider, SettingsLinkRow, SettingsListCard, SettingsSectionLabel } from '@/design-system';
+import { SettingsDivider, SettingsLinkRow, SettingsListCard, SettingsSectionLabel, Numeric } from '@/design-system';
 import { TRIAL_DURATION_DAYS, TRIAL_REMINDER_DAYS } from '@/constants/onboarding';
-import { Body, Caption, Card, Heading, Icon, Label, MacroCard, useTheme } from '@/design-system';
+import { Body, Caption, Card, Icon, Label, MacroCard, useTheme } from '@/design-system';
 import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { SourcesLink } from '@/components/SourcesLink';
 import { useHealthSyncContext } from '@/providers/health-sync-provider';
@@ -197,7 +197,7 @@ export default function StatusRoute() {
                   </View>
                 </View>
                 <View style={styles.kcalRow}>
-                  <Heading size="3xl">{profile.targetCalories || '--'}</Heading>
+                  <Numeric size="large">{profile.targetCalories || '--'}</Numeric>
                   <Caption tone="secondary" style={{ marginLeft: 4, marginBottom: 8 }}>{t('common.unit.kcalPerDay')}</Caption>
                 </View>
                 <View style={styles.pfcRow}>
@@ -331,7 +331,7 @@ function HeroMetric({ label, value, target, t }: { label: string; value: string;
   return (
     <View style={styles.heroMetric}>
       <Caption tone="secondary">{label}</Caption>
-      <Heading size="2xl">{value}</Heading>
+      <Numeric size="small">{value}</Numeric>
       <Caption tone="secondary">{t('status.targetLabel', { value: target })}</Caption>
     </View>
   );

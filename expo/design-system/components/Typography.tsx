@@ -9,6 +9,7 @@
  *   Label    UI要素の「名前」。文章ではない短い名詞句。            sm / md
  *   Caption  添え物。単位・軸ラベル・数値の添え字。               xs 固定 (11px)
  *   Overline グループ見出し。設定画面の「データ」「情報」等。       sm 固定 (13px)
+ *   Numeric  大きい数値 (kcal・体重・量)。細字。                    small 〜 hero
  *
  * Body と Label の境界は **文章か名前か** で判断する。
  *   ○ <Body size="sm">1日の目安より多めですが、週の合計では収まっています。</Body>
@@ -21,6 +22,7 @@
 import React from 'react';
 import { Text, type TextProps, type TextStyle } from 'react-native';
 import { useTheme, type Theme } from '../theme';
+import { numeric, type NumericToken } from '../tokens/primitives/typography';
 
 type ToneKey = 'primary' | 'secondary' | 'tertiary' | 'inverse' | 'inverseSecondary' | 'onAction' | 'link';
 type TypographySize = keyof Theme['typography']['fontSize'];
@@ -74,6 +76,25 @@ export function Heading({
         },
         style,
       ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+// ---------- Numeric ----------
+// 大きい数値は見出し (Heading) ではなく、これを使う。ホームの「のこり」を基準にした細字。
+export type NumericProps = Omit<BaseProps, 'weight'> & {
+  size?: NumericToken;
+};
+
+export function Numeric({ size = 'large', tone = 'primary', align, style, children, ...rest }: NumericProps) {
+  const t = useTheme();
+  return (
+    <Text
+      maxFontSizeMultiplier={1.2}
+      {...rest}
+      style={[numeric[size], { color: resolveTone(t, tone), textAlign: align }, style]}
     >
       {children}
     </Text>

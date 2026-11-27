@@ -20,9 +20,11 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { useLocale } from '@/hooks/useLocale';
 import { useT } from '@/hooks/useT';
 import { useTheme } from '../theme';
 import type { MacroChipKind } from './MacroChip';
+import { Numeric } from './Typography';
 
 export type MacroCardProps = {
   kind: MacroChipKind;
@@ -40,6 +42,7 @@ const LETTER_BY_KIND: Record<MacroChipKind, string> = {
 export function MacroCard({ kind, value, style, testID }: MacroCardProps) {
   const t = useTheme();
   const tr = useT();
+  const { uiLanguage } = useLocale();
   const palette = t.colors.nutrition[kind];
   const subLabel = tr(`common.macros.${kind}` as Parameters<typeof tr>[0]);
 
@@ -62,15 +65,17 @@ export function MacroCard({ kind, value, style, testID }: MacroCardProps) {
         {/* ロール的には Label (P/F/C = マクロ種別の「名前」)。MacroChip と同じ制約
             (fontSize.xs は Label が持たないサイズ、macro毎の色を直接当てる必要) の
             ため <Label> は使わない。 */}
-        <Text
-          style={{
-            fontSize: t.typography.fontSize.xs,
-            fontWeight: t.typography.fontWeight.bold as TextStyle['fontWeight'],
-            color: palette.text,
-          }}
-        >
-          {LETTER_BY_KIND[kind]}
-        </Text>
+        {uiLanguage === 'ja' ? null : (
+          <Text
+            style={{
+              fontSize: t.typography.fontSize.xs,
+              fontWeight: t.typography.fontWeight.bold as TextStyle['fontWeight'],
+              color: palette.text,
+            }}
+          >
+            {LETTER_BY_KIND[kind]}
+          </Text>
+        )}
         <Text
           style={{
             fontSize: t.typography.fontSize.xs,
@@ -81,16 +86,10 @@ export function MacroCard({ kind, value, style, testID }: MacroCardProps) {
           {subLabel}
         </Text>
       </View>
-      <Text
-        style={{
-          fontSize: t.typography.fontSize.md,
-          fontWeight: t.typography.fontWeight.bold as TextStyle['fontWeight'],
-          color: palette.text,
-          marginTop: 2,
-        }}
-      >
-        {Math.round(value)}g
-      </Text>
+      <Numeric size="small" style={{ color: palette.text }}>
+        {Math.round(value)}
+        <Text style={{ fontSize: t.typography.fontSize.sm, fontWeight: t.typography.fontWeight.regular as TextStyle['fontWeight'], letterSpacing: 0 }}>g</Text>
+      </Numeric>
     </View>
   );
 }

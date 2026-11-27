@@ -47,6 +47,7 @@ import {
   useTheme,
   type IconName,
   type Theme,
+  Numeric,
 } from '@/design-system';
 import { useAppState } from '@/providers/app-state-provider';
 import {
@@ -851,7 +852,7 @@ function StepPlan({
           <View style={{ height: 1, backgroundColor: theme.colors.border.subtle }} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Label tone="secondary">{t('onboarding.plan.dailyGoal')}</Label>
-            <Heading size="xl">{recommendation.targetKcal} kcal</Heading>
+            <Numeric size="medium">{recommendation.targetKcal} kcal</Numeric>
           </View>
           <PfcRow
             t={theme}
@@ -992,7 +993,7 @@ function StepPreview({
         <View style={{ height: 1, backgroundColor: theme.colors.border.subtle }} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Label tone="secondary">{t('onboarding.preview.dailyGoal')}</Label>
-          <Heading size="xl">{recommendation.targetKcal} kcal</Heading>
+          <Numeric size="medium">{recommendation.targetKcal} kcal</Numeric>
         </View>
         <PfcRow
           t={theme}

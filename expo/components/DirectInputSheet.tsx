@@ -14,6 +14,7 @@
  * 編集モードはルートパラメータ `editingLogId` で開く (記録一覧から `/direct-input?editingLogId=…`)。
  */
 
+import { numeric } from '@/design-system/tokens/primitives/typography';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -457,8 +458,7 @@ function MacroField({
           styles.macroInput,
           {
             color: t.colors.content.primary,
-            fontSize: t.typography.fontSize['2xl'],
-            fontWeight: t.typography.fontWeight.bold as import('react-native').TextStyle['fontWeight'],
+            ...numeric.small,
           },
         ]}
         accessibilityLabel={accessibilityLabel}

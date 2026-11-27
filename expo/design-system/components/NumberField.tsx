@@ -88,7 +88,8 @@ export function NumberField({
             color: t.colors.content.primary,
             fontSize: t.typography.fontSize[size],
             lineHeight: t.typography.lineHeight[size],
-            fontWeight: t.typography.fontWeight.bold as TextStyle['fontWeight'],
+            // 大きい数値は細字 (Numeric と同じ)
+            fontWeight: t.typography.fontWeight.light as TextStyle['fontWeight'],
             letterSpacing: t.typography.letterSpacing.tighter,
             // web: <input> はデフォルトでUA既定幅(≒20文字ぶん)を取ってしまい、
             // minWidthだけでは上書きされない。widthを明示してブラウザ既定を殺す。
@@ -107,7 +108,7 @@ export function NumberField({
           style={{
             color: t.colors.content.secondary,
             fontSize: compact ? t.typography.fontSize.sm : t.typography.fontSize.lg,
-            fontWeight: t.typography.fontWeight.semibold as TextStyle['fontWeight'],
+            fontWeight: t.typography.fontWeight.regular as TextStyle['fontWeight'],
           }}
         >
           {suffix}

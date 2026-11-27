@@ -12,7 +12,7 @@ import type { TextInputInstance } from 'react-native';
 
 import { Caption, SheetScreen, useTheme } from '@/design-system';
 import { radius } from '@/design-system/tokens/primitives/radius';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { fontSize as fs, numeric } from '@/design-system/tokens/primitives/typography';
 import { useT } from '@/hooks/useT';
 import { useAppState } from '@/providers/app-state-provider';
 
@@ -108,6 +108,6 @@ export default function RecordBodyRoute() {
 
 const styles = StyleSheet.create({
   inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, paddingHorizontal: 16, paddingVertical: 16 },
-  input: { flex: 1, fontSize: fs['3xl'], fontWeight: '700' },
-  suffix: { fontSize: fs.md, fontWeight: '700' },
+  input: { flex: 1, ...numeric.large },
+  suffix: { fontSize: fs.md, fontWeight: '400' },
 });

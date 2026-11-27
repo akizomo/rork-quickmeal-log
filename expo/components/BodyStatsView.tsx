@@ -15,7 +15,7 @@ import { useRouter } from 'expo-router';
 
 import { useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { fontSize as fs, numeric } from '@/design-system/tokens/primitives/typography';
 import { useAppState } from '@/providers/app-state-provider';
 import { useUnitSystem } from '@/hooks/useUnitSystem';
 import { toDisplayWeight, weightSuffix } from '@/utils/units';
@@ -747,8 +747,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   cardCurrent: {
-    fontSize: fs['3xl'],
-    fontWeight: '700',
+    ...numeric.medium,
   },
   cardUnit: {
     fontSize: fs.md,

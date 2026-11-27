@@ -5,8 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { deriveTargetCellFromDirection } from '@/constants/body-matrix';
 import { PACE_OPTIONS } from '@/constants/onboarding';
-import { Body, Button, Caption, Card, Heading, Icon, Label, MacroCard, Overline, useTheme } from '@/design-system';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { Body, Button, Caption, Card, Icon, Label, MacroCard, Overline, useTheme, Numeric } from '@/design-system';
+import { numeric } from '@/design-system/tokens/primitives/typography';
 import { useAppState } from '@/providers/app-state-provider';
 import { SourcesLink } from '@/components/SourcesLink';
 import { useT } from '@/hooks/useT';
@@ -418,7 +418,7 @@ export default function GoalEditRoute() {
 
                   <View style={[styles.hr, { backgroundColor: theme.colors.border.subtle }]} />
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-                    <Heading size="3xl">{card.targetKcal}</Heading>
+                    <Numeric size="large">{card.targetKcal}</Numeric>
                     <Caption tone="secondary" style={{ marginBottom: 8 }}>{t('common.unit.kcalPerDay')}</Caption>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -475,7 +475,7 @@ function MetricBlock({ label, value, unit }: { label: string; value: string; uni
     <View style={styles.metricBlock}>
       <Label size="sm" tone="secondary">{label}</Label>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-        <Heading size="2xl">{value}</Heading>
+        <Numeric size="small">{value}</Numeric>
         <Caption tone="secondary">
           {unit}
         </Caption>
@@ -613,8 +613,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   metricInput: {
-    fontSize: fs['2xl'],
-    fontWeight: '300',
+    ...numeric.small,
     padding: 0,
     width: 64,
   },

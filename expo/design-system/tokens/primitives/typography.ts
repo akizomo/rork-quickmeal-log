@@ -31,6 +31,8 @@ export const fontFamily = {
 } as const;
 
 export const fontWeight = {
+  /** 主役の大きい数字 (numeric) だけに使う */
+  light: '300',
   regular: '400',
   medium: '500',
   semibold: '600',
@@ -63,14 +65,20 @@ export const lineHeight = {
 
 /**
  * 主役の大きい数字。ホームの「のこり」を基準に、細字で軽く見せる (2026-11-26)。
- *   hero  = 画面の主役 1 つだけ (ホーム / ログ・収支のページ)
- *   large = 集計の主役 (実績の期間平均など)
- * 本文の文字はこれを使わない。
+ *   hero   = 画面の主役 1 つだけ (ホーム / ログ・収支のページ)
+ *   large  = カードや画面でいちばん大きい値 (目標カロリー・期間平均・量の入力)
+ *   medium = 一段下の大きい値 (体重のカード・運動の合計・量の直接入力)
+ *   small  = 並べて比べる値 (内訳・目標の指標)
+ * 本文の文字はこれを使わない。画面側は design-system の `Numeric` を使う (太さは変えない)。
  */
 export const numeric = {
   hero:  { fontSize: 64, lineHeight: 68, fontWeight: '300', letterSpacing: -2 },
   large: { fontSize: 44, lineHeight: 50, fontWeight: '300', letterSpacing: -1 },
+  medium: { fontSize: 34, lineHeight: 40, fontWeight: '300', letterSpacing: -0.8 },
+  small: { fontSize: 24, lineHeight: 30, fontWeight: '300', letterSpacing: -0.3 },
 } as const;
+
+export type NumericToken = keyof typeof numeric;
 
 export const letterSpacing = {
   tighter: -0.8,
