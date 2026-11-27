@@ -94,6 +94,8 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
   /** 各項目の「選ばれていないとき」の幅。寄せる先を、並べ直しを待たずに計算するため */
   const restWidths = useRef<Record<string, number>>({});
   const placed = useRef(false);
+  /** 開いた時点で左へ寄せる項目 (中央の組の選択中) の位置と、測ったときの組 */
+  const homeAt = useRef<{ copy: number; x: number } | null>(null);
   /** 直前に押された組。同じ組の位置へ寄せる (押したものがそのまま左へ来る) */
   const pressedCopy = useRef<number | null>(null);
   const viewport = useRef(0);
@@ -108,6 +110,20 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
       placed.current = false;
       setLoop(true);
     }
+  };
+
+  /**
+   * 開いた時点 (検索や記録の編集から開いた場合も) は、動きを付けずに選択中へ合わせる。
+   * 中身の幅がそこまで広がる前に寄せると端で止められるので、位置と幅の両方がそろってから寄せる
+   */
+  const place = () => {
+    if (placed.current || homeAt.current?.copy !== home || viewport.current === 0) return;
+    // ループに切り替わる前の1組は、位置合わせに使わない
+    if (!loop && content.current > viewport.current + 1) return;
+    const x = Math.max(0, homeAt.current.x - HEADLINE_PEEK);
+    if (content.current < x + viewport.current) return;
+    placed.current = true;
+    requestAnimationFrame(() => scroll.current?.scrollTo({ x, animated: false }));
   };
 
   /** 選択がいまの値のときの、項目1つの幅 */
@@ -148,8 +164,8 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
       showsHorizontalScrollIndicator={false}
       style={[styles.headlineScroll, style]}
       contentContainerStyle={[styles.headlineRow, { gap, paddingRight: loop ? 0 : t.spacing['4'] }]}
-      onLayout={(e) => { viewport.current = e.nativeEvent.layout.width; decideLoop(); }}
-      onContentSizeChange={(w) => { content.current = w; decideLoop(); }}
+      onLayout={(e) => { viewport.current = e.nativeEvent.layout.width; decideLoop(); place(); }}
+      onContentSizeChange={(w) => { content.current = w; decideLoop(); place(); }}
       onMomentumScrollEnd={(e) => recenter(e.nativeEvent.contentOffset.x)}
       onScrollEndDrag={(e) => {
         // 勢いがあるうちは置き直さない (流れが止まる)。止めて離したときだけここで置き直す
@@ -174,10 +190,9 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, style
                 }
                 restWidths.current[item.key] ??=
                   (width - (item.emoji ? HEADLINE_EMOJI_WIDTH : 0)) * (HEADLINE_REST / HEADLINE_SELECTED);
-                // 開いた時点 (検索や記録の編集から開いた場合) は、動きを付けずに合わせる
-                if (!placed.current && isHome) {
-                  scroll.current?.scrollTo({ x: Math.max(0, x - HEADLINE_PEEK), animated: false });
-                  placed.current = true;
+                if (isHome) {
+                  homeAt.current = { copy, x };
+                  place();
                 }
               }}
               style={({ pressed }) => [styles.headlineTab, pressed && { opacity: 0.6 }]}
