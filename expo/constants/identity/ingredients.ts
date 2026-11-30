@@ -2059,7 +2059,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     label: 'フラペ・タピオカ系',
     primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
     defaultMacro: { kcal: 280, protein: 5, fat: 10, carbs: 50 },
-    referenceDescription: 'フラペチーノ・タピオカミルクティーなど、生クリームやトッピングでこってり甘い飲み物',
+    referenceDescription: 'フローズンドリンク・タピオカミルクティーなど、生クリームやトッピングでこってり甘い飲み物',
     amount: { unit: 'ml', default: 350, step: 10, chips: [{ label: 'S/Short', value: 240 }, { label: 'M/Tall', value: 350 }, { label: 'L/Grande', value: 470 }] },
     searchTags: ['フラペチーノ', 'タピオカ', 'ミルクティー', 'シェイク', 'スタバ'],
   },

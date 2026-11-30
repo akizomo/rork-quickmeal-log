@@ -81,7 +81,7 @@ export const US_SEARCH_ALIASES: Record<string, string[]> = {
   'us_energy_drink/sugar_free': ['zero sugar energy drink'],
   'us_coffee_drink/black': ['black coffee', 'americano', 'iced americano', 'espresso', 'drip coffee', 'regular coffee', 'filter coffee', 'brewed coffee', 'plain coffee'],
   'us_coffee_drink/latte': ['cappuccino', 'mocha', 'macchiato', 'caramel macchiato', 'flat white', 'pumpkin spice latte', 'psl', 'iced latte', 'chai latte', 'matcha latte', 'starbucks latte', 'hot chocolate'],
-  'us_coffee_drink/frappuccino': ['mocha frappuccino', 'caramel frappuccino', 'starbucks frappuccino', 'blended coffee', 'frappe'],
+  'us_coffee_drink/frappuccino': ['frappuccino', 'mocha frappuccino', 'caramel frappuccino', 'starbucks frappuccino', 'blended coffee', 'frappe'],
   'us_coffee_drink/iced_coffee': ['cold brew', 'nitro cold brew', 'dunkin iced coffee'],
   'us_smoothie': ['fruit smoothie', 'acai bowl', 'smoothie bowl'],
   'us_smoothie/fruit_blend': ['fruit smoothie'],

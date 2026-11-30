@@ -20,7 +20,8 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     label: 'Cheeseburger',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
     defaultMacro: { kcal: 520, protein: 30, fat: 28, carbs: 40 },
-    referenceDescription: "1 burger with bun (McDonald's QPC basis)",
+    // 数値の基準 (画面には出さない): 1 burger with bun (McDonald's QPC basis)
+    referenceDescription: '1 quarter-pound burger with cheese + bun',
     amount: {
       unit: 'piece',
       default: 1,
@@ -52,7 +53,8 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     label: 'Chicken Sandwich',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
     defaultMacro: { kcal: 540, protein: 30, fat: 25, carbs: 46 },
-    referenceDescription: '1 sandwich (Chick-fil-A / Popeyes basis)',
+    // 数値の基準 (画面には出さない): 1 sandwich (Chick-fil-A / Popeyes basis)
+    referenceDescription: '1 chicken sandwich with bun',
     amount: { unit: 'piece', default: 1, chips: [{ label: 'Half', value: 0.5 }, { label: 'Whole', value: 1 }] },
     attributes: [
       { key: 'crispy', label: 'Crispy', isDefault: true },
@@ -65,7 +67,8 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     label: 'Deli Sub / Hoagie',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
     defaultMacro: { kcal: 400, protein: 22, fat: 14, carbs: 46 },
-    referenceDescription: '1 6-inch sub (Subway basis)',
+    // 数値の基準 (画面には出さない): 1 6-inch sub (Subway basis)
+    referenceDescription: '1 6-inch sub',
     amount: { unit: 'piece', default: 1, chips: [{ label: '6"', value: 1 }, { label: '12"', value: 2 }] },
     attributes: [
       { key: 'turkey', label: 'Turkey', isDefault: true },
@@ -138,7 +141,8 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
     label: 'Pizza',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 480, protein: 20, fat: 22, carbs: 50 },
-    referenceDescription: '2 slices (Domino\'s basis)',
+    // 数値の基準 (画面には出さない): 2 slices (Domino's basis)
+    referenceDescription: '2 slices, pepperoni',
     amount: {
       unit: 'slice',
       default: 2,
@@ -175,7 +179,8 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
     label: 'Pasta — Tomato / Marinara',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 600, protein: 20, fat: 18, carbs: 90 },
-    referenceDescription: '1 plate (Olive Garden basis)',
+    // 数値の基準 (画面には出さない): 1 plate (Olive Garden basis)
+    referenceDescription: '1 restaurant plate',
     amount: {
       unit: 'percent',
       default: 100,
@@ -188,7 +193,8 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
     label: 'Pasta — Alfredo / Cream',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 900, protein: 22, fat: 62, carbs: 66 },
-    referenceDescription: '1 plate (Olive Garden Fettuccine Alfredo)',
+    // 数値の基準 (画面には出さない): 1 plate (Olive Garden Fettuccine Alfredo)
+    referenceDescription: '1 restaurant plate (fettuccine alfredo)',
     amount: {
       unit: 'percent',
       default: 100,
@@ -201,7 +207,8 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
     label: 'Pasta — Meat Sauce',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 800, protein: 35, fat: 43, carbs: 69 },
-    referenceDescription: '1 plate (Olive Garden basis)',
+    // 数値の基準 (画面には出さない): 1 plate (Olive Garden basis)
+    referenceDescription: '1 restaurant plate',
     amount: {
       unit: 'percent',
       default: 100,
@@ -227,7 +234,8 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
     label: 'Lasagna',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 520, protein: 29, fat: 28, carbs: 36 },
-    referenceDescription: '1 serving / 1 piece (Olive Garden basis)',
+    // 数値の基準 (画面には出さない): 1 serving / 1 piece (Olive Garden basis)
+    referenceDescription: '1 restaurant serving / 1 piece',
     amount: {
       unit: 'percent',
       default: 100,
@@ -247,7 +255,8 @@ const BUCKET_CHICKEN: Identity[] = [
     label: 'Fried Chicken',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
     defaultMacro: { kcal: 550, protein: 45, fat: 35, carbs: 18 },
-    referenceDescription: '2 pieces (breast + thigh, Popeyes basis)',
+    // 数値の基準 (画面には出さない): 2 pieces (breast + thigh, Popeyes basis)
+    referenceDescription: '2 pieces (breast + thigh)',
     amount: {
       unit: 'piece',
       default: 2,
@@ -268,7 +277,8 @@ const BUCKET_CHICKEN: Identity[] = [
     label: 'Chicken Tenders / Nuggets',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
     defaultMacro: { kcal: 400, protein: 30, fat: 20, carbs: 22 },
-    referenceDescription: '4 tenders / 8 nuggets (Chick-fil-A basis)',
+    // 数値の基準 (画面には出さない): 4 tenders / 8 nuggets (Chick-fil-A basis)
+    referenceDescription: '4 tenders / 8 nuggets',
     amount: {
       unit: 'piece',
       default: 4,
@@ -286,7 +296,8 @@ const BUCKET_CHICKEN: Identity[] = [
     label: 'Chicken Wings',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
     defaultMacro: { kcal: 500, protein: 40, fat: 35, carbs: 6 },
-    referenceDescription: '6 wings (Buffalo Wild Wings basis)',
+    // 数値の基準 (画面には出さない): 6 wings (Buffalo Wild Wings basis)
+    referenceDescription: '6 wings',
     amount: {
       unit: 'piece',
       default: 6,
@@ -343,7 +354,8 @@ const BUCKET_MEXICAN: Identity[] = [
     label: 'Burrito',
     primaryHome: { tab: 'dish', bucket: 'mexican' },
     defaultMacro: { kcal: 1000, protein: 45, fat: 38, carbs: 110 },
-    referenceDescription: '1 burrito (Chipotle chicken burrito basis)',
+    // 数値の基準 (画面には出さない): 1 burrito (Chipotle chicken burrito basis)
+    referenceDescription: '1 large burrito',
     amount: { unit: 'piece', default: 1, chips: [{ label: 'Half', value: 0.5 }, { label: 'Whole', value: 1 }] },
     attributes: [
       { key: 'chicken', label: 'Chicken', isDefault: true },
@@ -360,7 +372,8 @@ const BUCKET_MEXICAN: Identity[] = [
     label: 'Tacos',
     primaryHome: { tab: 'dish', bucket: 'mexican' },
     defaultMacro: { kcal: 510, protein: 24, fat: 30, carbs: 36 },
-    referenceDescription: '3 tacos (Taco Bell / street taco basis)',
+    // 数値の基準 (画面には出さない): 3 tacos (Taco Bell / street taco basis)
+    referenceDescription: '3 tacos',
     amount: {
       unit: 'piece',
       default: 3,
@@ -408,7 +421,8 @@ const BUCKET_MEXICAN: Identity[] = [
     label: 'Burrito Bowl',
     primaryHome: { tab: 'dish', bucket: 'mexican' },
     defaultMacro: { kcal: 700, protein: 40, fat: 25, carbs: 75 },
-    referenceDescription: '1 bowl (Chipotle chicken bowl basis)',
+    // 数値の基準 (画面には出さない): 1 bowl (Chipotle chicken bowl basis)
+    referenceDescription: '1 large bowl',
     amount: {
       unit: 'percent',
       default: 100,
@@ -716,7 +730,8 @@ const BUCKET_ASIAN_TAKEOUT: Identity[] = [
     label: 'Chinese Combo Plate',
     primaryHome: { tab: 'dish', bucket: 'asian_takeout' },
     defaultMacro: { kcal: 890, protein: 26, fat: 40, carbs: 107 },
-    referenceDescription: '1 combo (Orange Chicken + Fried Rice, Panda Express basis)',
+    // 数値の基準 (画面には出さない): 1 combo (Orange Chicken + Fried Rice, Panda Express basis)
+    referenceDescription: '1 combo (entrée + fried rice)',
     amount: {
       unit: 'percent',
       default: 100,
@@ -734,7 +749,8 @@ const BUCKET_ASIAN_TAKEOUT: Identity[] = [
     label: 'Lo Mein / Fried Rice',
     primaryHome: { tab: 'dish', bucket: 'asian_takeout' },
     defaultMacro: { kcal: 650, protein: 18, fat: 22, carbs: 95 },
-    referenceDescription: '1 plate (Panda Express chow mein / fried rice basis)',
+    // 数値の基準 (画面には出さない): 1 plate (Panda Express chow mein / fried rice basis)
+    referenceDescription: '1 plate (chow mein / fried rice)',
     amount: {
       unit: 'percent',
       default: 100,
@@ -865,7 +881,8 @@ const BUCKET_BREAKFAST: Identity[] = [
     label: 'Pancakes / Waffles',
     primaryHome: { tab: 'dish', bucket: 'breakfast' },
     defaultMacro: { kcal: 600, protein: 14, fat: 22, carbs: 88 },
-    referenceDescription: '3 pancakes + syrup (IHOP basis)',
+    // 数値の基準 (画面には出さない): 3 pancakes + syrup (IHOP basis)
+    referenceDescription: '3 pancakes + syrup',
     amount: {
       unit: 'percent',
       default: 100,
@@ -885,7 +902,8 @@ const BUCKET_BREAKFAST: Identity[] = [
     label: 'Breakfast Sandwich',
     primaryHome: { tab: 'dish', bucket: 'breakfast' },
     defaultMacro: { kcal: 470, protein: 21, fat: 30, carbs: 28 },
-    referenceDescription: '1 sandwich (Sausage Egg McMuffin basis)',
+    // 数値の基準 (画面には出さない): 1 sandwich (Sausage Egg McMuffin basis)
+    referenceDescription: '1 sandwich (egg + sausage + cheese on an English muffin)',
     amount: { unit: 'piece', default: 1, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }] },
     attributes: [
       { key: 'biscuit', label: 'Biscuit', isDefault: true },

@@ -1183,12 +1183,13 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     },
     attributes: [
       { key: 'latte', label: 'Latte', isDefault: true },
-      { key: 'frappuccino', label: 'Frappuccino', factor: { kcal: 1.3, fat: 1.6, carbs: 1.4 } },
+      { key: 'frappuccino', label: 'Frozen Blended', factor: { kcal: 1.3, fat: 1.6, carbs: 1.4 } },
       { key: 'iced_coffee', label: 'Iced Coffee', factor: { kcal: 0.3, protein: 0.4, fat: 0.35, carbs: 0.35 } },
       // ブラックコーヒー (砂糖・ミルクなし)。ラテの 2% の 5 kcal。飲み物のログで「ほぼ 0 kcal」を選べる
       { key: 'black', label: 'Black Coffee', factor: { kcal: 0.02, protein: 0.1, fat: 0, carbs: 0.02 } },
     ],
-    searchTags: ['coffee', 'latte', 'frappuccino', 'iced latte', 'specialty coffee', 'Starbucks'],
+    // frappuccino は種類 (Frozen Blended) の別名に置く — ここに置くと種類より先に着地する
+    searchTags: ['coffee', 'latte', 'iced latte', 'specialty coffee', 'Starbucks'],
   },
   {
     id: 'us_energy_drink',
