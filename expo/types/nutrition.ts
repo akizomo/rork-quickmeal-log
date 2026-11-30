@@ -227,10 +227,10 @@ export interface AppSettings {
    */
   healthConnectSeenAtISO?: string | null;
   /**
-   * PRD §6.5.2: 詳細シートの「記録時の安心ヒント」(20〜30kcalの差は気にしなくていい) を
-   * 表示した時刻。`null` の間は次に詳細シートを開いたときに一度だけ出す。
+   * PRD §6.5.2: ホームの操作の案内 (タップ / 長押し) をこれから出す。初めて登録を終えたときに true になり、
+   * 最後まで進むと false。未設定の既存ユーザーには出さない。
    */
-  roughHintSeenAtISO?: string | null;
+  homeTourPending?: boolean;
   /**
    * v1.7+: 最後に Health 同期が成功した時刻 (ISO)。
    * foreground 復帰時の自動再同期スロットル (5分) 判定に使う。
@@ -274,7 +274,7 @@ export interface AppSettings {
   frequentHidden?: string[];
   /**
    * ⭐️ をシートで初めて押したとき、結果を伝える吹き出しを出した時刻。`null` の間は最初の1回だけ出す。
-   * 押すたびに出るとうるさいので、生涯1回 (roughHintSeenAtISO と同じ扱い)。
+   * 押すたびに出るとうるさいので、生涯1回。
    */
   pinNoticeSeenAtISO?: string | null;
   /** My食品 (PRD §6.5.4)。数値入力した名前つきの食品。Identity 辞書の外に置く。並びは lastUsedAtISO (最近使った順)。 */

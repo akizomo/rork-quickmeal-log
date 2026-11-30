@@ -310,7 +310,6 @@ export function buildStoreDemoState(now: Date = new Date(), region: StoreDemoReg
     onboardingCompletedAtISO: createdAtISO,
     paywallSeenAtISO: createdAtISO,
     healthConnectSeenAtISO: createdAtISO,
-    roughHintSeenAtISO: createdAtISO,
     widgetNudgeDismissedAtISO: createdAtISO,
     widgetIntroSeenAtISO: createdAtISO,
     subscriptionStatus: 'active',

@@ -10,6 +10,7 @@ import { DaySummary } from '@/components/DaySummary';
 import { HomeSummaryContext } from '@/components/home-summary-context';
 import { DayLogBottomSheet, FULL_RATIO, PEEK_HEIGHT_PX, type DayLogBottomSheetRef, type LogPageMode } from '@/components/DayLogBottomSheet';
 import { HomeDatePager, type HomeDatePagerRef } from '@/components/HomeDatePager';
+import { HomeTour } from '@/components/HomeTour';
 import { HomeWater } from '@/components/HomeWater';
 import { SpringFill } from '@/components/motion/SpringFill';
 import { SwipedContext, useSwipeGuard } from '@/components/swipe-guard';
@@ -474,6 +475,7 @@ export function HomeScreen() {
         </GestureDetector>
       ) : null}
       <UndoToast />
+      <HomeTour />
     </View>
     </HomeSummaryContext.Provider>
   );

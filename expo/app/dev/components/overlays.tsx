@@ -18,6 +18,7 @@ import {
   Dialog,
   Heading,
   IconButton,
+  Spotlight,
   Toast,
   useTheme,
   type Theme,
@@ -37,6 +38,7 @@ export default function OverlaysScreen() {
         <DialogSection t={t} />
         <BottomSheetSection t={t} />
         <CalloutSection t={t} />
+        <SpotlightSection t={t} />
         <ToastSection t={t} />
       </ScrollView>
     </>
@@ -237,6 +239,40 @@ function ToastSection({ t }: { t: Theme }) {
   );
 }
 
+// ---------- Spotlight ----------
+function SpotlightSection({ t }: { t: Theme }) {
+  const [step, setStep] = useState(0);
+  const hole = { x: t.spacing['5'], y: 150, width: 120, height: 64 };
+
+  return (
+    <Section title="Spotlight" t={t}>
+      <Caption>
+        画面を暗くして1か所だけ明るく残す幕。指はすべて受け止める。初回のホームの操作案内で使い、吹き出し (Callout の meta と action) を children として上に置く。
+      </Caption>
+
+      <View style={{ height: 240, backgroundColor: t.colors.surface.sunken, borderRadius: t.radius.md, overflow: 'hidden' }}>
+        <View
+          style={{ position: 'absolute', left: hole.x, top: hole.y, width: hole.width, height: hole.height, borderRadius: t.radius.lg, backgroundColor: t.colors.surface.raised, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Body>指す対象</Body>
+        </View>
+        <Spotlight hole={hole} holeRadius={t.radius.lg}>
+          <View pointerEvents="box-none" style={{ position: 'absolute', left: t.spacing['3'], right: t.spacing['3'], top: 0, height: hole.y - t.spacing['2'], justifyContent: 'flex-end' }}>
+            <Callout
+              visible
+              meta={`${step + 1} / 2`}
+              title={step === 0 ? 'タップでクイック記録' : '長押しでくわしく記録'}
+              message="番号と次へボタンつきの吹き出し。"
+              action={{ label: step === 0 ? '次へ' : 'はじめる', onPress: () => setStep((n) => (n + 1) % 2) }}
+              arrowOffset={hole.x + hole.width / 2 - t.spacing['3']}
+            />
+          </View>
+        </Spotlight>
+      </View>
+    </Section>
+  );
+}
+
 // ---------- Callout ----------
 function CalloutSection({ t }: { t: Theme }) {
   const [visible, setVisible] = useState(true);
@@ -252,8 +288,8 @@ function CalloutSection({ t }: { t: Theme }) {
       <View style={{ gap: t.spacing['4'] }}>
         <Callout
           visible={visible}
-          title="20〜30kcalは、ごはんひと口くらいの差。"
-          message="ざっくりでも、記録を続けるほうがずっと大切です。"
+          title="長押しでくわしく記録"
+          message="種類や量を選んで記録できます。"
           onDismiss={() => setVisible(false)}
           dismissAccessibilityLabel="ヒントを閉じる"
           testID="callout-demo"
@@ -279,8 +315,8 @@ function CalloutSection({ t }: { t: Theme }) {
         footerAccessory={
           <Callout
             visible={sheetOpen}
-            title="20〜30kcalは、ごはんひと口くらいの差。"
-            message="ざっくりでも、記録を続けるほうがずっと大切です。"
+            title="長押しでくわしく記録"
+            message="種類や量を選んで記録できます。"
           />
         }
         primaryAction={{ label: '記録する', onPress: () => setSheetOpen(false) }}

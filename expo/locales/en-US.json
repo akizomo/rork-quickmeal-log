@@ -493,12 +493,19 @@
         },
         "toast": "Added {{label}} to favorites"
       }
-    },
-    "roughHint": {
-      "line1": "A 20–30 kcal gap is about one bite of rice.",
-      "line2": "Keeping a rough log going matters far more.",
-      "closeA11y": "Close tip"
     }
+  },
+  "homeTour": {
+    "tap": {
+      "title": "Tap to quick log",
+      "message": "One tap logs a standard serving."
+    },
+    "hold": {
+      "title": "Hold to log in detail",
+      "message": "Choose the type and amount."
+    },
+    "next": "Next",
+    "done": "Start"
   },
   "logEditor": {
     "addIngredient": "Add ingredient",

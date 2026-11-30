@@ -32,6 +32,8 @@ export { Dialog } from './Dialog';
 export type { DialogProps, DialogAction } from './Dialog';
 export { Callout } from './Callout';
 export type { CalloutProps, CalloutArrowAlign } from './Callout';
+export { Spotlight } from './Spotlight';
+export type { SpotlightProps, SpotlightRect } from './Spotlight';
 export { Toast } from './Toast';
 export type { ToastProps, ToastAction } from './Toast';
 export { MacroChip } from './MacroChip';

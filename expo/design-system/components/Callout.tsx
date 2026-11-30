@@ -2,7 +2,7 @@
  * Callout — 画面上の特定の要素を指す吹き出し (TipKit の popover tip / MD3 の rich tooltip 相当)。
  *
  * 用途: 操作の流れを止めずに、いま見ている要素について一言だけ添える。
- *   例: 詳細シートのフッター kcal を指して「20〜30kcalは、ごはんひと口くらいの差。」(PRD §6.5.2)
+ *   例: 初回のホームで、9ボタンの1つを指して「タップでクイック記録」(PRD §6.5.2)
  *
  * 見た目の規約:
  *   - 面は `surface.inverse` (反転面)。シート/カードの上でも埋もれず、Toast と同じ「一時的に
@@ -10,6 +10,7 @@
  *   - 角丸 `radius.md` / 影 `elevation.md` (ツールチップの役割。CLAUDE.md の影ルール参照)
  *   - 尻尾 (arrow) は下向き固定。吹き出しは対象の「上」に置く前提 (`placement` は今のところ top のみ)
  *   - 閉じるボタンは `IconButton` (tone="inverse")
+ *   - 順に読ませるときは `meta` (「1 / 2」) と `action` (次へ) を渡す。ボタンは右下
  *
  * 位置決めは呼び出し側の責務 (絶対配置のアンカー等)。このコンポーネントは
  * 表示/非表示のフェード+わずかな浮き上がりだけを持つ。
@@ -20,8 +21,9 @@ import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } fr
 
 import { useTheme } from '../theme';
 import { duration, easing } from '../tokens/primitives/motion';
+import { Button } from './Button';
 import { IconButton } from './IconButton';
-import { Body } from './Typography';
+import { Body, Caption } from './Typography';
 
 export type CalloutArrowAlign = 'start' | 'center' | 'end';
 
@@ -37,6 +39,10 @@ export type CalloutProps = {
   arrowAlign?: CalloutArrowAlign;
   /** 尻尾の中心を、吹き出しの左端から何 px の位置に置くか。渡すと `arrowAlign` より優先 (指したい要素の真上に合わせたいとき)。 */
   arrowOffset?: number;
+  /** 1行目の上に小さく添える番号など (例: 「1 / 2」)。 */
+  meta?: string;
+  /** 渡すと右下にボタンを出す (次へ など)。 */
+  action?: { label: string; onPress: () => void; testID?: string };
   /** 渡すと右上に閉じるボタンを出す。 */
   onDismiss?: () => void;
   /** 閉じるボタンの読み上げラベル (onDismiss を渡すときは必須)。 */
@@ -52,6 +58,8 @@ export function Callout({
   title,
   titleEmphasis,
   message,
+  meta,
+  action,
   arrowAlign = 'start',
   arrowOffset,
   onDismiss,
@@ -118,6 +126,7 @@ export function Callout({
         ]}
       >
         <View style={styles.text}>
+          {meta ? <Caption tone="inverseSecondary">{meta}</Caption> : null}
           {title ? (
             titleEmphasis && title.includes(titleEmphasis) ? (
               <Body size="sm" tone="inverse">
@@ -136,6 +145,11 @@ export function Callout({
           <Body size="sm" tone={title ? 'inverseSecondary' : 'inverse'}>
             {message}
           </Body>
+          {action ? (
+            <View style={[styles.action, { marginTop: t.spacing['2'] }]}>
+              <Button label={action.label} variant="raised" size="sm" onPress={action.onPress} testID={action.testID} />
+            </View>
+          ) : null}
         </View>
         {onDismiss ? (
           <IconButton
@@ -170,6 +184,9 @@ const styles = StyleSheet.create({
   },
   text: {
     flex: 1,
+  },
+  action: {
+    alignItems: 'flex-end',
   },
   arrow: {
     width: ARROW_SIZE,

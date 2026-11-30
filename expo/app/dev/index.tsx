@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React from 'react';
+import { useRouter } from 'expo-router';
 import { Alert, DevSettings, Pressable, ScrollView, Text, View } from 'react-native';
 import { Body, Button, Label, useTheme } from '@/design-system';
 import { STORAGE_KEY, useAppState } from '@/providers/app-state-provider';
@@ -15,6 +16,7 @@ const ITEMS: NavItem[] = [
 
 export default function DevHub() {
   const t = useTheme();
+  const router = useRouter();
   const { settings, updateSettingsValues } = useAppState();
 
   return (
@@ -141,6 +143,15 @@ export default function DevHub() {
           }}
         />
       </View>
+
+      <Button
+        label="ホームの操作案内をもう一度"
+        variant="secondary"
+        onPress={() => {
+          updateSettingsValues({ homeTourPending: true });
+          router.dismissTo('/');
+        }}
+      />
 
       <NavList t={t} items={ITEMS} />
     </ScrollView>

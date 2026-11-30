@@ -26,6 +26,7 @@ import { useLocale } from '@/hooks/useLocale';
 import type { BucketDef, BucketKey } from '@/types/identity';
 import { buildRegistry } from '@/constants/identity';
 import { deriveDefaultTab } from '@/utils/quick-log-history';
+import { homeTourTargetRef } from '@/utils/home-tour';
 import { composeFrequentItems, shouldShowFrequentTab, type FrequentItem } from '@/utils/frequent-pins';
 import type { QuickLogTabKey } from '@/types/quick-log';
 
@@ -87,6 +88,7 @@ function QuickLogButton({
   iconSize,
   iconContainerSize,
   labelFontSize,
+  tourTarget,
 }: {
   item: BucketDef;
   mode: 'ingredient' | 'dish';
@@ -94,6 +96,8 @@ function QuickLogButton({
   iconSize: number;
   iconContainerSize: number;
   labelFontSize: number;
+  /** 操作の案内 (HomeTour) が指すキー */
+  tourTarget?: boolean;
 }) {
   const { openIdentityLogSheet, quickLogIdentity } = useAppState();
   const t = useTheme();
@@ -144,6 +148,15 @@ function QuickLogButton({
 
   return (
     <Reanimated.View style={[styles.cell, { height }, pressStyle]}>
+      {/* 案内が位置を測る枠 (キーと同じ大きさ。指は通す) */}
+      {tourTarget ? (
+        <View
+          ref={(node) => { homeTourTargetRef.current = node; }}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+          collapsable={false}
+        />
+      ) : null}
       <Pressable
         onPress={handlePress}
         onPressIn={handlePressIn}
@@ -368,7 +381,10 @@ export const QuickLogSection = memo(function QuickLogSection() {
   }, [showFrequentTab, tr]);
 
   // ⭐️ タブに出ていなければ (ピン留めを外して 0 件になった等)、食材/一皿料理へ戻す
-  const activeTab: QuickLogTabKey = selectedTab === 'frequent' && !showFrequentTab ? selectedMode : selectedTab;
+  // 操作の案内が出る間は、指すキーがある食材タブを出す
+  const activeTab: QuickLogTabKey = settings.homeTourPending
+    ? 'ingredient'
+    : selectedTab === 'frequent' && !showFrequentTab ? selectedMode : selectedTab;
 
   // ⭐️ の並びはタブを開いたときに確定させ、表示中は固定する。
   // 記録のたびに並べ替えると、押したピルが指の下で動いてしまう。
@@ -478,6 +494,7 @@ export const QuickLogSection = memo(function QuickLogSection() {
                   iconSize={iconSize}
                   iconContainerSize={iconContainerSize}
                   labelFontSize={labelFontSize}
+                  tourTarget={mode === 'ingredient' && rowIndex === 0 && colIndex === 0}
                 />
               </View>
             ))}

@@ -155,7 +155,7 @@ function migrateSettings(raw: Partial<AppSettings> | undefined): AppSettings {
     onboardingCompletedAtISO: raw?.onboardingCompletedAtISO ?? null,
     paywallSeenAtISO: raw?.paywallSeenAtISO ?? null,
     healthConnectSeenAtISO: raw?.healthConnectSeenAtISO ?? null,
-    roughHintSeenAtISO: raw?.roughHintSeenAtISO ?? null,
+    homeTourPending: raw?.homeTourPending ?? false,
     lastHealthSyncAtISO: raw?.lastHealthSyncAtISO ?? null,
     quickLogHistory: castHistoryMap(raw?.quickLogHistory),
     tabUsageCounts: raw?.tabUsageCounts ?? { ingredient: 0, dish: 0, frequent: 0 },
@@ -988,12 +988,6 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     persist(profile, logs, next, weights, bodyFatEntries);
   }, [bodyFatEntries, logs, persist, profile, settings, weights]);
 
-  const markRoughHintSeen = useCallback(() => {
-    const next: AppSettings = { ...settings, roughHintSeenAtISO: new Date().toISOString() };
-    setSettings(next);
-    persist(profile, logs, next, weights, bodyFatEntries);
-  }, [bodyFatEntries, logs, persist, profile, settings, weights]);
-
   const startTrial = useCallback(() => {
     const startedAtISO = new Date().toISOString();
     const next: AppSettings = {
@@ -1062,6 +1056,8 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
       onboardingCompleted: true,
       onboardingStep: 0,
       onboardingCompletedAtISO: settings.onboardingCompletedAtISO ?? new Date().toISOString(),
+      // 初めて登録を終えた人にだけ、ホームで操作の案内を1回出す
+      homeTourPending: settings.onboardingCompleted ? settings.homeTourPending : true,
     };
     setSettings(next);
     persist(profile, logs, next, weights, bodyFatEntries);
@@ -1846,7 +1842,6 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     markIntroSeen,
     markPaywallSeen,
     markHealthConnectSeen,
-    markRoughHintSeen,
     completePurchase,
     startTrial,
     restorePurchase,
