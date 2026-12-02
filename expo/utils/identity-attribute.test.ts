@@ -8,6 +8,7 @@
 import { resolveLog } from './identity-resolver';
 import { getIdentity } from '@/constants/identity';
 import {
+  prefersAltAmount,
   getEffectiveAltAmountSpec,
   getEffectiveAmountSpec,
   getEffectiveDefaultAddonIds,
@@ -72,7 +73,7 @@ describe('getIncludedAddonIds', () => {
 describe('getEffectiveAmountSpec', () => {
   it('種類に量上書きが無ければ Identity.amount を返す', () => {
     const mochi = getIdentity('mochi')!;
-    expect(getEffectiveAmountSpec(mochi, 'dango')).toBe(mochi.amount);
+    expect(getEffectiveAmountSpec(mochi, 'mochi')).toBe(mochi.amount);
   });
 
   it('ベーグルは piece 単位・1個 に切り替わる', () => {
@@ -134,9 +135,24 @@ describe('getEffectiveAltAmountSpec', () => {
     expect(getEffectiveAltAmountSpec(fried, 'karaage_mune')?.unit).toBe('piece');
   });
 
-  it('とんかつ等 altAmount 未定義の種類は undefined', () => {
+  it('altAmount 未定義の種類 (メンチカツ等) は undefined', () => {
     const fried = getIdentity('fried_main')!;
-    expect(getEffectiveAltAmountSpec(fried, 'tonkatsu')).toBeUndefined();
+    expect(getEffectiveAltAmountSpec(fried, 'menchi')).toBeUndefined();
+  });
+
+  // 2026-12-02: カツは枚に加えて g でも入れられる。主単位が「枚」なので gramsPerUnit は g 1つあたりの枚数
+  it('ロースかつは g でも入れられ、150g = 1枚', () => {
+    const fried = getIdentity('fried_main')!;
+    const alt = getEffectiveAltAmountSpec(fried, 'tonkatsu')!;
+    expect(alt.unit).toBe('g');
+    expect(150 * alt.gramsPerUnit).toBeCloseTo(1, 5);
+  });
+
+  it('唐揚げはふだん個数で開く (保存は g)', () => {
+    const fried = getIdentity('fried_main')!;
+    expect(prefersAltAmount(fried, 'karaage_momo')).toBe(true);
+    expect(getEffectiveAmountSpec(fried, 'karaage_momo').unit).toBe('g');
+    expect(prefersAltAmount(fried, 'tonkatsu')).toBe(false);
   });
 
   it('属性キー未指定なら undefined', () => {

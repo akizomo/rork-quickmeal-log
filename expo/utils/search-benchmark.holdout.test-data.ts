@@ -23,7 +23,7 @@ export const HOLDOUT_CORPUS: Item[] = [
   ]),
   ...C('肉魚卵大豆', 'base', [
     ['胸肉', 'chicken_lean'], ['むね肉', 'chicken_lean'], ['鶏ささみ', 'chicken_lean'], ['豚ヒレ', 'red_meat'], ['牛もも', 'red_meat'],
-    ['牛バラ', 'beef_pork_fatty/bara_beef'], ['カルビ', ['beef_pork_fatty/bara_beef', 'beef_pork_fatty']], ['いわし', 'fatty_fish/iwashi'], ['さんま', 'fatty_fish/sanma'],
+    ['牛バラ', 'beef_pork_fatty/bara_beef'], ['カルビ', ['beef_pork_fatty/bara_beef', 'beef_pork_fatty']], ['いわし', 'fatty_fish'], ['さんま', 'fatty_fish'],
     ['ひらめ', 'white_fish'], ['えび', 'seafood_lean'], ['ほたて', 'seafood_lean'],
     ['あさり', 'seafood_lean'], ['かに', 'seafood_lean'], ['生卵', 'egg'], ['卵白', 'egg/white'], ['卵黄', 'egg/yolk'],
     ['玉子焼き', 'egg[omelet]'], ['だし巻き卵', 'egg[omelet]'], ['木綿豆腐', 'tofu/firm'], ['絹豆腐', 'tofu/silken'], ['高野豆腐', 'tofu/koya'],
@@ -92,7 +92,7 @@ export const HOLDOUT_CORPUS: Item[] = [
     ['全粒粉パン', 'bread/whole'], ['クロワッサンサンド', ['bread_rich/croissant', 'cold_sand']], ['冷凍うどん', ['udon', 'noodle_udon/udon']], ['バターロール', ['bread', 'bread_rich']],
   ]),
   ...C('肉魚卵大豆', 'base', [
-    ['ブリ', 'fatty_fish/buri'], ['サバの塩焼き', ['fatty_fish[grilled]', 'fatty_fish/saba']], ['鮭の塩焼き', ['fatty_fish[grilled]', 'fatty_fish/salmon']], ['カレイの煮付け', ['white_fish[nizuke]', 'white_fish']],
+    ['ブリ', 'fatty_fish'], ['サバの塩焼き', ['fatty_fish[grilled]', 'fatty_fish']], ['鮭の塩焼き', ['fatty_fish[grilled]', 'fatty_fish/salmon']], ['カレイの煮付け', ['white_fish[nizuke]', 'white_fish']],
     ['牛ステーキ', 'meat_solo/steak'], ['豚ロース肉', ['beef_pork/pork', 'red_meat']], ['鶏のささみ', 'chicken_lean'], ['ゆでたまご', ['egg[boiled]', 'egg']], ['生たまご', 'egg'],
     ['炒り卵', 'egg[omelet]'], ['厚焼き玉子', 'egg[omelet]'], ['冷凍餃子', 'tenshin/gyoza'], ['豆腐ハンバーグ', ['meat_solo/hamburg', 'tofu']],
   ]),

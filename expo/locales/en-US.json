@@ -476,7 +476,7 @@
     "deleteTitle": "Delete entry",
     "deleteMessage": "Delete this entry?",
     "switchToG": "Log by grams",
-    "switchToCount": "Log by count",
+    "switchToUnit": "Log by {{unit}}",
     "usualAmount": "Usual",
     "amountRefPrefix": "Reference",
     "pin": {

@@ -98,8 +98,10 @@ const KNOWN_UNREACHABLE: Record<string, string> = {
   'burger/cheese:チーズ': 'チーズそのもの (cheese) に着地',
   'cold_sand/tuna:ツナ': 'ツナ缶 (canned_lean_fish) に着地',
   'pizza_seafood/shrimp:海老': 'エビそのもの (seafood_lean) に着地',
-  'sashimi/white_fish:白身魚': '白身魚そのもの (white_fish/white) に着地。刺身は「白身魚の刺身」等',
-  'sashimi/white_fish:しろみざかな': '同上',
+  'sashimi/white_fish:しろみざかな': '白身魚そのもの (white_fish/white) に着地。刺身は「白身魚の刺身」等',
+  // 種類名を「豚（ロース・肩ロース等）」→「豚」にした (例は説明欄へ)。1文字の「豚」はバラ（豚）と同点で、
+  // どちらに寄せても誤差は脂質のみ。「豚ロース」「豚肉」等の複合語で辿り着く
+  'beef_pork/pork:豚': '牛・豚 (高脂) のバラ（豚）に着地。豚ロース等の複合語で着地する',
   'soup/western:コンソメ': '野菜スープ (コンソメ系の基準) に着地。どちらも同じ「汁物」で取り違えの害は小さい',
 };
 

@@ -376,6 +376,57 @@ export const PURE_ADDONS: Addon[] = [
   // ---- Oden (おでん) items ----
   // 鍋もの (種類=おでん) の器に乗せる具。注文するときの名前で並べ、1単位 = おでんの具1個。
   // 練り物の値は `nerimono` と同じ成分表(八訂)の値を、おでんの1個の量に掛けたもの。
+  // おでんは具を「− n ＋」で数えて入れる (CountedSpec、2026-12-02)。具の名前を並べると
+  // 「この具が無い」が終わらないため、栄養の比率がそろう**具の種類**で5つに括る
+  // (焼鳥は脂の量の1軸で括ったが、おでんは具ごとに P/F/C の比率がはっきり違うため種類で括る)。
+  // 値は下の個別の具 (成分表(八訂)を具1個の量に掛けたもの) の平均の目安。照合未実施。
+  {
+    id: 'oden_light',
+    label: '野菜・こんにゃく',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: '大根・しらたき・昆布など',
+    // 大根1切 20 / こんにゃく・しらたき・昆布 5 (大根が多い前提で寄せる)
+    addedMacro: { kcal: 15, protein: 0.5, fat: 0.1, carbs: 3 },
+    allowedIdentityIds: ['nabe'],
+  },
+  {
+    id: 'oden_nerimono',
+    label: '練り物',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: 'ちくわ・はんぺん・さつま揚げなど',
+    // ちくわ 60 / はんぺん 47 / さつま揚げ 54 (下の個別の具の平均)
+    addedMacro: { kcal: 55, protein: 5.4, fat: 1, carbs: 6 },
+    allowedIdentityIds: ['nabe'],
+  },
+  {
+    id: 'oden_egg_meat',
+    label: '卵・肉',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: 'ゆで卵・牛すじ・ウインナーなど',
+    // ゆで卵 1個 75/6.2/5.1/0.2・牛すじ 62/11.3/2/0・ウインナー巻き ≒ 90
+    addedMacro: { kcal: 70, protein: 8, fat: 4, carbs: 1 },
+    allowedIdentityIds: ['nabe'],
+  },
+  {
+    id: 'oden_starch',
+    label: '粉もの・いも',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: 'ちくわぶ・じゃがいも・里芋など',
+    // ちくわぶ 80/3.6/0.6/15・じゃがいも 1個 ≒ 60/1.3/0.1/13 (炭水化物が主、脂質ほぼなし)
+    addedMacro: { kcal: 70, protein: 2.5, fat: 0.4, carbs: 14 },
+    allowedIdentityIds: ['nabe'],
+  },
+  // 以下の個別の具は、数える形より前の記録の表示・編集のために残す (おでんの counted.legacyAddonMap で読み替える)。
+  // 揚げ豆腐 (oden_atsuage) と餅巾着 (oden_mochikinchaku) は、そのまま数える行の1つとして使う
+  // (餅巾着は 113kcal・炭水化物と脂質で、粉もの・いも (約70・脂質ほぼなし) と比率もカロリーも違うため1行に分けた)。
   {
     id: 'oden_chikuwa',
     label: 'ちくわ',
@@ -408,10 +459,11 @@ export const PURE_ADDONS: Addon[] = [
   },
   {
     id: 'oden_atsuage',
-    label: '厚揚げ・がんも',
+    label: '揚げ豆腐',
     unit: 'piece',
     unitAmount: 1,
     unitLabel: '1個',
+    description: '厚揚げ・がんもなど',
     // 生揚げ 60g (86/6.4/6.8/0.5) と がんもどき 50g (112/7.7/8.9/0.8) の中間
     addedMacro: { kcal: 100, protein: 7, fat: 8, carbs: 0.7 },
     allowedIdentityIds: ['nabe'],
@@ -432,6 +484,7 @@ export const PURE_ADDONS: Addon[] = [
     unit: 'piece',
     unitAmount: 1,
     unitLabel: '1個',
+    description: '油揚げに餅を包んだもの',
     // 油揚げ 1/2枚 15g (57/3.5/5.2/0) + 切り餅 1/2個 25g (56/1/0.2/12.7)
     addedMacro: { kcal: 113, protein: 4.5, fat: 5.4, carbs: 12.7 },
     allowedIdentityIds: ['nabe'],
@@ -445,6 +498,134 @@ export const PURE_ADDONS: Addon[] = [
     // ちくわぶ 50g: 100g あたり 160/7.1/1.2/30.0 (小麦粉が主なので練り物ではなく主食寄り)
     addedMacro: { kcal: 80, protein: 3.6, fat: 0.6, carbs: 15 },
     allowedIdentityIds: ['nabe'],
+  },
+
+  // ---- Yakitori (焼鳥・串もの) ----
+  // 焼鳥は「どの串を何本」で数えて入れる (CountedSpec)。串の名前ではなく脂の量で括る:
+  // 名前で並べると「この串が無い」が終わらないため。括りの基準は **1本あたりのカロリー差が30kcal以内**
+  // (倍率ではなく差で見る。IA spec v1.17)。
+  // 値は成分表(八訂) の生 100g あたりを、1本 30g 前後 (焼いて脂が落ちる分を見込む) に換算した目安。照合未実施。
+  {
+    id: 'yakitori_light',
+    label: 'あっさり',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1本',
+    description: 'ささみ・砂肝・レバーなど',
+    // ささみ・むね・砂肝・レバー・軟骨 (1本 20〜45kcal)
+    addedMacro: { kcal: 35, protein: 6, fat: 0.8, carbs: 1 },
+    allowedIdentityIds: ['yakitori'],
+  },
+  {
+    id: 'yakitori_normal',
+    label: 'ふつう',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1本',
+    description: 'もも・ねぎま・ハツなど',
+    // もも・ねぎま・ハツ・うずら (1本 55〜65kcal)
+    addedMacro: { kcal: 60, protein: 6, fat: 3.5, carbs: 1.5 },
+    allowedIdentityIds: ['yakitori'],
+  },
+  {
+    id: 'yakitori_rich',
+    label: '脂やや多め',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1本',
+    description: 'つくね・手羽・せせりなど',
+    // つくね・手羽・せせり・豚串・牛串 (1本 80〜100kcal)。つくねはタレとつなぎの分 C が多い
+    addedMacro: { kcal: 90, protein: 6.5, fat: 6, carbs: 3 },
+    allowedIdentityIds: ['yakitori'],
+  },
+  {
+    id: 'yakitori_fatty',
+    label: '脂多め',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1本',
+    description: '皮・ぼんじり・豚バラなど',
+    // 皮・ぼんじり・豚バラ・豚トロ (1本 110〜130kcal)
+    addedMacro: { kcal: 120, protein: 3.5, fat: 11.5, carbs: 1 },
+    allowedIdentityIds: ['yakitori'],
+  },
+  {
+    id: 'yakitori_veg',
+    label: '野菜',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1本',
+    description: 'ねぎ・ししとう・しいたけなど',
+    addedMacro: { kcal: 15, protein: 0.5, fat: 0.1, carbs: 3 },
+    allowedIdentityIds: ['yakitori'],
+  },
+
+  // ---- Tempura (天ぷら) ----
+  // 天ぷらは「どのネタを何個」で数えて入れる (CountedSpec)。栄養の比率 (野菜=衣と油 / 魚介・肉=たんぱく質と油)
+  // と1個のカロリー (小さめ / 大きめ) の両方がそろうように5つに括る。名前は総称、例はそこに入る具体名。
+  // 値は1個 (衣・油込み) の目安で照合未実施。
+  {
+    id: 'tempura_veg',
+    label: '野菜',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: 'なす・しいたけ・れんこんなど',
+    addedMacro: { kcal: 40, protein: 0.7, fat: 2.8, carbs: 3.2 },
+    allowedIdentityIds: ['fried_main'],
+  },
+  {
+    id: 'tempura_imo',
+    label: 'いも・かぼちゃ',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: 'さつまいも・じゃがいもなど',
+    // 野菜と同じ比率 (衣と油) だが、でんぷんで1個が倍近い
+    addedMacro: { kcal: 70, protein: 0.8, fat: 3.5, carbs: 9 },
+    allowedIdentityIds: ['fried_main'],
+  },
+  {
+    id: 'tempura_seafood',
+    label: '小さめの魚介',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: 'えび・いか・きす・白身魚など',
+    addedMacro: { kcal: 55, protein: 4.5, fat: 3, carbs: 2.5 },
+    allowedIdentityIds: ['fried_main'],
+  },
+  {
+    id: 'tempura_big',
+    label: '大きめのネタ',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: 'とり天・ちくわ天・卵天など',
+    // 1個 80〜110kcal、たんぱく質と油が多い
+    addedMacro: { kcal: 95, protein: 6, fat: 6, carbs: 5 },
+    allowedIdentityIds: ['fried_main'],
+  },
+  {
+    id: 'tempura_anago',
+    label: 'あなご',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1本',
+    description: 'はもなど、1本まるごとの魚',
+    // 魚介だが1本が大きく約150kcal。大きめのネタ (80〜110) とは差が30kcalを超えるため1行に分けた
+    addedMacro: { kcal: 150, protein: 8, fat: 9, carbs: 9 },
+    allowedIdentityIds: ['fried_main'],
+  },
+  {
+    id: 'tempura_kakiage',
+    label: 'かき揚げ',
+    unit: 'piece',
+    unitAmount: 1,
+    unitLabel: '1個',
+    description: '野菜や小えびをまとめて揚げたもの',
+    addedMacro: { kcal: 220, protein: 3, fat: 15, carbs: 18 },
+    allowedIdentityIds: ['fried_main'],
   },
 
   // ---- Yogurt / oatmeal sweet toppings ----

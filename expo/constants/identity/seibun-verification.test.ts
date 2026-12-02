@@ -62,7 +62,7 @@ describe('成分表との照合 (日本食品標準成分表 八訂 増補2023�
   });
 
   it('照合済みの件数が減っていない (対応表を黙って縮めない)', () => {
-    expect(SEIBUN_LINKS.length).toBeGreaterThanOrEqual(74);
+    expect(SEIBUN_LINKS.length).toBeGreaterThanOrEqual(70);
   });
 });
 

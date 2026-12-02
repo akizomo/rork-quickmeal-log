@@ -21,7 +21,7 @@ import {
   StyleOption,
 } from '@/types/identity';
 import { getIdentity, resolveAddonRef } from '@/constants/identity';
-import { getEffectiveAmountSpec } from '@/utils/identity-attribute';
+import { getCountedSpec, getEffectiveAmountSpec } from '@/utils/identity-attribute';
 
 // ---------------------------------------------------------------------------
 // Public API
@@ -118,7 +118,11 @@ export function resolveLog(input: ResolveInput): ResolveResult {
     macro = multiplyMacro(macro, amountFactor);
   }
 
-  const baseMacro = roundMacro(macro);
+  // 中身を数えて入れる食品 (焼鳥・おでん) は、記録が中身 (Add-on) の合計そのもの。
+  // 本体のマクロは「器」で、量 (amountValue) は中身の合計数の表示用なので足さない。
+  const baseMacro = getCountedSpec(recordIdentity, effectiveAttributeKey)
+    ? { kcal: 0, protein: 0, fat: 0, carbs: 0 }
+    : roundMacro(macro);
 
   // 4. Add-ons
   const appliedAddons: AppliedAddon[] = (input.addons ?? [])

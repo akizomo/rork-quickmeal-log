@@ -9,7 +9,7 @@
  * 値にフォールバックする。includedAddonIds (factor に1つ織り込み済み) は隠さず、追加分として表示する。
  */
 
-import { AltAmountSpec, AmountSpec, Identity } from '@/types/identity';
+import { AltAmountSpec, AmountSpec, CountedSpec, Identity } from '@/types/identity';
 
 function findAttribute(identity: Identity, attributeKey: string | undefined) {
   if (!attributeKey) return undefined;
@@ -25,7 +25,10 @@ export function getEffectiveAltAmountSpec(
   identity: Identity,
   attributeKey: string | undefined,
 ): AltAmountSpec | undefined {
-  return findAttribute(identity, attributeKey)?.altAmount;
+  const attr = findAttribute(identity, attributeKey);
+  if (attr?.altAmount) return attr.altAmount;
+  // 種類が量の単位を上書きしているなら、食品の代替単位はその単位と噛み合わないので使わない
+  return attr?.amount ? undefined : identity.altAmount;
 }
 
 /**
@@ -37,6 +40,23 @@ export function getIncludedAddonIds(
   attributeKey: string | undefined,
 ): Set<string> {
   return new Set(findAttribute(identity, attributeKey)?.includedAddonIds ?? []);
+}
+
+/** 記録シートを開いたとき、代替の量単位 (唐揚げの「個」) で表示するか。 */
+export function prefersAltAmount(identity: Identity | undefined, attributeKey: string | undefined): boolean {
+  if (!identity) return false;
+  return !!getEffectiveAltAmountSpec(identity, attributeKey)?.preferred;
+}
+
+/**
+ * 中身を数えて入れる指定 (焼鳥・おでん)。種類にあればそれを、無ければ Identity の指定。
+ * 指定があるとき、記録は数えた中身の合計で、本体のマクロは使わない (identity-resolver.ts)。
+ */
+export function getCountedSpec(
+  identity: Identity,
+  attributeKey: string | undefined,
+): CountedSpec | undefined {
+  return findAttribute(identity, attributeKey)?.counted ?? identity.counted;
 }
 
 /** 種類を考慮した実効 amount spec。種類に上書きが無ければ Identity.amount。 */

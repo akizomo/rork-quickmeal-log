@@ -20,6 +20,8 @@ export { CountChip } from './CountChip';
 export type { CountChipProps } from './CountChip';
 export { HeadlineMorph } from './HeadlineMorph';
 export type { HeadlineMorphProps, HeadlineMorphItem } from './HeadlineMorph';
+export { CountRow } from './CountRow';
+export type { CountRowProps } from './CountRow';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeTone, BadgeSize } from './Badge';
 export { BottomSheet } from './BottomSheet';

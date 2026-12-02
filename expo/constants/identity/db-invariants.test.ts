@@ -18,10 +18,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import { ALL_IDENTITIES, ALL_US_IDENTITIES, getAddonLabel } from './index';
+import { ALL_IDENTITIES, ALL_US_IDENTITIES, getAddonLabel, resolveAddonRef } from './index';
 import { JP_ANCHORS, US_ANCHORS, type UnitAnchor } from './unit-anchors';
 import type { Identity } from '@/types/identity';
-import { getEffectiveAmountSpec } from '@/utils/identity-attribute';
+import { getCountedSpec, getEffectiveAmountSpec } from '@/utils/identity-attribute';
 import { resolveLog } from '@/utils/identity-resolver';
 import { UNIT_LABELS } from '@/utils/unit-labels';
 
@@ -35,8 +35,14 @@ const COUNT_UNITS = ['piece', 'plate', 'slice', 'cut'];
 /** アンカーが比べる値: g/ml は100あたり、数え物は1単位あたり、percent/serving は既定量そのもの。 */
 function anchorValue(identity: Identity, attrKey: string | undefined): { value: number; label: string; basis: string } {
   const spec = getEffectiveAmountSpec(identity, attrKey);
-  const kcal = resolveLog({ originIdentityId: identity.id, attributeKey: attrKey }).baseMacro.kcal;
   const label = spec.unitLabel ?? UNIT_LABELS.ja[spec.unit];
+  // 数えて入れる食品 (焼鳥・おでん) は本体が器 (0kcal) なので、代表の中身 (旧ログの寄せ先) の1単位で比べる
+  const counted = getCountedSpec(identity, attrKey);
+  if (counted?.legacyAddonId) {
+    const ref = resolveAddonRef(counted.legacyAddonId);
+    if (ref?.type === 'addon') return { value: ref.data.addedMacro.kcal, label, basis: '1単位あたり (代表の中身)' };
+  }
+  const kcal = resolveLog({ originIdentityId: identity.id, attributeKey: attrKey }).baseMacro.kcal;
   if (spec.unit === 'g' || spec.unit === 'ml') return { value: (kcal / spec.default) * 100, label, basis: `100${spec.unit}あたり` };
   if (COUNT_UNITS.includes(spec.unit)) return { value: kcal / spec.default, label, basis: '1単位あたり' };
   return { value: kcal, label, basis: '既定量(1食)' };

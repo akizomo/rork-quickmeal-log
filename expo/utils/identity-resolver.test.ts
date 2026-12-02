@@ -211,23 +211,37 @@ describe('resolveLog — Pattern A (piece-unit identities with default > 1)', ()
   // Bug history: yakitori/sashimi/pizza_* were authored as per-unit values, so
   // selecting the default amount yielded 1/N of the correct kcal.
 
-  it('yakitori default (5本) returns 350 kcal', () => {
+  // 焼鳥は 2026-12-02 から「どの串を何本」で数えて入れる (CountedSpec)。記録は串の合計で、
+  // 本体 (defaultMacro 350 = 5本) は足さない。旧焼鳥の1本 (70kcal) は「ふつう」と同じ値。
+  it('yakitori: 串を数えないと本体は 0 (器)', () => {
     const result = resolveLog({ originIdentityId: 'yakitori' });
+    expect(result.baseMacro.kcal).toBe(0);
+    expect(result.totalMacro.kcal).toBe(0);
+  });
+
+  it('yakitori: ふつう5本 = 300kcal (1本60)', () => {
+    const result = resolveLog({
+      originIdentityId: 'yakitori',
+      amountValue: 5,
+      addons: [{ refId: 'yakitori_normal', refType: 'addon', units: 5 }],
+    });
     expect(result.amountValue).toBe(5);
-    expect(result.baseMacro.kcal).toBeCloseTo(350, 1);
-    expect(result.baseMacro.protein).toBeCloseTo(32, 1);
-    expect(result.baseMacro.fat).toBeCloseTo(16, 1);
-    expect(result.baseMacro.carbs).toBeCloseTo(8, 1);
+    expect(result.baseMacro.kcal).toBe(0);
+    expect(result.totalMacro.kcal).toBeCloseTo(300, 1);
+    expect(result.totalMacro.protein).toBeCloseTo(30, 1);
   });
 
-  it('yakitori 1本 scales to 70 kcal (1/5)', () => {
-    const result = resolveLog({ originIdentityId: 'yakitori', amountValue: 1 });
-    expect(result.baseMacro.kcal).toBeCloseTo(70, 1);
-  });
-
-  it('yakitori 10本 scales to 700 kcal (×2)', () => {
-    const result = resolveLog({ originIdentityId: 'yakitori', amountValue: 10 });
-    expect(result.baseMacro.kcal).toBeCloseTo(700, 1);
+  it('yakitori: 串の種類ごとの合計 (あっさり2・ふつう3・脂多め1)', () => {
+    const result = resolveLog({
+      originIdentityId: 'yakitori',
+      amountValue: 6,
+      addons: [
+        { refId: 'yakitori_light', refType: 'addon', units: 2 },
+        { refId: 'yakitori_normal', refType: 'addon', units: 3 },
+        { refId: 'yakitori_fatty', refType: 'addon', units: 1 },
+      ],
+    });
+    expect(result.totalMacro.kcal).toBeCloseTo(35 * 2 + 60 * 3 + 120, 1);
   });
 
   it('sashimi default (5切) returns 250 kcal', () => {

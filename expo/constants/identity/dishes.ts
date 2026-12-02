@@ -387,6 +387,9 @@ const BUCKET_CHINESE_NOODLES: Identity[] = [
     attributes: [
       { key: 'shoyu', label: '醤油', isDefault: true },
       { key: 'shio', label: '塩', factor: { kcal: 0.91 } },
+      // フォー (米粉麺) 1杯 ≒ 400kcal/P20/F8/C60 の目安 (ゆで米麺200g + 牛肉 or 鶏肉50g + スープ、照合未実施)。
+      // 以前は「フォー」がチーズ系ピザ (フォルマッジ) に誤着地していた。
+      { key: 'pho', label: 'フォー', searchTags: ['ふぉー', 'フォーボー', 'フォーガー'], factor: { kcal: 0.714, protein: 0.8, fat: 0.8, carbs: 0.6 } },
     ],
     styles: [
       { key: 'no_soup', label: '汁残し', isDefault: true },
@@ -789,11 +792,8 @@ const BUCKET_SANDWICH: Identity[] = [
     defaultMacro: { kcal: 380, protein: 15, fat: 18, carbs: 40 },
     referenceDescription: 'バンズ+パティ+野菜 1個 (チェーン定番サイズ)',
     // 小=マックのハンバーガー(259)/チーズバーガー(310) 帯、大=ビッグマック(524) 帯。
-    amount: {
-      unit: 'percent',
-      default: 100,
-      chips: [{ label: '小', value: 75 }, { label: '1個', value: 100 }, { label: '大', value: 125 }],
-    },
+    // 「個」で数え、半分だけ食べる場合も入れられる (2026-12-02、旧: %)。旧ログの % は log-migrations.ts で個に換算
+    amount: { unit: 'piece', default: 1, step: 0.5, unitLabel: '個', chips: [{ label: '半分', value: 0.5 }, { label: '1個', value: 1 }] },
     // factor はマクドナルド・モスバーガー公式栄養成分の実測値から逆算 (同種商品は平均)。
     attributes: [
       { key: 'beef', label: 'ビーフ', isDefault: true },
@@ -830,17 +830,14 @@ const BUCKET_SANDWICH: Identity[] = [
     primaryHome: { tab: 'dish', bucket: 'sandwich' },
     defaultMacro: { kcal: 700, protein: 29, fat: 40, carbs: 51 },
     referenceDescription: 'ワッパー・ぜいたく系・専門店バーガー 1個',
-    amount: {
-      unit: 'percent',
-      default: 100,
-      chips: [{ label: '1個', value: 100 }, { label: '大', value: 130 }],
-    },
+    // 「個」で数え、半分だけ食べる場合も入れられる (2026-12-02、旧: %)。旧ログの % は log-migrations.ts で個に換算
+    amount: { unit: 'piece', default: 1, step: 0.5, unitLabel: '個', chips: [{ label: '半分', value: 0.5 }, { label: '1個', value: 1 }] },
     attributes: [
-      { key: 'standard', label: '定番', isDefault: true },
+      { key: 'standard', label: '定番', isDefault: true, description: 'ワッパー・ビッグマックなど、大きめの定番' },
       // グルメ系アボカドチーズバーガー 約757kcal
-      { key: 'gourmet', label: 'グルメ・専門店', factor: { kcal: 1.08 } },
+      { key: 'gourmet', label: 'グルメ・専門店', factor: { kcal: 1.08 }, description: 'アボカドチーズなど、専門店のバーガー' },
       // BBQステーキワッパー 811/33.3/52.6/51.9
-      { key: 'heavy', label: '特盛・BBQ系', factor: { kcal: 1.16, protein: 1.15, fat: 1.32, carbs: 1.02 } },
+      { key: 'heavy', label: '特盛・BBQ系', description: 'パティ2枚・ベーコン入り・BBQソースなど', factor: { kcal: 1.16, protein: 1.15, fat: 1.32, carbs: 1.02 } },
     ],
     defaultAddonIds: ['cheese', 'patty_add', 'bacon_sausage', 'egg', 'avocado', 'mayo'],
     allowedAddonIds: ['cheese', 'patty_add', 'bacon_sausage', 'egg', 'avocado', 'mayo', 'tartar', 'ham'],
@@ -945,7 +942,7 @@ const BUCKET_PIZZA: Identity[] = [
     attributes: [
       { key: 'quattro', label: 'クアトロ・フォルマッジ', isDefault: true },
       { key: 'gorgonzola', label: 'ゴルゴンゾーラ', factor: { kcal: 1.05, fat: 1.08 } },
-      { key: 'mozza_rich', label: 'モッツァレラ濃厚', factor: { kcal: 0.95 } },
+      { key: 'mozza_rich', label: 'モッツァレラ濃厚', factor: { kcal: 0.95 }, description: 'モッツァレラをたっぷりのせたもの' },
     ],
     defaultAddonIds: ['cheese', 'honey'],
   },
@@ -1087,8 +1084,9 @@ const BUCKET_MISC_DISH: Identity[] = [
         factor: { kcal: 0.857, protein: 1.111, fat: 0.95, carbs: 0.556 }, // ≒300kcal/P20/F19/C10 per 100g
         defaultAddonIds: ['lemon_squeeze', 'mayo'],
         amount: { unit: 'g', default: 100, step: 10, chips: [{ label: '100', value: 100 }, { label: '150', value: 150 }, { label: '200', value: 200 }] },
-        // 外食・コンビニ等、生肉のgが分からない場面向けの個数入力 (1個≒30g相当)
-        altAmount: { unit: 'piece', default: 3, unitLabel: '個', gramsPerUnit: 30 },
+        // ふだんは「個」で入れる (preferred)。保存は g のまま (食材タブの鶏もも + 揚げ からの振替が g で来るため、
+        // 過去の記録も g で保存されている)。1個≒30g相当
+        altAmount: { unit: 'piece', default: 3, unitLabel: '個', gramsPerUnit: 30, preferred: true, chips: [{ label: '3個', value: 3 }, { label: '5個', value: 5 }, { label: '8個', value: 8 }] },
       },
       {
         key: 'karaage_mune',
@@ -1096,17 +1094,40 @@ const BUCKET_MISC_DISH: Identity[] = [
         factor: { kcal: 0.629, protein: 1.444, fat: 0.4, carbs: 0.5 }, // ≒220kcal/P26/F8/C9 per 100g
         defaultAddonIds: ['lemon_squeeze', 'mayo'],
         amount: { unit: 'g', default: 100, step: 10, chips: [{ label: '100', value: 100 }, { label: '150', value: 150 }, { label: '200', value: 200 }] },
-        altAmount: { unit: 'piece', default: 3, unitLabel: '個', gramsPerUnit: 30 },
+        altAmount: { unit: 'piece', default: 3, unitLabel: '個', gramsPerUnit: 30, preferred: true, chips: [{ label: '3個', value: 3 }, { label: '5個', value: 5 }, { label: '8個', value: 8 }] },
       },
       // 数える単位を実物に合わせる (2026-10-22、log-migrations.ts の移行とセット)。
       // とんかつは「枚」(ロース 1枚 150g ≒ 500kcal)、メンチカツ・コロッケは「個」(1個 ≒ 200-280kcal)。
       // factor は既定量ぶんの macro なので据え置き。旧: 既定 3個 → 新: 既定 1枚 / 1個。
-      { key: 'tonkatsu', label: 'ロースかつ', searchTags: ['とんかつ', 'トンカツ'], factor: { kcal: 1.43, protein: 1.22, fat: 1.5 }, defaultAddonIds: ['sauce', 'mayo'], amount: { unit: 'piece', default: 1, unitLabel: '枚', step: 0.5, chips: [{ label: '半分', value: 0.5 }, { label: '1枚', value: 1 }, { label: '2枚', value: 2 }] } },
-      { key: 'tonkatsu_hire', label: 'ヒレかつ', factor: { kcal: 1.1, protein: 1.45, fat: 1.25, carbs: 0.83 }, defaultAddonIds: ['sauce', 'mayo'], amount: { unit: 'piece', default: 1, unitLabel: '枚', step: 0.5, chips: [{ label: '半分', value: 0.5 }, { label: '1枚', value: 1 }, { label: '2枚', value: 2 }] } },
+      // カツは自炊・惣菜で g が分かることも多いので g でも入れられる (alt)。1枚の重さはロース150g / ヒレ120g の目安。
+      // gramsPerUnit は「g 1つが何枚か」(主単位が枚のため 1/150)。
+      { key: 'tonkatsu', label: 'ロースかつ', searchTags: ['とんかつ', 'トンカツ'], factor: { kcal: 1.43, protein: 1.22, fat: 1.5 }, defaultAddonIds: ['sauce', 'mayo'], amount: { unit: 'piece', default: 1, unitLabel: '枚', step: 0.5, chips: [{ label: '半分', value: 0.5 }, { label: '1枚', value: 1 }, { label: '2枚', value: 2 }] } , altAmount: { unit: 'g', default: 150, step: 10, unitLabel: 'g', chips: [{ label: '100', value: 100 }, { label: '150', value: 150 }, { label: '200', value: 200 }], gramsPerUnit: 1 / 150 } },
+      { key: 'tonkatsu_hire', label: 'ヒレかつ', factor: { kcal: 1.1, protein: 1.45, fat: 1.25, carbs: 0.83 }, defaultAddonIds: ['sauce', 'mayo'], amount: { unit: 'piece', default: 1, unitLabel: '枚', step: 0.5, chips: [{ label: '半分', value: 0.5 }, { label: '1枚', value: 1 }, { label: '2枚', value: 2 }] } , altAmount: { unit: 'g', default: 120, step: 10, unitLabel: 'g', chips: [{ label: '100', value: 100 }, { label: '120', value: 120 }, { label: '150', value: 150 }], gramsPerUnit: 1 / 120 } },
       { key: 'menchi', label: 'メンチカツ', factor: { kcal: 0.8, protein: 0.5, fat: 0.85 }, defaultAddonIds: ['sauce', 'mayo'], amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }, { label: '3個', value: 3 }] } },
       // エビフライは「本」で数える (3本 ≒ 280kcal、1本 ≒ 93)。既定量・計算値は不変で表示の単位だけ直す。
       { key: 'ebi_fry', label: 'エビフライ', factor: { kcal: 0.8, protein: 0.83, fat: 0.75 }, defaultAddonIds: ['tartar', 'lemon_squeeze'], amount: { unit: 'piece', default: 3, unitLabel: '本' } },
-      { key: 'fish_fry', label: '魚介フライ', searchTags: ['ぎょかいあげ', '魚介揚げ', 'ぎょかいふらい'], factor: { kcal: 0.8, protein: 0.83, fat: 0.75 }, defaultAddonIds: ['tartar', 'lemon_squeeze'] },
+      // 魚介フライは1個の大きさで2つに分ける (2026-12-02)。旧「魚介フライ」1個 ≒ 93kcal は、アジフライ1枚 (約160) と
+      // カキフライ1個 (約55) を同じ値で数えていた (差30kcalの基準を大きく超える)。値は目安で照合未実施。
+      // アジフライ 1枚 (可食60g、成分表 あじ フライ 270kcal/100g) ≒ 162kcal/P12/F11/C5
+      {
+        key: 'fish_fry',
+        label: 'アジ・白身フライ',
+        description: 'アジフライ・白身フライ・サーモンフライなど',
+        searchTags: ['ぎょかいあげ', '魚介揚げ', 'ぎょかいふらい', '魚介フライ', 'あじふらい'],
+        factor: { kcal: 0.463, protein: 0.667, fat: 0.55, carbs: 0.278 },
+        defaultAddonIds: ['tartar', 'lemon_squeeze'],
+        amount: { unit: 'piece', default: 1, unitLabel: '枚', chips: [{ label: '1枚', value: 1 }, { label: '2枚', value: 2 }] },
+      },
+      // カキフライ・イカフライ 3個 ≒ 165kcal/P7.5/F10.5/C10.5 (1個 約55)
+      {
+        key: 'small_fry',
+        label: 'カキ・イカフライ',
+        description: 'カキフライ・イカフライ・ホタテフライなど',
+        searchTags: ['かきふらい', 'いかふらい'],
+        factor: { kcal: 0.471, protein: 0.417, fat: 0.525, carbs: 0.583 },
+        defaultAddonIds: ['tartar', 'lemon_squeeze'],
+        amount: { unit: 'piece', default: 3, unitLabel: '個', chips: [{ label: '3個', value: 3 }, { label: '5個', value: 5 }] },
+      },
       { key: 'korokke', label: 'コロッケ', factor: { kcal: 0.57, protein: 0.22, fat: 0.6 }, defaultAddonIds: ['sauce'], amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }, { label: '3個', value: 3 }] } },
       // チェーンの定番品はg表示が無く「何ピース」で数えるため、個数単位で上書きする。
       // factor は種類の既定量 (ナゲット5個 / フライドチキン2ピース) での値に合わせてある。
@@ -1128,7 +1149,21 @@ const BUCKET_MISC_DISH: Identity[] = [
         defaultAddonIds: [],
         amount: { unit: 'piece', default: 2, unitLabel: 'ピース', chips: [{ label: '1ピース', value: 1 }, { label: '2ピース', value: 2 }, { label: '3ピース', value: 3 }] },
       },
-      { key: 'tempura', label: '天ぷら盛', searchTags: ['てんぷら'], factor: { kcal: 0.8, protein: 0.28, fat: 0.9, carbs: 1.22 }, defaultAddonIds: ['lemon_squeeze'] },
+      // 天ぷらは「どのネタを何個」で数えて入れる (2026-12-02、焼鳥・おでんと同じ CountedSpec)。
+      // 記録はネタの合計で、上の factor (旧: 天ぷら盛 1個 ≒ 93kcal) は使わない。旧ログの n 個は「大きめのネタ」に近い。
+      {
+        key: 'tempura',
+        label: '天ぷら',
+        searchTags: ['てんぷら', '天ぷら盛'],
+        factor: { kcal: 0.8, protein: 0.28, fat: 0.9, carbs: 1.22 },
+        counted: {
+          label: 'ネタ',
+          addonIds: ['tempura_veg', 'tempura_imo', 'tempura_seafood', 'tempura_big', 'tempura_anago', 'tempura_kakiage'],
+          hint: '迷ったら、近いネタでだいたいで大丈夫です。',
+          legacyAddonId: 'tempura_big',
+        },
+        allowedAddonIds: ['tempura_veg', 'tempura_imo', 'tempura_seafood', 'tempura_big', 'tempura_anago', 'tempura_kakiage'],
+      },
       {
         key: 'fries',
         label: 'フライドポテト',
@@ -1141,6 +1176,16 @@ const BUCKET_MISC_DISH: Identity[] = [
     ],
     defaultAddonIds: ['sauce', 'mayo', 'tartar', 'lemon_squeeze'],
     allowedAddonIds: ['sauce', 'mayo', 'tartar', 'lemon_squeeze'],
+    // 種類が12あり1列のチップでは探しにくいため、1段目にまとまり・2段目に中身を出す (2026-12-02)。
+    // 中身の種類は1個のカロリー差が大きく (ナゲット1個 53 〜 ロースかつ1枚 500) 括れないので、種類はそのまま残し
+    // 見せ方だけまとめる。先頭がそのまとまりを選んだときの種類。
+    attributeGroups: [
+      { key: 'chicken', label: '鶏の揚げもの', attributeKeys: ['karaage_momo', 'karaage_mune', 'nugget', 'fried_chicken'] },
+      { key: 'katsu', label: 'カツ・コロッケ', attributeKeys: ['tonkatsu', 'tonkatsu_hire', 'menchi', 'korokke'] },
+      { key: 'seafood', label: '魚介のフライ', attributeKeys: ['ebi_fry', 'fish_fry', 'small_fry'] },
+      { key: 'tempura', label: '天ぷら', attributeKeys: ['tempura'] },
+      { key: 'fries', label: 'フライドポテト', attributeKeys: ['fries'] },
+    ],
   },
   {
     id: 'yakitori',
@@ -1156,8 +1201,19 @@ const BUCKET_MISC_DISH: Identity[] = [
       },
     ],
     defaultMacro: { kcal: 350, protein: 32, fat: 16, carbs: 8 }, // 5本=350kcal
-    referenceDescription: '1本=鶏もも30g+タレ',
     amount: { unit: 'piece', default: 5, unitLabel: '本' },
+    // どの串を何本で数えて入れる (2026-12-02)。串の名前ではなく脂の量で4つに括った Add-on を
+    // 「− n ＋」で数え、記録はその合計 (defaultMacro は検索結果などの目安表示にだけ使う)。
+    // 内訳を選ばないと記録の中身が決まらないので、カテゴリ画面の短押しでも即記録しない。
+    quickTapDisabled: true,
+    counted: {
+      label: '串',
+      addonIds: ['yakitori_light', 'yakitori_normal', 'yakitori_rich', 'yakitori_fatty', 'yakitori_veg'],
+      hint: '迷ったら、脂の多さで近いほうへ。だいたいで大丈夫です。',
+      // 旧ログ (5本=350kcal、1本70) に一番近い「ふつう」(60) として開く
+      legacyAddonId: 'yakitori_normal',
+    },
+    allowedAddonIds: ['yakitori_light', 'yakitori_normal', 'yakitori_rich', 'yakitori_fatty', 'yakitori_veg'],
   },
   {
     id: 'meat_solo',
@@ -1170,7 +1226,17 @@ const BUCKET_MISC_DISH: Identity[] = [
     // F≒24〜28g/100g、牛ヒレ赤肉 F≒5〜11g/100g)。脂質の段差がある群ごとに分ける
     // (IA spec §1.5)。値は 150g (焼く前の重さ) + 焼き油・ソース少々の目安。
     attributes: [
-      { key: 'hamburg', label: 'ハンバーグ', isDefault: true, factor: { kcal: 0.9, fat: 0.79, carbs: 1.5 } },
+      // ハンバーグは g が主。1食に何個も食べないので個数で開く必要はないが、外食では g が分からないため「1個 (150g)」にも切り替えられる
+      { key: 'hamburg', label: 'ハンバーグ', isDefault: true, factor: { kcal: 0.9, fat: 0.79, carbs: 1.5 }, altAmount: { unit: 'piece', default: 1, unitLabel: '個', step: 0.5, gramsPerUnit: 150, chips: [{ label: '半分', value: 0.5 }, { label: '1個', value: 1 }] } },
+      // ロールキャベツ 2個 (スープ込み) ≒ 300kcal/P16/F16/C20 の目安 (照合未実施)。個数で数える。
+      // 以前は「ロールキャベツ」が生野菜サラダに誤着地していた。
+      {
+        key: 'cabbage_roll',
+        label: 'ロールキャベツ',
+        searchTags: ['ろーるきゃべつ'],
+        factor: { kcal: 0.714, protein: 0.593, fat: 0.571, carbs: 1.667 },
+        amount: { unit: 'piece', default: 2, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }, { label: '3個', value: 3 }] },
+      },
       // 既存ログ互換のため key は 'steak' のまま (= 霜降り・脂のある部位)。
       // 括弧内は検索対象外 (labelParts) なので、どちらも「ステーキ」の完全一致で着地する。
       // 豚ロース薄切り 120g + 焼き油・たれ ≒ 380kcal/P22/F27/C8 (成分表(八訂)の豚ロース 100g ≒ 263kcal/F19 から換算、照合未実施)。
@@ -1296,6 +1362,15 @@ const BUCKET_MISC_DISH: Identity[] = [
       { key: 'ebi_chili', label: 'エビチリ', factor: { kcal: 1.103, protein: 1.185, fat: 0.789, carbs: 2.273 } }, // ≒598kcal/P32/F30/C50
       { key: 'ebi_mayo', label: 'エビマヨ', factor: { kcal: 1.122, protein: 0.926, fat: 1.158, carbs: 1.273 } }, // ≒608kcal/P25/F44/C28 (マヨでF高)
     ],
+    // 種類が11あり1列のチップでは探しにくいため、1段目にまとまり・2段目に中身を出す (2026-12-02、揚げもの単品と同じ)。
+    // 見せ方だけの層で、記録・計算・検索は種類単位のまま。
+    attributeGroups: [
+      { key: 'mapo', label: '麻婆', attributeKeys: ['mapo_tofu', 'mapo_nasu'] },
+      { key: 'stirfry', label: '肉の炒めもの', attributeKeys: ['pork_vegetable', 'twice_cooked_pork', 'chinjao', 'reba_nira'] },
+      { key: 'fried_sweet', label: '揚げ・甘酢', attributeKeys: ['yurinchi', 'subuta'] },
+      { key: 'ebi', label: 'エビ', attributeKeys: ['ebi_chili', 'ebi_mayo'] },
+      { key: 'happosai', label: '八宝菜', attributeKeys: ['happosai'] },
+    ],
     allowedAddonIds: ['rayu'],
   },
   {
@@ -1334,12 +1409,25 @@ const BUCKET_MISC_DISH: Identity[] = [
         label: 'おでん',
         searchTags: ['かんとうだき', '関東煮'],
         factor: { kcal: 0.0286, protein: 0.0242, fat: 0.0029, carbs: 0.0976 },
-        amount: { unit: 'piece', default: 1, unitLabel: '切', chips: [{ label: '1切', value: 1 }, { label: '2切', value: 2 }] },
-        defaultAddonIds: ['egg', 'oden_chikuwa', 'oden_hanpen', 'oden_satsuma', 'oden_atsuage', 'oden_gyusuji'],
-        allowedAddonIds: [
-          'egg', 'oden_chikuwa', 'oden_hanpen', 'oden_satsuma', 'oden_atsuage', 'oden_gyusuji',
-          'oden_mochikinchaku', 'oden_chikuwabu',
-        ],
+        amount: { unit: 'piece', default: 1, unitLabel: '個' },
+        // 具を「− n ＋」で数えて入れる (2026-12-02、焼鳥と同じ形)。記録は具の合計で、
+        // 上の factor (旧: 器 = 大根1切) は使わない。具は種類で5つに括る (addons.ts のおでんの項)。
+        counted: {
+          label: '具',
+          addonIds: ['oden_light', 'oden_nerimono', 'oden_egg_meat', 'oden_atsuage', 'oden_starch', 'oden_mochikinchaku'],
+          hint: '迷ったら、近い具でだいたいで大丈夫です。',
+          // 旧ログの量は「大根 n切」
+          legacyAddonId: 'oden_light',
+          legacyAddonMap: {
+            egg: 'oden_egg_meat',
+            oden_chikuwa: 'oden_nerimono',
+            oden_hanpen: 'oden_nerimono',
+            oden_satsuma: 'oden_nerimono',
+            oden_gyusuji: 'oden_egg_meat',
+            oden_chikuwabu: 'oden_starch',
+          },
+        },
+        allowedAddonIds: ['oden_light', 'oden_nerimono', 'oden_egg_meat', 'oden_atsuage', 'oden_starch', 'oden_mochikinchaku'],
       },
     ],
   },
@@ -1421,6 +1509,7 @@ const BUCKET_MISC_DISH: Identity[] = [
       {
         key: 'western',
         label: '洋風スープ',
+        description: 'コンソメ・ミネストローネ・オニオンスープ・ポトフなど',
         searchTags: ['ようふうすーぷ', 'コンソメスープ', 'コンソメ', 'ミネストローネ', 'オニオンスープ', 'ポトフ'],
         factor: { kcal: 1.25, protein: 0.8, fat: 1.4, carbs: 2.0 },
         defaultAddonIds: ['cheese', 'crouton'],
@@ -1429,6 +1518,7 @@ const BUCKET_MISC_DISH: Identity[] = [
       {
         key: 'creamy',
         label: 'クリームスープ',
+        description: 'ポタージュ・コーンスープ・クラムチャウダーなど',
         searchTags: ['ポタージュ', 'コーンスープ', 'コーンポタージュ', 'かぼちゃスープ', 'パンプキンスープ', 'ヴィシソワーズ', 'クラムチャウダー', 'チャウダー'],
         factor: { kcal: 3.5, protein: 1.2, fat: 6.0, carbs: 4.5 },
         defaultAddonIds: ['crouton', 'cheese'],

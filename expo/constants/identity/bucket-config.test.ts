@@ -138,13 +138,56 @@ describe('Add-on 参照の健全性', () => {
   });
 
   // IA spec v1.8 ユーザー指摘: おでんの入れ方が分からない / 練り物が無い
-  it('鍋もの/おでん の default / allowed Add-on がすべて解決でき、6 枠以内', () => {
+  // 2026-12-02: おでんは具を「− n ＋」で数えて入れる (CountedSpec)。チップの6枠ではなく行で並べる
+  it('鍋もの/おでん は具を数えて入れ、具がすべて解決できる', () => {
     const nabe = IDENTITY_REGISTRY.byId['nabe'];
     const oden = nabe?.attributes?.find((a) => a.key === 'oden');
-    const ids = [...(oden?.defaultAddonIds ?? []), ...(oden?.allowedAddonIds ?? [])];
+    const ids = oden?.counted?.addonIds ?? [];
     expect(ids.filter((refId) => !resolveAddonRef(refId))).toEqual([]);
-    expect(oden?.defaultAddonIds?.length).toBeLessThanOrEqual(6);
-    expect(oden?.defaultAddonIds).toEqual(expect.arrayContaining(['egg', 'oden_chikuwa']));
+    expect(ids).toEqual(['oden_light', 'oden_nerimono', 'oden_egg_meat', 'oden_atsuage', 'oden_starch', 'oden_mochikinchaku']);
+  });
+
+  // 種類のまとまり (attributeGroups) は見せ方だけの層。すべての種類がちょうど1つのまとまりに入ること
+  // (入っていない種類は2段のチップのどこにも出ず、選べなくなる)。
+  it('種類のまとまりに、すべての種類がちょうど1回ずつ入る', () => {
+    const bad: string[] = [];
+    for (const identity of Object.values(IDENTITY_REGISTRY.byId)) {
+      if (!identity.attributeGroups) continue;
+      const keys = (identity.attributes ?? []).map((a) => a.key);
+      const grouped = identity.attributeGroups.flatMap((g) => g.attributeKeys);
+      for (const k of keys) {
+        const n = grouped.filter((g) => g === k).length;
+        if (n !== 1) bad.push(`${identity.id}/${k}: まとまりに ${n} 回`);
+      }
+      for (const k of grouped) if (!keys.includes(k)) bad.push(`${identity.id}: まとまりの ${k} が種類に無い`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  // 数えて入れる指定 (CountedSpec) の健全性。中身が解決でき、許可リストにも入っていて、
+  // 旧ログの寄せ先 (legacyAddonId) が中身の1つであること。
+  it('数えて入れる食品の中身がすべて解決でき、許可され、旧ログの寄せ先が中身に含まれる', () => {
+    const bad: string[] = [];
+    for (const identity of Object.values(IDENTITY_REGISTRY.byId)) {
+      const specs = [
+        { key: identity.id, spec: identity.counted, allowed: identity.allowedAddonIds },
+        ...(identity.attributes ?? []).map((a) => ({ key: `${identity.id}/${a.key}`, spec: a.counted, allowed: a.allowedAddonIds ?? identity.allowedAddonIds })),
+      ];
+      for (const { key, spec, allowed } of specs) {
+        if (!spec) continue;
+        if (spec.addonIds.length === 0) bad.push(`${key}: 中身が空`);
+        for (const id of spec.addonIds) {
+          if (!resolveAddonRef(id)) bad.push(`${key}: ${id} が解決できない`);
+          if (!(allowed ?? []).includes(id)) bad.push(`${key}: ${id} が allowedAddonIds に無い`);
+        }
+        if (spec.legacyAddonId && !spec.addonIds.includes(spec.legacyAddonId)) bad.push(`${key}: legacyAddonId が中身に無い`);
+        for (const [from, to] of Object.entries(spec.legacyAddonMap ?? {})) {
+          if (!resolveAddonRef(from)) bad.push(`${key}: 旧 ${from} が解決できない (旧ログが読めなくなる)`);
+          if (!spec.addonIds.includes(to)) bad.push(`${key}: 旧 ${from} の読み替え先 ${to} が中身に無い`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
   });
 
   it('練り物は炭水化物を持つ (白身魚で代用すると C が 0 になる)', () => {

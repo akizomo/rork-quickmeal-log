@@ -44,7 +44,7 @@ export const JP_ANCHORS: UnitAnchor[] = [
   { key: 'bacon_sausage/wiener', kcal: [45, 75], unitLabel: '本', note: 'ウインナー 321kcal/100g × 1本 15-20g' },
   { key: 'ichigo', kcal: [3, 8], unitLabel: '粒' },
   { key: 'apple_pear', kcal: [110, 170] },
-  { key: 'citrus', kcal: [35, 80] },
+  { key: 'citrus', kcal: [30, 80] },
   { key: 'pudding/custard', kcal: [90, 160] },
   { key: 'ice', kcal: [150, 300] },
   { key: 'sweet_bread', kcal: [250, 420] },

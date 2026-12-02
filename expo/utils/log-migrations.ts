@@ -27,7 +27,8 @@ import { HISTORY_PER_CATEGORY_LIMIT } from './quick-log-history';
 /** 旧い amountValue に scale を掛けると、新しい amount spec での値になる。 */
 export interface AmountRescaleRule {
   identityId: string;
-  attrKey: string;
+  /** 省略 = その食品のすべての記録 (食品全体の単位を変えたとき。例: バーガー % → 個) */
+  attrKey?: string;
   /** 新しい値 = 旧い値 × scale (新既定量 / 旧既定量) */
   scale: number;
 }
@@ -117,16 +118,30 @@ export const MIGRATIONS: DataMigration[] = [
     amountRescale: [],
     rebucket: true,
   },
+  {
+    id: 'count-units-2026-12-02',
+    description: 'ふだんの数え方に量の単位を合わせる。バーガー %→個、その他の果物 個→g、梅干し g→個 (macro は据え置き)', // i18n-ignore: 開発者向けの説明 (UI には出さない)
+    amountRescale: [
+      // 旧: 1個 = 100%。新: 1個。
+      { identityId: 'burger', scale: 1 / 100 },
+      { identityId: 'burger_big', scale: 1 / 100 },
+      // 旧: 1個 (60kcal)。新: 100g (55kcal)。1個 ≒ 100g とみなす。
+      { identityId: 'fruit_other', scale: 100 },
+      // 旧: g。新: 1個 ≒ 10g。
+      { identityId: 'pickles', attrKey: 'ume', scale: 1 / 10 },
+    ],
+  },
 ];
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 function findRule(rules: AmountRescaleRule[], identityId: string | undefined, attrKey: string | undefined): AmountRescaleRule | undefined {
-  if (!identityId || !attrKey) return undefined;
-  return rules.find((r) => r.identityId === identityId && r.attrKey === attrKey);
+  if (!identityId) return undefined;
+  // 種類を指す規則は、その種類の記録だけ。種類を省いた規則は、その食品のすべての記録
+  return rules.find((r) => r.identityId === identityId && (r.attrKey === undefined || r.attrKey === attrKey));
 }
 
-function relabel(identityId: string, attrKey: string, value: number, fallback: string | undefined): string | undefined {
+function relabel(identityId: string, attrKey: string | undefined, value: number, fallback: string | undefined): string | undefined {
   const identity = getIdentity(identityId);
   // 表示ラベルは再生成する。DB に無い Identity (廃止済み等) は触らない。
   return identity ? buildAmountLabel(identity, attrKey, value, 'ja') : fallback;
@@ -213,7 +228,7 @@ export function migrateLog(log: FoodLog, rules: AmountRescaleRule[]): FoodLog {
   // amountValue 無し = 既定量で記録した古いログ。既定量は新 spec の既定と同じ macro を指すので換算不要。
   if (!rule || log.amountValue === undefined) return log;
   const value = round2(log.amountValue * rule.scale);
-  return { ...log, amountValue: value, amountLabel: relabel(rule.identityId, rule.attrKey, value, log.amountLabel) };
+  return { ...log, amountValue: value, amountLabel: relabel(rule.identityId, log.attrKey, value, log.amountLabel) };
 }
 
 export function migrateHistory(history: QuickLogHistoryMap, rules: AmountRescaleRule[]): QuickLogHistoryMap {
@@ -224,7 +239,7 @@ export function migrateHistory(history: QuickLogHistoryMap, rules: AmountRescale
       const rule = findRule(rules, sel.subcategoryKey, sel.attrKey);
       if (!rule) return sel;
       const value = round2(sel.amountValue * rule.scale);
-      return { ...sel, amountValue: value, amountLabel: relabel(rule.identityId, rule.attrKey, value, sel.amountLabel) };
+      return { ...sel, amountValue: value, amountLabel: relabel(rule.identityId, sel.attrKey, value, sel.amountLabel) };
     });
   }
   return out;
