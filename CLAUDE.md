@@ -155,3 +155,11 @@ UI の実装・修正を行う際は**必ず以下の順序**で参照するこ�
 - 提案・実行・スクリプト追加・ドキュメント記載のいずれにおいても ngrok / tunnel モードを推奨してはならない。
 - 実機確認は **LAN モード** (`bun run start` = `--lan`)、**Simulator/Emulator** (`bun run start:ios` / `start:android`)、または **Web** (`bun run start-web`) を使う。
 - LAN が通らない場合の最終手段は **EAS Build internal distribution** (TestFlight / APK 配布)。tunnel に逃げない。
+
+## クラウド／スマホ作業ルール（外出・海外時）
+詳細は [docs/TRAVEL_MOBILE.md](./docs/TRAVEL_MOBILE.md)。
+- 1PR = 1テーマ。`main` へ直接pushせず、必ずブランチ＋PRにする。
+- PR を出す前に `cd expo && npx tsc --noEmit && npm run check:i18n && npm test` を通す。通らなければPR本文に理由を書く。
+- **依存追加・更新、`app.json` の plugins / 権限変更、配布ビルドは、スマホ作業では行わない。** 必要ならPR本文に「帰国後に実施」と書いて止める。
+- ネイティブ挙動に関わる変更は PR に `needs-device-check` と明記する（Webで動いても実機保証にならない）。
+- 作業の最後に、変更内容・検証結果・未確認事項を3行以内でPR本文に残す。
