@@ -8,7 +8,7 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useTheme, type Theme } from '@/design-system';
-import { numeric } from '@/design-system/tokens/primitives/typography';
+import { fontScale, numeric } from '@/design-system/tokens/primitives/typography';
 import { Section } from '../_shared';
 
 export default function TypographyScreen() {
@@ -30,6 +30,23 @@ export default function TypographyScreen() {
               </Text>
             </View>
           ))}
+        </Section>
+        <Section title="Dynamic Type の上限 (fontScale)" t={t}>
+          {(Object.keys(fontScale) as (keyof typeof fontScale)[]).map((k) => (
+            <View key={k}>
+              <Text style={{ fontSize: t.typography.fontSize.md, color: t.colors.content.primary }}>
+                fontScale.{k} — {fontScale[k]} 倍
+              </Text>
+              <Text style={{ fontSize: t.typography.fontSize.xs, color: t.colors.content.secondary }}>
+                {k === 'dense' && '枠が固定の所 (9ボタン・タブ・数値の大見出し・進捗バー)。Numeric の既定'}
+                {k === 'chrome' && '操作部品 (ボタン・フッター・チップ・ヘッダー)。Heading/Label/Caption/Overline と生の Text の既定'}
+                {k === 'reading' && 'スクロールで読む文章。Body の既定'}
+              </Text>
+            </View>
+          ))}
+          <Text style={{ fontSize: t.typography.fontSize.xs, color: t.colors.content.secondary }}>
+            AX3 は標準の約 2.3 倍。上限は拡大したときだけ効く。数値の直書きはせず、必ずこの3段から選ぶ。
+          </Text>
         </Section>
       </ScrollView>
     </>

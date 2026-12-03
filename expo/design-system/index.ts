@@ -101,6 +101,7 @@ export type {
 
 // Tokens (エスケープハッチ — 原則 useTheme 経由で取得する)
 export * as tokens from './tokens/primitives';
+export { fontScale } from './tokens/primitives/typography';
 export type { SemanticColors } from './tokens/semantic';
 export type {
   ButtonTokens,

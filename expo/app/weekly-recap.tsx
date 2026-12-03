@@ -666,7 +666,8 @@ function heroTextStyle(t: Theme, size: number) {
   };
 }
 function heroUnitStyle(t: Theme) {
-  return { fontSize: 18, fontWeight: '300' as const, color: t.colors.content.secondary };
+  // 18px は細字にしない (HIG: 小さめの文字に Light は避ける)。大きい数値 (hero) だけ細字
+  return { fontSize: 18, fontWeight: '400' as const, color: t.colors.content.secondary };
 }
 
 function makeStyles(t: Theme) {

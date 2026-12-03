@@ -6,10 +6,10 @@ import {
   type LayoutChangeEvent,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import { Gesture, GestureDetector, ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -19,6 +19,7 @@ import { Button, IconButton, useTheme } from '@/design-system';
 import { duration } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
 import { radius } from '@/design-system/tokens/primitives/radius';
+import { fontScale } from '@/design-system/tokens/primitives/typography';
 import { Tabs } from '@/design-system';
 import { SwipedContext, useSwipeGuard } from '@/components/swipe-guard';
 import { useAppState } from '@/providers/app-state-provider';
@@ -178,11 +179,11 @@ function QuickLogButton({
             },
           ]}
         >
-          <Text style={[styles.iconEmoji, { fontSize: iconSize, lineHeight: iconSize + 2 }]}>
+          <Text allowFontScaling={false} style={[styles.iconEmoji, { fontSize: iconSize, lineHeight: iconSize + 2 }]}>
             {item.emoji}
           </Text>
         </View>
-        <Text style={[styles.label, { fontSize: labelFontSize, color: t.colors.content.primary }]} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={fontScale.dense} style={[styles.label, { fontSize: labelFontSize, color: t.colors.content.primary }]} numberOfLines={1}>
           {item.label}
         </Text>
       </Pressable>

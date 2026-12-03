@@ -5,11 +5,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import Reanimated, {
   Easing as ReanimatedEasing,
   interpolateColor,
@@ -25,7 +25,7 @@ import { Icon } from './Icon';
 import { useTheme } from '@/design-system';
 import { duration, easing } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
-import { fontSize as fs, fontWeight } from '@/design-system/tokens/primitives/typography';
+import { fontScale, fontSize as fs, fontWeight } from '@/design-system/tokens/primitives/typography';
 
 /**
  * Material 3 "Primary tabs" 風のタブ。
@@ -340,7 +340,7 @@ function HeadlineLabel({ label, emoji, selected, expandable }: { label: string; 
           <Text allowFontScaling={false} style={styles.headlineEmoji}>{emoji}</Text>
         </Reanimated.View>
       ) : null}
-      <Reanimated.Text maxFontSizeMultiplier={1.4} style={[styles.headlineLabel, animated]}>
+      <Reanimated.Text maxFontSizeMultiplier={fontScale.chrome} style={[styles.headlineLabel, animated]}>
         {label}
       </Reanimated.Text>
       {expandable ? (
@@ -402,7 +402,7 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
             testID={`${testID ?? 'tabs'}-${item.key}`}
           >
             <Text
-              maxFontSizeMultiplier={1.4}
+              maxFontSizeMultiplier={fontScale.chrome}
               style={[
                 styles.compactLabel,
                 // 太さは変えない (切り替えで幅が変わると、ピルと隣の文字が揺れる)

@@ -14,7 +14,8 @@
  */
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
 import { useTheme } from '@/design-system';
 import { radius } from '@/design-system/tokens/primitives/radius';

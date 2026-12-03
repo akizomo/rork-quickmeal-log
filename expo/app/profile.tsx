@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ACTIVITY_LEVEL_I18N_KEY, ACTIVITY_LEVEL_OPTIONS, BASIS_OPTIONS } from '@/constants/onboarding';

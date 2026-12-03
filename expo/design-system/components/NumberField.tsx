@@ -9,7 +9,6 @@
 
 import React from 'react';
 import {
-  Text,
   TextInput,
   View,
   type StyleProp,
@@ -17,6 +16,7 @@ import {
   type ViewStyle,
   type TextInputProps,
 } from 'react-native';
+import { Text } from './Text';
 import { useTheme } from '../theme';
 
 type Size = 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | 'display';

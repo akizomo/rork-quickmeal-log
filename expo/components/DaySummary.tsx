@@ -7,13 +7,14 @@
  */
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useMemo } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
 import { MiniProgressBar } from '@/components/MiniProgressBar';
 import { SwipedContext } from '@/components/swipe-guard';
 import { useCountUp } from '@/components/motion/useCountUp';
 import { Body, Caption, Icon, Label, useTheme, type Theme } from '@/design-system';
-import { numeric } from '@/design-system/tokens/primitives/typography';
+import { fontScale, numeric } from '@/design-system/tokens/primitives/typography';
 import { useDayStatus } from '@/hooks/useDayStatus';
 import { useT } from '@/hooks/useT';
 
@@ -77,7 +78,7 @@ export const DaySummary = memo(function DaySummary({
             {/* 64px はもともと大きいので、文字サイズ設定による拡大は 1.2 倍まで (これ以上は横幅と下の行を壊す) */}
             {/* 縮めるのは大きい数字だけ (言葉まで縮めると読めなくなる) */}
             <Animated.View style={heroStyle} onLayout={(e) => onHeroLayout?.(e.nativeEvent.layout.height)}>
-              <Text style={styles.heroValue} maxFontSizeMultiplier={1.2} testID="status-remaining-value">{Math.abs(shownRemaining).toLocaleString()}</Text>
+              <Text style={styles.heroValue} maxFontSizeMultiplier={fontScale.dense} testID="status-remaining-value">{Math.abs(shownRemaining).toLocaleString()}</Text>
             </Animated.View>
           </Pressable>
 

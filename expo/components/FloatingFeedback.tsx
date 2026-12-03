@@ -1,5 +1,6 @@
 import React, { memo, useMemo, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text } from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
 import { useTheme, type Theme } from '@/design-system';
 import { duration, easing, spring } from '@/design-system/tokens/primitives/motion';

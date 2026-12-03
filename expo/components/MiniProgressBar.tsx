@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
 import { SpringFill } from '@/components/motion/SpringFill';
 import { useCountUp } from '@/components/motion/useCountUp';
 import { useTheme, type Theme } from '@/design-system';
 import { useLocale } from '@/hooks/useLocale';
 import { radius } from '@/design-system/tokens/primitives/radius';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { fontScale, fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { CALORIE_WITHIN_RATIO } from '@/utils/goals';
 
 export function MiniProgressBar({ letter, label, current, target, textColor, graphicColor, trackColor, compact = false }: {
@@ -42,9 +43,9 @@ export function MiniProgressBar({ letter, label, current, target, textColor, gra
     return (
       <View style={styles.miniBarItem}>
         {named ? (
-          <Text style={[styles.compactName, { color: textColor }]} maxFontSizeMultiplier={1.4} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no">{label}</Text>
+          <Text style={[styles.compactName, { color: textColor }]} maxFontSizeMultiplier={fontScale.chrome} numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no">{label}</Text>
         ) : null}
-        <Text style={styles.compactLabel} maxFontSizeMultiplier={1.4} numberOfLines={1} accessibilityLabel={`${label} ${Math.round(current)} / ${Math.round(target)} g`}>
+        <Text style={styles.compactLabel} maxFontSizeMultiplier={fontScale.chrome} numberOfLines={1} accessibilityLabel={`${label} ${Math.round(current)} / ${Math.round(target)} g`}>
           {named ? null : <Text style={[styles.miniBarLetter, { color: textColor }]}>{letter}{' '}</Text>}
           <Text style={[styles.compactValue, over && { color: t.colors.nutrition.calorie.mildExceed.text }]}>{counted}</Text>
           <Text style={styles.compactTarget}>/{Math.round(target)}</Text>

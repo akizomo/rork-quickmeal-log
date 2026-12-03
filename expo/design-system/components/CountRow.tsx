@@ -16,7 +16,8 @@
  */
 
 import React from 'react';
-import { Text, View, type TextStyle } from 'react-native';
+import { View, type TextStyle } from 'react-native';
+import { Text } from './Text';
 import { useTheme } from '../theme';
 import { IconButton } from './IconButton';
 import { Body, Label } from './Typography';

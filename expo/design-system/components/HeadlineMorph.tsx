@@ -12,7 +12,8 @@
  *   <HeadlineMorph items={items} row={morph.row} open={morph.open} onSelect={...} onShown={...} onClosed={...} />
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
 import Reanimated, {
   interpolateColor,
   ReduceMotion,
@@ -27,7 +28,7 @@ import { useTheme } from '../theme';
 import { duration } from '../tokens/primitives/motion';
 import { Icon } from './Icon';
 import { physicalSpring } from '../tokens/primitives/motion-physics';
-import { fontSize as fs, fontWeight } from '../tokens/primitives/typography';
+import { fontScale, fontSize as fs, fontWeight } from '../tokens/primitives/typography';
 import type { HeadlineRowLayout } from './Tabs';
 
 export type HeadlineMorphItem<T extends string = string> = { key: T; label: string; emoji?: string };
@@ -360,7 +361,7 @@ function MorphItem({
         </Reanimated.View>
       ) : null}
       <Reanimated.View pointerEvents="none" style={[styles.origin, styles.labelBox, label]}>
-        <Reanimated.Text maxFontSizeMultiplier={1.4} numberOfLines={1} style={[styles.label, labelColor]}>
+        <Reanimated.Text maxFontSizeMultiplier={fontScale.chrome} numberOfLines={1} style={[styles.label, labelColor]}>
           {item.label}
         </Reanimated.Text>
       </Reanimated.View>

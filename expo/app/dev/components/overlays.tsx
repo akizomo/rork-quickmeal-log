@@ -283,6 +283,7 @@ function CalloutSection({ t }: { t: Theme }) {
       <Caption>
         要素を指す吹き出し。面は surface.inverse、radius.md + elevation.md。尻尾は下向きで
         arrowAlign (start/center/end) か arrowOffset (左端からの px) で位置を合わせる。操作は止めない。
+        タイトルは既定で 13px (compact)。唯一の説明として見出しで読ませたいときだけ titleSize="heading"。
       </Caption>
 
       <View style={{ gap: t.spacing['4'] }}>
@@ -302,6 +303,15 @@ function CalloutSection({ t }: { t: Theme }) {
           title="鶏むね・ささみをお気に入りに追加しました"
           titleEmphasis="鶏むね・ささみ"
           message="ホームの⭐️タブに並びます。"
+        />
+        {/* titleSize="heading": 初回のホーム案内のように、吹き出しが唯一の説明で、タイトルを見出しとして読ませる (Heading lg 17px、本文は Body md 15px) */}
+        <Callout
+          visible
+          meta="1 / 2"
+          title="タップですぐ記録"
+          titleSize="heading"
+          message="1回のタップで、標準の量が入ります。"
+          action={{ label: '次へ', onPress: () => {} }}
         />
         <Button label={visible ? '1つ目を隠す' : '1つ目を出す'} variant="secondary" onPress={() => setVisible((v) => !v)} />
         <Button label="BottomSheet の footerAccessory で使う" variant="secondary" onPress={() => setSheetOpen(true)} />

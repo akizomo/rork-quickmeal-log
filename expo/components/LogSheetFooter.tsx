@@ -9,9 +9,10 @@
  *   ネイティブのシートの上にはアプリ全体のトーストが出ないため、シートの中に出す
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
-import { Callout, IconButton, Label, Toast, useTheme } from '@/design-system';
+import { Callout, fontScale, IconButton, Label, Toast, useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import type { Macro } from '@/types/nutrition';
 
@@ -45,11 +46,12 @@ export function LogFooterPreview({
   const preview = (
     <View style={{ flex: 1, justifyContent: 'center' }}>
       {pin ? (
-        <Label size="sm" tone="secondary" numberOfLines={1} testID={`${testIDPrefix}-preview-name`}>
+        <Label size="sm" tone="secondary" numberOfLines={1} maxFontSizeMultiplier={fontScale.chrome} testID={`${testIDPrefix}-preview-name`}>
           {pin.label}
         </Label>
       ) : null}
       <Text
+        maxFontSizeMultiplier={fontScale.chrome}
         style={{
           fontSize: t.typography.fontSize.lg,
           fontWeight: '700',
@@ -60,6 +62,7 @@ export function LogFooterPreview({
         {ready ? `${Math.round(macro!.kcal)} kcal` : '— kcal'}
       </Text>
       <Text
+        maxFontSizeMultiplier={fontScale.chrome}
         style={{
           fontSize: t.typography.fontSize.xs,
           color: t.colors.content.secondary,

@@ -20,10 +20,10 @@ import {
   AccessibilityInfo,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import type { TextInputInstance } from 'react-native';
 import { create } from 'zustand';
 

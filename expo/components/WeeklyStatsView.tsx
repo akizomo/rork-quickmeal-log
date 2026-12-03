@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { IconButton, useTheme } from '@/design-system';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import Svg, { Circle, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
 import type { Theme } from '@/design-system';

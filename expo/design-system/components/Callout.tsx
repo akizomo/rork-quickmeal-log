@@ -23,7 +23,7 @@ import { useTheme } from '../theme';
 import { duration, easing } from '../tokens/primitives/motion';
 import { Button } from './Button';
 import { IconButton } from './IconButton';
-import { Body, Caption } from './Typography';
+import { Body, Caption, Heading } from './Typography';
 
 export type CalloutArrowAlign = 'start' | 'center' | 'end';
 
@@ -33,6 +33,13 @@ export type CalloutProps = {
   title?: string;
   /** `title` の中で太字にする部分 (主語など)。渡すと、`title` 全体は標準の太さにして、この部分だけを太字にする。 */
   titleEmphasis?: string;
+  /**
+   * 1行目の大きさ。'compact' (既定) は 13px の Body で、フッターの小さな通知向け。
+   * 'heading' は Heading lg (17px)。初回のホーム案内のように、吹き出しがその画面の唯一の説明で、
+   * タイトルを見出しとして読ませたいときに使う (タイトルは「名前」ではなく見出しの役割)。
+   * titleEmphasis とは併用しない (強調は compact の文章の中だけ)。
+   */
+  titleSize?: 'compact' | 'heading';
   /** 2行目以降の補足。 */
   message: string;
   /** 尻尾の水平位置。指したい要素の位置に合わせる。default: 'start' */
@@ -57,6 +64,7 @@ export function Callout({
   visible,
   title,
   titleEmphasis,
+  titleSize = 'compact',
   message,
   meta,
   action,
@@ -136,13 +144,17 @@ export function Callout({
                 </Body>
                 {title.slice(title.indexOf(titleEmphasis) + titleEmphasis.length)}
               </Body>
+            ) : titleSize === 'heading' ? (
+              <Heading size="lg" tone="inverse">
+                {title}
+              </Heading>
             ) : (
               <Body size="sm" weight="semibold" tone="inverse">
                 {title}
               </Body>
             )
           ) : null}
-          <Body size="sm" tone={title ? 'inverseSecondary' : 'inverse'}>
+          <Body size={titleSize === 'heading' ? 'md' : 'sm'} tone={title ? 'inverseSecondary' : 'inverse'}>
             {message}
           </Body>
           {action ? (

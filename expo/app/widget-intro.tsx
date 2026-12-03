@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Polygon, Rect } from 'react-native-svg';
 
@@ -54,7 +55,7 @@ function WidgetMock() {
         </Svg>
         <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
           <Text style={{ color: WIDGET_TEXT_PRIMARY, fontSize: 15, fontWeight: '700' }}>660</Text>
-          <Text style={{ color: WIDGET_TEXT_SECONDARY, fontSize: 9, fontWeight: '500' }}>kcal</Text>
+          <Text allowFontScaling={false} style={{ color: WIDGET_TEXT_SECONDARY, fontSize: 11, fontWeight: '500' }}>kcal</Text>
         </View>
       </View>
       <View style={styles.widgetDivider} />
@@ -62,7 +63,7 @@ function WidgetMock() {
         {previewCategories.map((cat) => (
           <View key={cat.name} style={styles.widgetButton}>
             <Text style={{ fontSize: 16 }}>{cat.icon}</Text>
-            <Text numberOfLines={1} style={{ fontSize: 9, color: WIDGET_TEXT_PRIMARY, fontWeight: '700' }}>
+            <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: 11, color: WIDGET_TEXT_PRIMARY, fontWeight: '700' }}>
               {cat.name}
             </Text>
           </View>

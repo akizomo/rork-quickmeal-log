@@ -17,8 +17,8 @@ import {
   ScrollView,
   View,
   StyleSheet,
-  Text,
 } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import Reanimated, { FadeIn, FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 
 import {

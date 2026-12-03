@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
 import { Button, Chip, IconButton, Label, Overline, TallSheetScreen, Toast, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';

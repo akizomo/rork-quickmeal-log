@@ -17,12 +17,16 @@
  * 「ラベルなので太字にしたい」ときに `<Body weight="semibold">` としない — それは Label。
  *
  * Caption は文章に使わない。11px は読ませるサイズではない。説明文が短くても Body size="sm"。
+ *
+ * Dynamic Type の上限 (maxFontSizeMultiplier) は `fontScale` の3段が既定で効く。
+ *   Body = reading(2.0) / Heading・Label・Caption・Overline = chrome(1.4) / Numeric = dense(1.2)
+ * 枠が固定の所だけ呼び出し側で `maxFontSizeMultiplier={fontScale.dense}` に絞る。数値の直書きはしない。
  */
 
 import React from 'react';
 import { Text, type TextProps, type TextStyle } from 'react-native';
 import { useTheme, type Theme } from '../theme';
-import { numeric, type NumericToken } from '../tokens/primitives/typography';
+import { fontScale, numeric, type NumericToken } from '../tokens/primitives/typography';
 
 type ToneKey = 'primary' | 'secondary' | 'tertiary' | 'inverse' | 'inverseSecondary' | 'onAction' | 'link';
 type TypographySize = keyof Theme['typography']['fontSize'];
@@ -64,6 +68,7 @@ export function Heading({
   const t = useTheme();
   return (
     <Text
+      maxFontSizeMultiplier={fontScale.chrome}
       {...rest}
       style={[
         {
@@ -92,7 +97,7 @@ export function Numeric({ size = 'large', tone = 'primary', align, style, childr
   const t = useTheme();
   return (
     <Text
-      maxFontSizeMultiplier={1.2}
+      maxFontSizeMultiplier={fontScale.dense}
       {...rest}
       style={[numeric[size], { color: resolveTone(t, tone), textAlign: align }, style]}
     >
@@ -120,6 +125,7 @@ export function Body({
   const t = useTheme();
   return (
     <Text
+      maxFontSizeMultiplier={fontScale.reading}
       {...rest}
       style={[
         {
@@ -170,6 +176,7 @@ export function Label({
   const t = useTheme();
   return (
     <Text
+      maxFontSizeMultiplier={fontScale.chrome}
       {...rest}
       style={[
         {
@@ -206,6 +213,7 @@ export function Caption({
   const t = useTheme();
   return (
     <Text
+      maxFontSizeMultiplier={fontScale.chrome}
       {...rest}
       style={[
         {
@@ -244,6 +252,7 @@ export function Overline({
   const t = useTheme();
   return (
     <Text
+      maxFontSizeMultiplier={fontScale.chrome}
       {...rest}
       style={[
         {

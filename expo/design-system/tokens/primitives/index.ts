@@ -10,11 +10,13 @@ export {
   fontSize,
   lineHeight,
   letterSpacing,
+  fontScale,
 } from './typography';
 export type {
   FontFamilyToken,
   FontWeightToken,
   FontSizeToken,
+  FontScaleToken,
 } from './typography';
 export { elevation, elevationDark } from './elevation';
 export type { ElevationToken } from './elevation';

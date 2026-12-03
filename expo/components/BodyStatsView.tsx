@@ -4,11 +4,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   type TextStyle,
   useWindowDimensions,
   View,
 } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
 import { useRouter } from 'expo-router';

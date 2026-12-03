@@ -83,6 +83,7 @@ export function HomeTour() {
               visible
               meta={`${(stepIndex ?? 0) + 1} / ${STEPS.length}`}
               title={tr(`homeTour.${step}.title`)}
+              titleSize="heading"
               message={tr(`homeTour.${step}.message`)}
               action={{
                 label: tr(isLast ? 'homeTour.done' : 'homeTour.next'),
