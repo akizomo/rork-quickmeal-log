@@ -4,13 +4,15 @@ import {
   Animated,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { Text } from '@/design-system/components/Text';
-// 一覧は gesture-handler の ScrollView を使う。標準の ScrollView だと横の指の動きも先に奪われ、行の左スワイプが始まらない
-import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
+// 一覧は標準の ScrollView を Gesture.Native で包む。gesture-handler の ScrollView は内側に別のスクロール操作を持ち、
+// 下の「引いて閉じる」と同時に動かせない (一覧が画面より長いと閉じられなくなる)
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, { Easing, FadeOutLeft, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
