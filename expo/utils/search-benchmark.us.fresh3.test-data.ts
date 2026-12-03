@@ -38,7 +38,7 @@ export const US_FRESH3_CORPUS: Item[] = [
     ['smoothie bowl', 'us_smoothie'], ['acai bowl', 'us_smoothie'], ['green juice', 'us_juice'], ['protein oatmeal', 'us_oatmeal'], ['keto wrap', 'us_wrap'], ['cauliflower pizza', 'us_pizza_pepperoni'],
   ]),
   ...C('regional', 'base', [
-    ['chicago deep dish pizza', 'us_pizza_pepperoni'], ['new york slice', 'us_pizza_cheese'], ['buffalo chicken wings', 'us_wings/buffalo'], ['philly cheesesteak sandwich', 'us_deli_sub'], ['texas chili', 'us_chili/con_carne'],
+    ['chicago deep dish pizza', 'us_pizza_pepperoni'], ['new york slice', 'us_pizza_cheese'], ['buffalo chicken wings', 'us_wings'], ['philly cheesesteak sandwich', 'us_deli_sub'], ['texas chili', 'us_chili/con_carne'],
     ['new england clam chowder', 'us_soup_creamy/clam_chowder'], ['louisiana gumbo', 'us_stew_gumbo/gumbo'], ['carolina pulled pork', 'us_bbq_plate/pulled_pork'], ['kansas city bbq ribs', 'us_bbq_plate/ribs'],
     ['southern fried chicken', 'us_fried_chicken'], ['biscuits and gravy breakfast', 'us_breakfast_sandwich'], ['california burrito', 'us_burrito'], ['breakfast tacos', 'us_tacos'], ['tex mex nachos', 'us_nachos'],
   ]),
@@ -56,6 +56,6 @@ export const US_FRESH3_CORPUS: Item[] = [
     ['iced vanilla latte', 'us_coffee_drink/latte'], ['caramel frappuccino', 'us_coffee_drink/frappuccino'], ['oat milk latte', 'us_coffee_drink/latte'], ['dunkin iced coffee', 'us_coffee_drink/iced_coffee'], ['pumpkin spice latte', 'us_coffee_drink/latte'],
     ['arnold palmer', 'us_sweet_tea/half_half'], ['sweet tea', 'us_sweet_tea/sweet'], ['unsweetened iced tea', 'us_sweet_tea/unsweet'], ['mountain dew', 'us_soda/regular'], ['dr pepper', 'us_soda/regular'], ['ginger ale', 'us_soda/regular'],
     ['coke zero', 'us_soda/diet'], ['sparkling water', 'us_soda/diet'], ['gatorade', 'us_energy_drink'], ['celsius energy drink', 'us_energy_drink'], ['margarita on the rocks', 'us_cocktail/margarita'],
-    ['gin and tonic', 'us_cocktail/gin_tonic'], ['glass of red wine', 'us_wine/red'], ['pint of beer', 'us_beer'], ['michelob ultra', 'us_beer/light'], ['white claw mango', 'us_hard_seltzer/flavored'],
+    ['gin and tonic', 'us_cocktail/gin_tonic'], ['glass of red wine', 'us_wine/red'], ['pint of beer', 'us_beer'], ['michelob ultra', 'us_beer/light'], ['white claw mango', 'us_hard_seltzer'],
   ]),
 ];

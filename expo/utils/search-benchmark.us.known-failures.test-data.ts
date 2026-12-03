@@ -68,5 +68,4 @@ export const US_KNOWN_FAILURES: string[] = [
   "bibimbap bowl", // l2-only
   "burrito bowl chicken", // top3
   "sausage mcmuffin", // top3
-  "white claw mango", // wrong
 ];

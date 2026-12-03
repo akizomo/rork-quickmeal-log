@@ -475,8 +475,6 @@
     "closeA11y": "閉じる",
     "deleteTitle": "記録を削除",
     "deleteMessage": "この記録を削除しますか？",
-    "switchToG": "gで記録",
-    "switchToUnit": "{{unit}}数で記録",
     "usualAmount": "いつもの",
     "amountRefPrefix": "目安",
     "pin": {

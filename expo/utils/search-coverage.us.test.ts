@@ -68,7 +68,7 @@ describe('別名テーブル (search-aliases.us.ts)', () => {
  */
 const KNOWN_ALIAS_MISSES = [
   'sandwich',
-  'bbq chicken', 'baked chicken', 'chipotle chicken bowl', 'fried fish', 'fried fish plate', 'spinach salad', 'green salad', 'biscuits',
+  'baked chicken', 'chipotle chicken bowl', 'fried fish', 'fried fish plate', 'spinach salad', 'green salad', 'biscuits',
 ];
 
 describe('別名テーブル — 寄せ先への着地', () => {

@@ -14,7 +14,7 @@ import { Identity } from '@/types/identity';
 import { FoodLog, MealSlot } from '@/types/nutrition';
 import type { AppLocale } from '@/types/locale';
 import { getEffectiveAmountSpec } from './identity-attribute';
-import { UNIT_LABELS } from './unit-labels';
+import { getUnitLabel, joinAmount } from './unit-labels';
 import { ResolveResult } from './identity-resolver';
 
 export interface BridgeMeta {
@@ -99,8 +99,9 @@ export function buildAmountLabel(
   // chip-aware: if value matches a defined chip exactly, prefer its human label
   // (e.g. "1人前", "大盛"). Falls back to numeric + suffix otherwise.
   const chipHit = spec.chips?.find((c) => c.value === amountValue);
-  if (chipHit) return chipHit.label;
+  // 数字だけのチップ ("2") は単位を補う
+  if (chipHit && !/^\d+(\.\d+)?$/.test(chipHit.label.trim())) return chipHit.label;
   if (u === 'g' || u === 'ml' || u === 'percent') return `${amountValue}${u === 'percent' ? '%' : u}`;
-  const unitLabel = spec.unitLabel ?? UNIT_LABELS[locale][u];
-  return `${amountValue}${unitLabel}`;
+  const unitLabel = spec.unitLabel ?? getUnitLabel(u, locale, amountValue);
+  return joinAmount(amountValue, unitLabel, u, locale);
 }

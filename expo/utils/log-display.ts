@@ -33,7 +33,7 @@ import { FoodLog, FoodLogAddon } from '@/types/nutrition';
 import type { AppLocale } from '@/types/locale';
 import { migrateAmountValueForUnit } from './amount-migration';
 import { getCountedSpec, getEffectiveAltAmountSpec, getEffectiveAmountSpec } from './identity-attribute';
-import { UNIT_LABELS } from './unit-labels';
+import { getUnitLabel, joinAmount } from './unit-labels';
 
 export interface LogDisplayInfo {
   title: string;
@@ -150,10 +150,10 @@ function buildAmountText(identity: Identity, log: FoodLog, uiLanguage: AppLocale
   const { spec, value } = displayAmount(identity, log);
   // chip-aware: prefer human label ("1人前", "大盛") when the saved value
   // matches a defined chip exactly.
-  const suffix = spec.unitLabel ?? UNIT_LABELS[uiLanguage][spec.unit];
+  const suffix = spec.unitLabel ?? getUnitLabel(spec.unit, uiLanguage, value);
   const chipHit = spec.chips?.find((c) => c.value === value);
   // 数値だけのチップ ("100" / "150") は単位を補う (シートの chipDisplayLabel と同じ規則)。
-  if (chipHit) return /^\d+(\.\d+)?$/.test(chipHit.label.trim()) ? `${chipHit.label}${suffix}` : chipHit.label;
+  if (chipHit) return /^\d+(\.\d+)?$/.test(chipHit.label.trim()) ? joinAmount(chipHit.label, suffix, spec.unit, uiLanguage) : chipHit.label;
   return `${formatAmountValue(value)} ${suffix}`;
 }
 
@@ -181,7 +181,7 @@ export function getLogAmountSummary(log: FoodLog, uiLanguage: AppLocale = 'ja'):
   if (!identity) return legacyAmountText(log, uiLanguage) || undefined;
 
   const { spec, value } = displayAmount(identity, log);
-  const suffix = spec.unitLabel ?? UNIT_LABELS[uiLanguage][spec.unit];
+  const suffix = spec.unitLabel ?? getUnitLabel(spec.unit, uiLanguage, value);
   const numeric = formatAmountValue(value);
   // 日本語は「150g」と詰める。英語は単位の前に空白を置く
   const measured = uiLanguage === 'ja' ? `${numeric}${suffix}` : `${numeric} ${suffix}`;
@@ -235,7 +235,7 @@ function prefixUnits(label: string, units: number): string {
 function legacyAmountText(log: FoodLog, uiLanguage: AppLocale): string {
   if (log.amountLabel) return log.amountLabel;
   if (log.amountValue && log.amountUnit) {
-    const suffix = log.amountUnit === 'piece' ? UNIT_LABELS[uiLanguage].piece : log.amountUnit;
+    const suffix = log.amountUnit === 'piece' ? getUnitLabel('piece', uiLanguage, log.amountValue) : log.amountUnit;
     return `${log.amountValue} ${suffix}`;
   }
   if (log.portionLabel) return log.portionLabel;

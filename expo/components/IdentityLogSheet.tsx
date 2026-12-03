@@ -33,6 +33,7 @@ import {
   useTheme,
   Tabs,
   HeadlineMorph,
+  SegmentedControl,
 } from '@/design-system';
 import { openAmountEditor } from '@/components/AmountEditSheet';
 import { buildIdentityAmountEditConfig, decrementBy, incrementBy } from '@/utils/amount-edit';
@@ -72,7 +73,7 @@ import {
   getIncludedAddonIds,
 } from '@/utils/identity-attribute';
 import type { AppLocale } from '@/types/locale';
-import { UNIT_LABELS } from '@/utils/unit-labels';
+import { getUnitLabel, joinAmount, UNIT_LABELS } from '@/utils/unit-labels';
 import { IDENTITY_EMOJI } from '@/constants/identity/emoji';
 import { duration } from '@/design-system/tokens/primitives/motion';
 
@@ -82,8 +83,9 @@ import { duration } from '@/design-system/tokens/primitives/motion';
 
 const NUMERIC_RE = /^\d+(\.\d+)?$/;
 
-function chipDisplayLabel(label: string, unitLabel: string): string {
-  return NUMERIC_RE.test(label.trim()) ? `${label}${unitLabel}` : label;
+function chipDisplayLabel(label: string, unitLabel: string | undefined, unit: AmountUnit, locale: AppLocale): string {
+  if (!NUMERIC_RE.test(label.trim())) return label;
+  return joinAmount(label, unitLabel ?? getUnitLabel(unit, locale, Number(label)), unit, locale);
 }
 
 /**
@@ -478,6 +480,7 @@ export function IdentityLogSheet() {
   const activeAmountSpec: AmountSpec | undefined = isAltMode && altAmountSpec
     ? {
         unit: altAmountSpec.unit,
+        stateLabel: altAmountSpec.stateLabel,
         default: altAmountSpec.default,
         unitLabel: altAmountSpec.unitLabel,
         chips: altAmountSpec.chips,
@@ -505,11 +508,6 @@ export function IdentityLogSheet() {
   const handleSelectAmountChip = useCallback((value: number) => {
     setAmountValue(isAltMode && altAmountSpec ? value * altAmountSpec.gramsPerUnit : value);
   }, [isAltMode, altAmountSpec]);
-
-  const handleToggleAmountMode = useCallback(() => {
-    if (!altAmountSpec) return;
-    setAmountModeAlt((prev) => !prev);
-  }, [altAmountSpec]);
 
   const amountConfig = useMemo(
     () => (activeAmountSpec ? buildIdentityAmountEditConfig(activeAmountSpec, uiLanguage) : null),
@@ -894,16 +892,25 @@ export function IdentityLogSheet() {
           {/* Amount (振替先があればその実効 spec を使う) */}
           {countedSpec ? null : (() => {
             const amt = activeAmountSpec ?? getEffectiveAmountSpec(origin, attributeKey);
-            const amtUnitLabel = amt.unitLabel ?? UNIT_LABELS[uiLanguage][amt.unit];
+            const amtUnitLabel = amt.unitLabel ?? getUnitLabel(amt.unit, uiLanguage, displayAmountValue);
             const amountRefIdentity = amountBasis?.identity ?? origin;
-            // 切り替え先の単位で文言を決める (唐揚げ: 個⇔g、カツ: 枚⇔g)
             const primarySpec = effectiveAmount ?? getEffectiveAmountSpec(origin, attributeKey);
-            const toggleTarget = isAltMode ? primarySpec : altAmountSpec;
-            const toggleLabel = !toggleTarget
-              ? ''
-              : toggleTarget.unit === 'g'
-                ? tr('identityLog.switchToG')
-                : tr('identityLog.switchToUnit', { unit: toggleTarget.unitLabel ?? UNIT_LABELS[uiLanguage][toggleTarget.unit] });
+            // 量の単位の切り替え (個⇔g・枚⇔g・ゆで前⇔ゆで後) は、どれも2つが並ぶ同じトグルで出す。
+            // 並び: 重さの状態は「ゆで前」が左 (代替の1が主単位の1より多い = 代替がゆで前)。単位は数える単位が左、g が右
+            const isStatePair = !!(altAmountSpec?.stateLabel && primarySpec.stateLabel);
+            const altFirst = altAmountSpec
+              ? isStatePair
+                ? altAmountSpec.gramsPerUnit > 1
+                : altAmountSpec.unit !== 'g'
+              : false;
+            const unitToggle = altAmountSpec
+              ? (altFirst ? (['alt', 'primary'] as const) : (['primary', 'alt'] as const)).map((key) => {
+                  const spec = key === 'alt' ? altAmountSpec : primarySpec;
+                  return { key, label: (isStatePair ? spec.stateLabel : undefined) ?? spec.unitLabel ?? UNIT_LABELS[uiLanguage][spec.unit] };
+                })
+              : null;
+            // 重さの状態はトグルが示すので、数字の横の単位は g だけにする (記録の一覧は「80g ゆで前」のまま)
+            const stepperUnitLabel = isStatePair ? UNIT_LABELS[uiLanguage][amt.unit] : amtUnitLabel;
             const visibleUsual = isAltMode ? undefined : usualAmount;
             const hasChipRow = (amt.chips && amt.chips.length > 0) || visibleUsual !== undefined || !!altAmountSpec;
             return (
@@ -923,7 +930,7 @@ export function IdentityLogSheet() {
                   ) : (
                     <Chip
                       key={`${c.label}-${c.value}`}
-                      label={chipDisplayLabel(c.label, amtUnitLabel)}
+                      label={chipDisplayLabel(c.label, amt.unitLabel, amt.unit, uiLanguage)}
                       selected={displayAmountValue === c.value}
                       onPress={() => handleSelectAmountChip(c.value)}
                       size="compact"
@@ -931,24 +938,25 @@ export function IdentityLogSheet() {
                     />
                   ),
                 )}
-                {altAmountSpec ? (
-                  <Pressable
-                    onPress={handleToggleAmountMode}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={toggleLabel}
+                {/* 単位の切り替えは量のチップと同じ行の右端 (行を増やさない) */}
+                {unitToggle ? (
+                  <SegmentedControl
+                    options={unitToggle}
+                    value={isAltMode ? 'alt' : 'primary'}
+                    onChange={(key) => setAmountModeAlt(key === 'alt')}
+                    height={32}
+                    padding={2}
+                    fontSize={t.typography.fontSize.sm}
+                    style={{ width: 128, marginLeft: 'auto', alignSelf: 'center' }}
                     testID="ils-amount-mode-toggle"
-                    style={{ justifyContent: 'center', paddingHorizontal: t.spacing['2'] }}
-                  >
-                    <Label size="sm" tone="link">{toggleLabel}</Label>
-                  </Pressable>
+                  />
                 ) : null}
               </ChipRow>
             ) : null}
             {/* [ 値 (タップでキーボード入力) ]  [−][＋] (My食品の記録シートと共通。components/AmountStepperRow.tsx) */}
             <AmountStepperRow
               value={displayAmountValue}
-              unitLabel={amtUnitLabel}
+              unitLabel={stepperUnitLabel}
               onPressValue={openAmountSheet}
               onStep={stepAmount}
               atMin={atAmountMin}

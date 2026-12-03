@@ -16,6 +16,8 @@ const BRANDS = new RegExp(
     "domino|pizza hut|starbucks|frappuccino|dunkin",
     // 商品名
     'oreo\\b|snickers|pop-?tarts?|nutella|velveeta|cheerios|gatorade|coca-?cola|\\bcoke\\b|pepsi|red bull',
+    // 商品名 (2026-12-03 追加: US の種類ラベルに残っていた)
+    'quest\\b|arnold palmer|kerrygold|\\britz\\b',
     'マクドナルド|マックバーガー|ケンタッキー|モスバーガー|スターバックス|スタバ|フラペチーノ|ハーゲンダッツ|サイゼリヤ|吉野家|すき家|ココイチ|ファミチキ|からあげクン|ポカリスエット|カロリーメイト',
   ].join('|'),
   'i',

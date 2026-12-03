@@ -231,6 +231,8 @@ export interface AttributeOption {
 
 export interface AltAmountSpec {
   unit: AmountUnit;
+  /** 重さの状態の名前 (ゆで前 / ゆで後)。主単位と両方にあると、記録シートはリンクではなくトグルを出す */
+  stateLabel?: string;
   /** Default amount in the alt unit (e.g. 3 個). */
   default: number;
   unitLabel?: string;
@@ -294,6 +296,8 @@ export interface BrandChip {
 
 export interface AmountSpec {
   unit: AmountUnit;
+  /** 重さの状態の名前 (ゆで前 / ゆで後)。代替の単位と対でトグルに出す */
+  stateLabel?: string;
   /** Default amount used when the user taps without adjusting. */
   default: number;
   /**

@@ -58,7 +58,9 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     amount: { unit: 'piece', default: 1, chips: [{ label: 'Half', value: 0.5 }, { label: 'Whole', value: 1 }] },
     attributes: [
       { key: 'crispy', label: 'Crispy', isDefault: true },
-      { key: 'grilled', label: 'Grilled', factor: { kcal: 0.70, protein: 1.07, fat: 0.44, carbs: 0.91 } },
+      // kcal は FNDDS 2342457 (grilled) / 2342453 (fried) の比 0.80。脂質は kcal が P/F/C の計算とそろうように 0.60 (FNDDS の脂質比 0.41 は
+      // たんぱく質比 1.75 とセットで、チェーンの値と合わないので採らない)。2026-12-03 に kcal 0.70 から直した
+      { key: 'grilled', label: 'Grilled', factor: { kcal: 0.80, protein: 1.07, fat: 0.60, carbs: 0.91 } },
     ],
     searchTags: ['chicken sandwich', 'chick fil a', 'popeyes', 'crispy chicken'],
   },
@@ -156,7 +158,8 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
     attributes: [
       { key: 'pepperoni', label: 'Pepperoni', isDefault: true },
       { key: 'cheese', label: 'Cheese', factor: { kcal: 0.90, protein: 0.90, fat: 0.77, carbs: 1.0 } },
-      { key: 'supreme', label: 'Supreme / Meat', factor: { kcal: 1.12, protein: 1.15, fat: 1.23, carbs: 1.0 } },
+      // FNDDS 2344134 (pepperoni 以外の肉入り) / 2344123 (pepperoni) の比。2026-12-03 に 1.12 から直した
+      { key: 'supreme', label: 'Supreme / Meat', factor: { kcal: 0.97, protein: 0.95, fat: 1.0, carbs: 0.93 } },
       { key: 'veggie', label: 'Veggie', factor: { kcal: 0.85, protein: 0.85, fat: 0.73, carbs: 1.04 } },
     ],
     searchTags: ['pizza', 'dominos', 'papa johns'],
@@ -261,15 +264,12 @@ const BUCKET_CHICKEN: Identity[] = [
       unit: 'piece',
       default: 2,
       chips: [
-        { label: '1 pc', value: 1 },
-        { label: '2 pc', value: 2 },
-        { label: '3 pc', value: 3 },
+        { label: '1', value: 1 },
+        { label: '2', value: 2 },
+        { label: '3', value: 3 },
       ],
     },
-    attributes: [
-      { key: 'original', label: 'Original', isDefault: true },
-      { key: 'spicy', label: 'Spicy', factor: { kcal: 1.04, protein: 1.0, fat: 1.06, carbs: 1.11 } },
-    ],
+    // Original / Spicy の種類は置かない (IA spec §1.6.1): 1ピースあたり 11kcal 差の味の違い。検索の別名で着地する
     searchTags: ['fried chicken', 'kfc', 'popeyes', 'church\'s chicken', 'southern fried'],
   },
   {
@@ -307,11 +307,9 @@ const BUCKET_CHICKEN: Identity[] = [
         { label: '15', value: 15 },
       ],
     },
-    attributes: [
-      { key: 'buffalo', label: 'Buffalo', isDefault: true },
-      { key: 'bbq', label: 'BBQ', factor: { kcal: 1.12, protein: 1.0, fat: 0.97, carbs: 2.17 } },
-      { key: 'plain', label: 'Plain / Dry Rub', factor: { kcal: 0.90, protein: 1.0, fat: 0.94, carbs: 0.33 } },
-    ],
+    // 味 (Buffalo / BBQ / Dry Rub) の種類は置かない (IA spec §1.6.1): 1本あたり最大 18kcal の差で、倍率 (1.12 / 0.90) も
+    // 出典が無かった。食べ方で kcal が動くのはディップ (ランチ 2oz で約 260kcal) で、そちらは Add-on。
+    // 「bbq wings」「buffalo wings」は検索の別名で、この食品に着地する (search-aliases.us.ts)
     defaultAddonIds: ['us_ranch', 'us_blue_cheese'],
     allowedAddonIds: ['us_ranch', 'us_blue_cheese', 'us_buffalo_sauce'],
     searchTags: ['wings', 'chicken wings', 'buffalo wings', 'bww', 'wingstop'],
@@ -384,10 +382,7 @@ const BUCKET_MEXICAN: Identity[] = [
         { label: '4', value: 4 },
       ],
     },
-    attributes: [
-      { key: 'crunchy', label: 'Crunchy / Hard Shell', isDefault: true },
-      { key: 'street', label: 'Street / Soft', factor: { kcal: 0.92, protein: 1.0, fat: 0.87, carbs: 0.97 } },
-    ],
+    // Hard shell / Soft の種類は置かない (IA spec §1.6.1): 1個あたり 14kcal 差の皮の違い。検索の別名で着地する
     searchTags: ['tacos', 'taco bell', 'street tacos', 'fish tacos'],
   },
   {

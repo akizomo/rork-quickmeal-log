@@ -409,11 +409,10 @@ describe('Identity master integrity — マクロ定義のバグクラス検出 
       // JP 一皿料理タブ
       'ramen_light/shio[no_soup]', 'maki/maki_thick',
       'sashimi/mixed', 'sashimi/maguro_lean',
-      // US 食材タブ
-      'us_potato/mashed', 'us_potato/fries', 'us_cereal/granola', 'us_shrimp/fried',
-      'us_canned_tuna/in_oil', 'us_ground_beef/extra_lean',
-      'us_salmon/smoked', 'us_corn/cooked', 'us_nuts_mixed/cashews',
-      'us_cookies/oreo', 'us_smoothie/green',
+      // US 食材タブ — 2026-12-03 に 10 件を USDA SR Legacy の値で直し、リストから外した。
+      // 残る corn/cooked は USDA 自身の値 (96kcal / P3.41 F1.5 C20.98) が P/F/C からの計算 (111kcal) と 16% ずれている
+      // (USDA の kcal は食品ごとの換算係数で出す)。DB を出典に合わせた結果なので是正せず凍結
+      'us_corn/cooked',
     ]);
 
     /** 乖離している (identity, attribute, style) の key を全て返す。 */

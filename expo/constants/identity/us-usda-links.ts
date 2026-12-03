@@ -88,6 +88,7 @@ export const USDA_LINKS: UsdaLink[] = [
 
 /** 照合しない US 食材とその理由 (一覧にして見落としを防ぐ)。 */
 export const USDA_UNLINKED: Record<string, string> = {
+  us_coffee_tea: '本体は 0kcal。記録は足したもの (砂糖・ミルク等の Add-on) の合計。Add-on の値は未照合',
   us_sausage: '1本の重さが種類で大きく違う (朝食用リンク 23g と イタリアン 87g)。種類ごとの照合が要る',
   us_plant_milk: 'オーツ・アーモンド・豆乳の代表値。アーモンド無糖は 15kcal/100g、オーツは 50 前後で、1つの出典で代表できない',
   us_protein_bar: '銘柄の表示値 (Quest 系 200kcal 前後)。USDA の汎用値は無い',

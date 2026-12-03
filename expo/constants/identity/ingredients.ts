@@ -488,8 +488,11 @@ const BUCKET_STAPLE: Identity[] = [
     searchTags: ['そば'],
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 210, protein: 5.2, fat: 0.8, carbs: 43 }, // 茹でうどん 200g
+    // 重さの状態 (IA spec §1.6.4): うどん・蕎麦は玉で買うことが多いのでゆでで開き、乾麺にも切り替えられる。
+    // そうめんは乾麺の束で量るので乾麺で開く。ゆでた後の倍率は、乾麺の重さ × 重量変化率 (うどん 2.4 / 蕎麦 2.6 / そうめん 2.7。**記憶値**) × 成分表(八訂)の乾麺ゆで (01042 117 / 01130 113 / 01044 114 kcal) の熱量が、
+    // DB のゆで 200g (うどん 210 / 蕎麦 265kcal) と一致する乾麺の重さ (75g / 90g) から決めた (2026-12-03)。そうめんは乾麺 100g = ゆで 270g = 308kcal
     amount: {
-      unit: 'g',
+      unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後',
       default: 200, step: 10,
       chips: [
         { label: '1玉', value: 200 },
@@ -497,14 +500,21 @@ const BUCKET_STAPLE: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'udon', label: 'うどん', isDefault: true },
-      { key: 'soba', label: '蕎麦', factor: { kcal: 1.26, protein: 1.85, fat: 1.25, carbs: 1.21 } },
+      {
+        key: 'udon', label: 'うどん', isDefault: true,
+        altAmount: { unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前', default: 75, step: 5, gramsPerUnit: 200 / 75, chips: [{ label: '75g', value: 75 }, { label: '100g', value: 100 }] },
+      },
+      {
+        key: 'soba', label: '蕎麦', factor: { kcal: 1.26, protein: 1.85, fat: 1.25, carbs: 1.21 },
+        altAmount: { unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前', default: 90, step: 5, gramsPerUnit: 200 / 90, chips: [{ label: '90g', value: 90 }, { label: '110g', value: 110 }] },
+      },
       // 成分表(八訂)増補2023年 01044 そうめん・ひやむぎ ゆで 100g: 114kcal/P3.5/F0.4/C25.8。
       // 既定は2束 (乾麺100g ≒ ゆで270g) = 308kcal。つゆは含まない。2026-11-27 に一皿料理から移した。
       {
         key: 'somen', label: 'そうめん', searchTags: ['素麺', 'ひやむぎ', '冷やしそうめん'],
         factor: { kcal: 1.466, protein: 1.817, fat: 1.35, carbs: 1.62 },
-        amount: { unit: 'g', default: 270, step: 10, chips: [{ label: '1束', value: 135 }, { label: '2束', value: 270 }, { label: '3束', value: 405 }] },
+        amount: { unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後', default: 270, step: 10, chips: [{ label: '1束', value: 135 }, { label: '2束', value: 270 }, { label: '3束', value: 405 }] },
+        altAmount: { unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前', default: 100, step: 10, gramsPerUnit: 2.7, preferred: true, chips: [{ label: '1束', value: 50 }, { label: '2束', value: 100 }, { label: '3束', value: 150 }] },
       },
     ],
   },
@@ -514,8 +524,11 @@ const BUCKET_STAPLE: Identity[] = [
     searchTags: ['パスタ', 'スパゲティ', 'すぱげてぃ', 'マカロニ'],
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 284, protein: 10.2, fat: 1.4, carbs: 59 }, // 乾燥パスタ 80g
+    // 重さの状態 (IA spec §1.6.4): 家で量るのは乾麺なので乾麺で開き、ゆでた後の重さにも切り替えられる。
+    // ゆでると約 2.25 倍 (成分表 01063 乾 347 / 01064 ゆで 150kcal の比は 2.31)。乾麺 60/80/100g がゆで 135/180/225g の切りのよい値になるようにした
+    altAmount: { unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後', default: 180, step: 10, gramsPerUnit: 80 / 180, chips: [{ label: '135g', value: 135 }, { label: '180g', value: 180 }, { label: '225g', value: 225 }] },
     amount: {
-      unit: 'g',
+      unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前',
       default: 80, step: 10,
       chips: [
         { label: '60g', value: 60 },
@@ -537,7 +550,7 @@ const BUCKET_STAPLE: Identity[] = [
     // 生めん 249kcal/100g と茹でめんの中間の値で、どちらの重さにも合っていなかった (成分表との照合で検出)。
     defaultMacro: { kcal: 160, protein: 5.9, fat: 0.7, carbs: 35 },
     amount: {
-      unit: 'g',
+      unit: 'g', unitLabel: 'g ゆで後',
       default: 120, step: 10,
       chips: [
         { label: '1玉', value: 120 },
@@ -2133,6 +2146,23 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     amount: { unit: 'g', default: 30, step: 10, chips: [{ label: 'ひとつかみ', value: 30 }, { label: '小袋', value: 50 }] },
     searchableFrom: ['fruit'],
     searchTags: ['ドライフルーツ', 'ドライ'],
+  },
+  // ブラックやストレートは記録しないまま、砂糖やミルクを足した人が足した分だけを残す (IA spec §1.6.2)。
+  // 本体は 0kcal で、記録は数えた中身の合計 (CountedSpec)。値は成分表(八訂) 上白糖 03003 / 普通牛乳 13003 / はちみつ 03022 / コーヒーホワイトナー液状 13022 と照合 (2026-12-03。重さは小さじ・大さじの通例値)
+  {
+    id: 'coffee_tea',
+    label: 'コーヒー・お茶',
+    primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
+    defaultMacro: { kcal: 0, protein: 0, fat: 0, carbs: 0 },
+    amount: { unit: 'piece', default: 1, unitLabel: 'つ' },
+    quickTapDisabled: true,
+    counted: {
+      label: '足したもの',
+      addonIds: ['drink_sugar', 'drink_milk', 'drink_cream', 'drink_honey'],
+      hint: 'ブラックやストレートは、記録しなくて大丈夫です。',
+    },
+    allowedAddonIds: ['drink_sugar', 'drink_milk', 'drink_cream', 'drink_honey'],
+    searchTags: ['コーヒー', '珈琲', 'こーひー', '紅茶', 'こうちゃ', 'お茶', '緑茶', 'ほうじ茶', '抹茶', 'ブラックコーヒー', 'アイスコーヒー', 'ホットコーヒー', 'エスプレッソ', '砂糖入りコーヒー', 'ミルクティー自作'],
   },
   {
     id: 'sweet_drink',

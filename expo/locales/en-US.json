@@ -475,8 +475,6 @@
     "closeA11y": "Close",
     "deleteTitle": "Delete entry",
     "deleteMessage": "Delete this entry?",
-    "switchToG": "Log by grams",
-    "switchToUnit": "Log by {{unit}}",
     "usualAmount": "Usual",
     "amountRefPrefix": "Reference",
     "pin": {

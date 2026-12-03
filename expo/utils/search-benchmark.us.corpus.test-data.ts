@@ -88,13 +88,13 @@ const US_TUNING_BASE: Item[] = [
   ]),
   ...C('pizza-pasta', 'gap', [['baked ziti', 'bucket:pizza_pasta'], ['calzone', 'bucket:pizza_pasta'], ['stuffed shells', 'bucket:pizza_pasta']]),
   ...C('chicken', 'base', [
-    ['fried chicken', 'us_fried_chicken'], ['spicy fried chicken', 'us_fried_chicken/spicy'], ['chicken nuggets', 'us_tenders_nuggets'],
-    ['chicken tenders', 'us_tenders_nuggets'], ['chicken fingers', 'us_tenders_nuggets'], ['chicken wings', 'us_wings'], ['buffalo wings', 'us_wings/buffalo'],
-    ['bbq wings', 'us_wings/bbq'], ['rotisserie chicken', 'us_rotisserie_grilled'], ['chicken and waffles', 'us_chicken_and_waffles'],
+    ['fried chicken', 'us_fried_chicken'], ['spicy fried chicken', 'us_fried_chicken'], ['chicken nuggets', 'us_tenders_nuggets'],
+    ['chicken tenders', 'us_tenders_nuggets'], ['chicken fingers', 'us_tenders_nuggets'], ['chicken wings', 'us_wings'], ['buffalo wings', 'us_wings'],
+    ['bbq wings', 'us_wings'], ['rotisserie chicken', 'us_rotisserie_grilled'], ['chicken and waffles', 'us_chicken_and_waffles'],
   ]),
   ...C('mexican', 'base', [
     ['burrito', 'us_burrito'], ['chicken burrito', 'us_burrito/chicken'], ['beef burrito', 'us_burrito/beef'], ['carnitas burrito', 'us_burrito/carnitas'],
-    ['veggie burrito', 'us_burrito/veggie'], ['tacos', 'us_tacos'], ['street tacos', 'us_tacos/street'], ['crunchy tacos', 'us_tacos/crunchy'],
+    ['veggie burrito', 'us_burrito/veggie'], ['tacos', 'us_tacos'], ['street tacos', 'us_tacos'], ['crunchy tacos', 'us_tacos'],
     ['quesadilla', 'us_quesadilla'], ['nachos', 'us_nachos'], ['burrito bowl', 'us_burrito_bowl'], ['enchiladas', 'us_enchiladas'], ['fajitas', 'us_fajitas'],
   ]),
   ...C('plates', 'base', [

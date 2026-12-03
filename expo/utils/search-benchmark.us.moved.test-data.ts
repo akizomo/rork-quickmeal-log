@@ -37,7 +37,7 @@ export const US_MOVED_FROM_HOLDOUT: Item[] = [
     ["slice of pizza", ["us_pizza_pepperoni","us_pizza_cheese"]], ["meat lovers pizza", "us_pizza_pepperoni/supreme"], ["spaghetti with meatballs", "us_pasta_meat"], ["creamy pasta", "us_pasta_alfredo"], ["macaroni and cheese", "us_mac_cheese"], ["pasta with meat sauce", "us_pasta_meat"],
   ]),
   ...C("chicken", "base", [
-    ["popcorn chicken", "us_tenders_nuggets"], ["chicken strips", "us_tenders_nuggets"], ["hot wings", "us_wings/buffalo"],
+    ["popcorn chicken", "us_tenders_nuggets"], ["chicken strips", "us_tenders_nuggets"], ["hot wings", "us_wings"],
   ]),
   ...C("mexican", "base", [
     ["steak burrito", "us_burrito/beef"], ["pork carnitas burrito", "us_burrito/carnitas"], ["bean burrito", ["us_burrito/veggie","us_burrito"]], ["chicken quesadilla", "us_quesadilla"], ["loaded nachos", "us_nachos"], ["soft tacos", "us_tacos"],

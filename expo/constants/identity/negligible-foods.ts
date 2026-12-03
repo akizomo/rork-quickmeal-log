@@ -26,8 +26,8 @@ export const NEGLIGIBLE_JA: NegligibleEntry[] = [
     group: 'zero',
     terms: [
       '水', 'お水', 'ミネラルウォーター', '炭酸水', '白湯', 'さゆ',
-      'お茶', '緑茶', '煎茶', '麦茶', 'ウーロン茶', '烏龍茶', 'ほうじ茶', '玄米茶', '紅茶', 'ハーブティー', 'ルイボスティー', '番茶', '抹茶',
-      'コーヒー', '珈琲', 'ブラックコーヒー', 'アイスコーヒー', 'ホットコーヒー', 'エスプレッソ',
+      // お茶・コーヒーは外した (2026-12-03): 砂糖やミルクを足す人がいるので「コーヒー・お茶」の Identity に着地させる
+      '麦茶', 'ウーロン茶', '烏龍茶', 'ルイボスティー', '番茶',
       '青汁', 'ゼロコーラ', 'ダイエットコーラ', 'ゼロカロリー',
     ],
   },
@@ -47,6 +47,6 @@ export const NEGLIGIBLE_JA: NegligibleEntry[] = [
 ];
 
 export const NEGLIGIBLE_EN: NegligibleEntry[] = [
-  { group: 'zero', terms: ['water', 'sparkling water', 'seltzer', 'tea', 'green tea', 'black tea', 'herbal tea', 'iced tea', 'coffee', 'black coffee', 'iced coffee', 'espresso', 'diet soda', 'diet coke', 'zero sugar soda'] },
+  { group: 'zero', terms: ['water', 'sparkling water', 'seltzer', 'diet soda', 'diet coke', 'zero sugar soda'] },
   { group: 'small', terms: ['sugar', 'honey', 'syrup', 'ketchup', 'mustard', 'hot sauce', 'soy sauce', 'vinegar', 'salt', 'pepper', 'garlic', 'ginger', 'chewing gum', 'gum'] },
 ];

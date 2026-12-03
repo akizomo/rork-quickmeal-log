@@ -35,7 +35,7 @@ export const IDENTITY_EMOJI: Record<string, string> = {
   sushi_plate: '🍣', sushi_piece: '🍣', chirashi: '🍱', maki: '🍙',
   cold_sand: '🥪', hot_sand: '🥪', burger: '🍔', burger_big: '🍔', burrito_taco: '🌯', hot_dog_pita: '🌭',
   pizza_simple: '🍕', pizza_meat: '🍕', pizza_cheese: '🧀', pizza_seafood: '🦐',
-  teishoku: '🍱', bento: '🍱', fried_main: '🍤', yakitori: '🍢', meat_solo: '🥩', washoku_okazu: '🥢', tenshin: '🥟',
+  teishoku: '🍱', bento: '🍱', coffee_tea: '☕', fried_main: '🍤', yakitori: '🍢', meat_solo: '🥩', washoku_okazu: '🥢', tenshin: '🥟',
   chuka_okazu: '🥡', nabe: '🍲', sashimi: '🐟', okonomi: '🥞', soup: '🥣',
 
   // US
@@ -52,7 +52,7 @@ export const IDENTITY_EMOJI: Record<string, string> = {
   us_butter: '🧈', us_olive_oil: '🫒', us_mayo_tbsp: '🫙', us_ranch_tbsp: '🥗', us_peanut_butter: '🥜',
   us_nuts_mixed: '🌰', us_dip_spread: '🥣',
   us_chips: '🍟', us_cookies: '🍪', us_ice_cream: '🍨', us_soda: '🥤', us_protein_bar: '🍫', us_crackers_snack: '🍘',
-  us_coffee_drink: '☕', us_energy_drink: '⚡', us_smoothie: '🥤', us_sweet_tea: '🧋', us_beer: '🍺', us_wine: '🍷',
+  us_coffee_tea: '☕', us_coffee_drink: '☕', us_energy_drink: '⚡', us_smoothie: '🥤', us_sweet_tea: '🧋', us_beer: '🍺', us_wine: '🍷',
   us_cocktail: '🍸', us_hard_seltzer: '🥂', us_pastry: '🥐', us_dessert: '🍰', us_juice: '🧃',
   us_cheeseburger: '🍔', us_hamburger: '🍔', us_chicken_sandwich: '🥪', us_deli_sub: '🥖', us_grilled_cheese: '🧀',
   us_blt: '🥓', us_hot_dog: '🌭', us_wrap: '🌯', us_pbj: '🥜',

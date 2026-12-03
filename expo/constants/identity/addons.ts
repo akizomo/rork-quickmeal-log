@@ -18,6 +18,47 @@ import { Addon } from '@/types/identity';
 // ---------------------------------------------------------------------------
 
 export const PURE_ADDONS: Addon[] = [
+  // コーヒー・お茶に足すもの (IA spec §1.6.2)
+  {
+    id: 'drink_sugar',
+    label: '砂糖',
+    unit: 'g',
+    unitAmount: 4,
+    unitLabel: '小さじ1',
+    description: '1 = 小さじ1 (スティック1本ほど)',
+    addedMacro: { kcal: 16, protein: 0, fat: 0, carbs: 4 },
+    allowedIdentityIds: ['coffee_tea'],
+  },
+  {
+    id: 'drink_milk',
+    label: '牛乳',
+    unit: 'ml',
+    unitAmount: 15,
+    unitLabel: '大さじ1',
+    description: '1 = 大さじ1',
+    addedMacro: { kcal: 9, protein: 0.5, fat: 0.6, carbs: 0.7 },
+    allowedIdentityIds: ['coffee_tea'],
+  },
+  {
+    id: 'drink_cream',
+    label: 'コーヒーフレッシュ',
+    unit: 'ml',
+    unitAmount: 5,
+    unitLabel: '1個',
+    description: '1 = 1個',
+    addedMacro: { kcal: 12, protein: 0.1, fat: 1.2, carbs: 0.2 },
+    allowedIdentityIds: ['coffee_tea'],
+  },
+  {
+    id: 'drink_honey',
+    label: 'はちみつ',
+    unit: 'g',
+    unitAmount: 7,
+    unitLabel: '小さじ1',
+    description: '1 = 小さじ1',
+    addedMacro: { kcal: 23, protein: 0, fat: 0, carbs: 5.7 },
+    allowedIdentityIds: ['coffee_tea'],
+  },
   // ---- Rice / breakfast toppings ----
   {
     id: 'mentaiko',
