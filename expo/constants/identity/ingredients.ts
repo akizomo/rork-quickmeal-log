@@ -310,12 +310,12 @@ const BUCKET_STAPLE: Identity[] = [
         factor: { kcal: 1.5, protein: 1.7, carbs: 1.6 },
         amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }] },
       },
-      // ロールパン 1個 (約30g)。八訂 ロールパン 316kcal/P10.1/F9.0/C48.6 per 100g (照合未実施・記憶値)。
+      // ロールパン 1個 (約30g)。八訂増補2023 01034 ロールパン 309kcal/P10.1/F9.0/C48.6 per 100g (2026-12-04 照合)。
       // factor は食パン 60g 基準のスケール済み値。
       {
         key: 'roll',
         label: 'ロールパン',
-        factor: { kcal: 0.6, protein: 0.57, fat: 1.08, carbs: 0.52 },
+        factor: { kcal: 0.59, protein: 0.57, fat: 1.08, carbs: 0.52 },
         searchTags: ['バターロール', 'コッペパン'],
         amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }] },
       },
@@ -489,7 +489,7 @@ const BUCKET_STAPLE: Identity[] = [
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 210, protein: 5.2, fat: 0.8, carbs: 43 }, // 茹でうどん 200g
     // 重さの状態 (IA spec §1.6.4): うどん・蕎麦は玉で買うことが多いのでゆでで開き、乾麺にも切り替えられる。
-    // そうめんは乾麺の束で量るので乾麺で開く。ゆでた後の倍率は、乾麺の重さ × 重量変化率 (うどん 2.4 / 蕎麦 2.6 / そうめん 2.7。**記憶値**) × 成分表(八訂)の乾麺ゆで (01042 117 / 01130 113 / 01044 114 kcal) の熱量が、
+    // そうめんは乾麺の束で量るので乾麺で開く。ゆでた後の倍率は、乾麺の重さ × 重量変化率 (うどん 2.4 / 蕎麦 2.6 / そうめん 2.7。成分表(八訂) 表12 の 01042 240% / 01130 260% / 01044 270% と照合済み 2026-12-04。noodle-weight.test.ts) × 成分表(八訂)の乾麺ゆで (01042 117 / 01130 113 / 01044 114 kcal) の熱量が、
     // DB のゆで 200g (うどん 210 / 蕎麦 265kcal) と一致する乾麺の重さ (75g / 90g) から決めた (2026-12-03)。そうめんは乾麺 100g = ゆで 270g = 308kcal
     amount: {
       unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後',
@@ -525,7 +525,7 @@ const BUCKET_STAPLE: Identity[] = [
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 284, protein: 10.2, fat: 1.4, carbs: 59 }, // 乾燥パスタ 80g
     // 重さの状態 (IA spec §1.6.4): 家で量るのは乾麺なので乾麺で開き、ゆでた後の重さにも切り替えられる。
-    // ゆでると約 2.25 倍 (成分表 01063 乾 347 / 01064 ゆで 150kcal の比は 2.31)。乾麺 60/80/100g がゆで 135/180/225g の切りのよい値になるようにした
+    // ゆでると約 2.25 倍 (成分表(八訂) 表12 の 01064 重量変化率は 220%、01063 乾 347 / 01064 ゆで 150kcal の比は 2.31。その間を取る。2026-12-04 照合)。乾麺 60/80/100g がゆで 135/180/225g の切りのよい値になるようにした
     altAmount: { unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後', default: 180, step: 10, gramsPerUnit: 80 / 180, chips: [{ label: '135g', value: 135 }, { label: '180g', value: 180 }, { label: '225g', value: 225 }] },
     amount: {
       unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前',
@@ -1993,12 +1993,12 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     amount: { unit: 'piece', default: 1, chips: [{ label: '小', value: 0.5 }, { label: '1個', value: 1 }, { label: '大', value: 1.5 }] },
     searchTags: ['大福', '羊羹', 'まんじゅう', '饅頭', '大学いも', '焼き芋', 'もなか', '最中'],
     // 種類 (2026-12-02): どら焼き1個 (約80g) ≒ 230kcal、せんべい1枚 (約20g) ≒ 75kcal で、
-    // 既定の 145kcal (大福・まんじゅう相当) と段差がある。目安で照合未実施。
+    // 既定の 145kcal (大福・まんじゅう相当) と段差がある。組成は八訂の 大福もち 15023 / どら焼 15027 と照合済み (2026-12-04。1個の重さは目安)。
     attributes: [
       { key: 'anko', label: 'あん菓子', isDefault: true, description: '大福・まんじゅう・羊羹・おはぎ・もなかなど' },
       { key: 'dorayaki', label: 'どら焼き', searchTags: ['どらやき', 'どら焼', '今川焼き', 'たい焼き', 'たいやき'], description: 'たい焼き・今川焼きもここで', factor: { kcal: 1.59, protein: 2.1, fat: 12.5, carbs: 1.42 } },
       // 米菓は個包装・袋菓子が多く、枚数より重さ (袋) で数える。クッキー・焼菓子と同じく g + チップ。
-      // しょうゆせんべい 100g ≒ 368kcal/P7.3/F1.0/C84 (記憶値・照合未実施) → 30g ≒ 110kcal。
+      // しょうゆせんべい (八訂 15060) 100g 368kcal/P7.3/F1.0/C83.9 → 30g ≒ 110kcal (2026-12-04 照合)。
       {
         key: 'senbei',
         label: 'せんべい・米菓',
@@ -2018,7 +2018,8 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     searchTags: ['ティラミス', 'モンブラン', 'ガトーショコラ', 'タルト'],
     // 種類 (2026-12-02)。成分表(八訂増補2023) 100g: ショートケーキ果実なし 318/P6.9/F15.2/C42.3 (15075)、
     // シュークリーム 211/P6.0/F11.4 (15073)、ベイクドチーズケーキ 299/P8.5/F21.2/C23.3 (15134)。
-    // 1切・1個の重さ (ショート110g / シュー90g / チーズ90g) は目安。ホットケーキは記憶値で照合未実施。
+    // ホットケーキ 253/P7.7/F5.4/C45.3 (15083、2026-12-04 照合)。
+    // 1切・1個・1枚の重さ (ショート110g / シュー90g / チーズ90g / ホットケーキ75g) は目安。
     attributes: [
       { key: 'assorted', label: '洋菓子全般', isDefault: true, description: 'ティラミス・モンブラン・タルト・ロールケーキなど' },
       { key: 'shortcake', label: 'ショートケーキ', searchTags: ['ショート'], factor: { kcal: 1.52, protein: 1.9, fat: 1.39, carbs: 1.66 } },
@@ -2055,7 +2056,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     amount: { unit: 'piece', default: 1, chips: [{ label: '小', value: 0.5 }, { label: '1個', value: 1 }] },
     searchTags: ['アイスクリーム', 'ジェラート'],
     // 種類 (2026-12-02)。成分表 100g: ソフトクリーム 146kcal (1個120g ≒ 175)。
-    // 氷菓・かき氷は脂質がほぼ0で1個 ≒ 90kcal の目安 (照合未実施)。
+    // 氷菓・かき氷は脂質がほぼ0で1個 ≒ 90kcal の目安 (八訂の シャーベット 13049 と組成を照合 2026-12-04。かき氷の項目は無い)。
     attributes: [
       { key: 'cup', label: 'カップ・コーン', isDefault: true, description: 'アイスクリーム・ラクトアイスのカップやコーン、モナカ' },
       { key: 'soft', label: 'ソフトクリーム', searchTags: ['そふとくりーむ'], factor: { kcal: 0.81, protein: 1.0, fat: 0.67, carbs: 0.89 } },
@@ -2119,16 +2120,17 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
     defaultMacro: { kcal: 305, protein: 6, fat: 8, carbs: 51 },
     amount: { unit: 'piece', default: 1, chips: [{ label: '半分', value: 0.5 }, { label: '1個', value: 1 }] },
-    // 種類は「名前で探せて記録に正しく残る」ための分割。1個あたり (約90〜110g) の目安で、
-    // 八訂 あんパン 267 / クリームパン 305 / メロンパン 約350 kcal per 100g を元にした概算 (照合未実施)。
+    // 種類は「名前で探せて記録に正しく残る」ための分割。組成は八訂増補2023 の あんパン 15069 (267) / メロンパン 15132 (349) /
+    // クリームパン 15070 (286) / チョココロネ 15072 (320) / カレーパン 15127 (302 kcal per 100g) と照合 (2026-12-04)。
+    // 1個の重さ (90〜110g) は目安。「菓子パン全般」は混ざった型で、対応する1つの食品が無い。
     // 既定の key は旧ログ互換のため従来の平均値 (305kcal) のまま。
     attributes: [
       { key: 'assorted', label: '菓子パン全般', isDefault: true, description: 'ジャムパン・チョコパン・ドーナツ・惣菜パンなど' },
-      { key: 'anpan', label: 'あんぱん', searchTags: ['あんぱん', 'あんパン', '餡パン'], factor: { kcal: 0.79, protein: 1.18, fat: 0.6, carbs: 0.88 } },
+      { key: 'anpan', label: 'あんぱん', searchTags: ['あんぱん', 'あんパン', '餡パン'], factor: { kcal: 0.79, protein: 1.02, fat: 0.4, carbs: 0.945 } },
       { key: 'melon', label: 'メロンパン', searchTags: ['めろんぱん'], factor: { kcal: 1.15, protein: 1.25, fat: 1.38, carbs: 1.14 } },
-      { key: 'cream', label: 'クリームパン', searchTags: ['クリームぱん', 'ジャムパン'], factor: { kcal: 1.0, protein: 1.43, fat: 1.5, carbs: 0.84 } },
-      { key: 'choco_cornet', label: 'チョココロネ', searchTags: ['ちょここるね', 'コロネ'], factor: { kcal: 0.95, protein: 1.0, fat: 1.75, carbs: 0.69 } },
-      { key: 'curry_bread', label: 'カレーパン', searchTags: ['かれーぱん'], factor: { kcal: 1.08, protein: 1.17, fat: 2.5, carbs: 0.61 } },
+      { key: 'cream', label: 'クリームパン', searchTags: ['クリームぱん', 'ジャムパン'], factor: { kcal: 1.0, protein: 1.42, fat: 0.99, carbs: 1.01 } },
+      { key: 'choco_cornet', label: 'チョココロネ', searchTags: ['ちょここるね', 'コロネ'], factor: { kcal: 0.945, protein: 0.87, fat: 1.72, carbs: 0.784 } },
+      { key: 'curry_bread', label: 'カレーパン', searchTags: ['かれーぱん'], factor: { kcal: 1.08, protein: 1.2, fat: 2.49, carbs: 0.69 } },
     ],
   },
   {

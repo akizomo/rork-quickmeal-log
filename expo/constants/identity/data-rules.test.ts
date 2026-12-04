@@ -131,6 +131,8 @@ const KEEP_TWINS: Record<string, string> = {
   'rice/brown': 'b: 全粒穀物 (玄米)',
   'rice/mixed': 'b: 雑穀',
   'bread/whole': 'b: 全粒粉',
+  // 成分表との照合で内訳が「菓子パン全般」に近づいた (2026-12-04)
+  'sweet_bread/cream': 'c: 別の食べ物の名前で、まとめるとクリームパンが記録に残らない',
   'noodle_pasta/whole': 'b: 全粒粉',
   'onigiri/okaka_kombu': 'c: 具が違う',
   'cold_sand/tuna': 'c: 具が違う',
