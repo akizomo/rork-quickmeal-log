@@ -17,10 +17,10 @@
  */
 
 import {
-  PURE_ADDONS_BY_ID,
   buildRegistry,
   getBucketDef,
   getIdentity,
+  resolveAddonRef,
 } from '@/constants/identity';
 import {
   AmountSpec,
@@ -78,16 +78,16 @@ export function getLogDisplayInfo(log: FoodLog, uiLanguage: AppLocale = 'ja'): L
     bucketHint,
     amountText: buildAmountText(identity, log, uiLanguage),
     // 数えて入れる食品 (焼鳥・おでん) の中身はトッピングではないので「+」を付けず内訳として出す
-    addonsText: countedBreakdown(identity, log) ?? buildAddonsText(log.appliedAddons),
+    addonsText: countedBreakdown(identity, log, uiLanguage) ?? buildAddonsText(log.appliedAddons),
   };
 }
 
 /**
  * 数えて入れる食品 (焼鳥・おでん) の内訳。「あっさり 2、ふつう 3、脂多め 1」。
- * 中身の名前に「・」が入る (さつま揚げ・ごぼう天) ため、区切りは「、」。
+ * 中身の名前に「・」が入る (さつま揚げ・ごぼう天) ため、区切りは日本語が読点、英語がカンマ。
  * 中身を持たない旧ログ (量だけで記録した焼鳥5本) は undefined。
  */
-function countedBreakdown(identity: Identity, log: FoodLog): string | undefined {
+function countedBreakdown(identity: Identity, log: FoodLog, uiLanguage: AppLocale): string | undefined {
   const spec = getCountedSpec(identity, log.attrKey);
   if (!spec) return undefined;
   const parts = spec.addonIds
@@ -98,7 +98,7 @@ function countedBreakdown(identity: Identity, log: FoodLog): string | undefined 
       return label ? `${label} ${formatAmountValue(a.units)}` : null;
     })
     .filter((x): x is string => !!x);
-  return parts.length > 0 ? parts.join('、') : undefined;
+  return parts.length > 0 ? parts.join(uiLanguage === 'ja' ? '、' : ', ') : undefined; // i18n-ignore: 区切りの読点
 }
 
 // ---------------------------------------------------------------------------
@@ -189,7 +189,7 @@ export function getLogAmountSummary(log: FoodLog, uiLanguage: AppLocale = 'ja'):
   const chipLabel = chip?.label.trim();
 
   // 数えて入れる食品は「6本（あっさり 2、ふつう 3、脂多め 1）」
-  const breakdown = countedBreakdown(identity, log);
+  const breakdown = countedBreakdown(identity, log, uiLanguage);
   if (breakdown) return uiLanguage === 'ja' ? `${measured}（${breakdown}）` : `${measured} (${breakdown})`;
 
   if (spec.unit !== 'g' && spec.unit !== 'ml') {
@@ -218,8 +218,9 @@ function addonLabel(a: FoodLogAddon): string | null {
     if (id) return prefixUnits(id.label, a.units);
     return null;
   }
-  const pure = PURE_ADDONS_BY_ID[a.refId];
-  if (pure) return prefixUnits(pure.label, a.units);
+  // 日本版・US版の両方の Add-on を引く (日本版の表だけを見ていて、US のトッピング名が一覧に出なかった)
+  const ref = resolveAddonRef(a.refId);
+  if (ref?.type === 'addon') return prefixUnits(ref.data.label, a.units);
   return null;
 }
 

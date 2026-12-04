@@ -40,6 +40,16 @@ describe('getLogAmountSummary (記録トーストの量)', () => {
     expect(getLogAmountSummary(log('us_pasta_plain', 140), 'en-US')).toBe('60 g dry (2 oz)');
   });
 
+  it('数えて入れる中身の区切りは、英語ではカンマ', () => {
+    const l = log('us_coffee_tea', 2, {
+      appliedAddons: [
+        { refType: 'addon', refId: 'us_drink_sugar', units: 1 },
+        { refType: 'addon', refId: 'us_drink_milk', units: 1 },
+      ],
+    } as Parameters<typeof log>[2]);
+    expect(getLogDisplayInfo(l, 'en-US').addonsText).toBe('Sugar 1, Milk 1');
+  });
+
   it('英語の一覧の量は、1 のとき単数 (1 piece)', () => {
     expect(getLogDisplayInfo(log('egg', 1), 'en-US').amountText).toBe('1 piece');
     expect(getLogDisplayInfo(log('egg', 2), 'en-US').amountText).toBe('2 pieces');
