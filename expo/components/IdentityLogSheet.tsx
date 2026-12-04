@@ -63,6 +63,7 @@ import {
 } from '@/utils/identity-resolver';
 import { migrateAmountValueForUnit } from '@/utils/amount-migration';
 import { usualAmountForIdentity } from '@/utils/usual-amount';
+import { toAltAmount, toPrimaryAmount } from '@/utils/alt-amount';
 import {
   getCountedSpec,
   getEffectiveAltAmountSpec,
@@ -114,6 +115,8 @@ function initialAmountFor(logs: Parameters<typeof usualAmountForIdentity>[0], id
   const usual = usualAmountForIdentity(logs, identity, attrKey);
   const alt = prefersAltAmount(identity, attrKey) ? getEffectiveAltAmountSpec(identity, attrKey) : undefined;
   if (alt) {
+    // 重さ・体積の換算 (oz) は、いつもの量を個数のように丸めない
+    if (alt.anchors) return usual ?? toPrimaryAmount(alt, alt.default);
     if (usual !== undefined) return Math.max(1, Math.round(usual / alt.gramsPerUnit)) * alt.gramsPerUnit;
     return alt.default * alt.gramsPerUnit;
   }
@@ -489,10 +492,8 @@ export function IdentityLogSheet() {
         step: altAmountSpec.step,
       }
     : effectiveAmount;
-  // alt 単位の表示値。整数に丸めると 1.5個 (=45g) が 2個 と表示されて保存値と
-  // 食い違うため、入力グリッド (数え物は 0.25) まで残して丸める。
   const displayAmountValue = isAltMode && altAmountSpec
-    ? Math.round((amountValue / altAmountSpec.gramsPerUnit) * 4) / 4
+    ? toAltAmount(altAmountSpec, amountValue)
     : amountValue;
 
   // 量チップ「いつもの」(PRD §6.5.1)。主単位表示のときだけ出す (g⇔個 の表示切替中は
@@ -506,7 +507,7 @@ export function IdentityLogSheet() {
   );
 
   const handleSelectAmountChip = useCallback((value: number) => {
-    setAmountValue(isAltMode && altAmountSpec ? value * altAmountSpec.gramsPerUnit : value);
+    setAmountValue(isAltMode && altAmountSpec ? toPrimaryAmount(altAmountSpec, value) : value);
   }, [isAltMode, altAmountSpec]);
 
   const amountConfig = useMemo(
@@ -580,7 +581,7 @@ export function IdentityLogSheet() {
       initialValue: displayAmountValue,
       testID: 'ils-amount-dialog',
       onDone: (next) => {
-        if (next !== null) setAmountValue(isAltMode && altAmountSpec ? next * altAmountSpec.gramsPerUnit : next);
+        if (next !== null) setAmountValue(isAltMode && altAmountSpec ? toPrimaryAmount(altAmountSpec, next) : next);
       },
     });
   }, [amountConfig, displayAmountValue, isAltMode, altAmountSpec]);
@@ -591,7 +592,7 @@ export function IdentityLogSheet() {
     const next = direction === 'up'
       ? incrementBy(displayAmountValue, amountConfig)
       : decrementBy(displayAmountValue, amountConfig);
-    setAmountValue(isAltMode && altAmountSpec ? next * altAmountSpec.gramsPerUnit : next);
+    setAmountValue(isAltMode && altAmountSpec ? toPrimaryAmount(altAmountSpec, next) : next);
   }, [amountConfig, displayAmountValue, isAltMode, altAmountSpec]);
   const atAmountMin = !amountConfig || displayAmountValue <= amountConfig.min;
   const atAmountMax = !amountConfig || displayAmountValue >= amountConfig.max;
@@ -862,6 +863,12 @@ export function IdentityLogSheet() {
           {/* 中身を数えて入れる食品 (焼鳥・おでん): 量・トッピングの代わりに「− n ＋」の行 */}
           {countedSpec ? (
             <Section title={countedSpec.label}>
+              {/* 案内は行より先に置く (行が多いと、下に置いた案内はスクロールしないと見えない) */}
+              {countedSpec.hint ? (
+                <Body size="sm" tone="secondary" style={{ marginBottom: t.spacing['3'] }} testID="ils-count-hint">
+                  {countedSpec.hint}
+                </Body>
+              ) : null}
               <View style={{ gap: t.spacing['2'] }}>
                 {countedSpec.addonIds.map((aid) => {
                   const ref = resolveAddonRef(aid);
@@ -881,11 +888,6 @@ export function IdentityLogSheet() {
                   );
                 })}
               </View>
-              {countedSpec.hint ? (
-                <Body size="sm" tone="secondary" style={{ marginTop: t.spacing['3'] }} testID="ils-count-hint">
-                  {countedSpec.hint}
-                </Body>
-              ) : null}
             </Section>
           ) : null}
 
@@ -899,7 +901,9 @@ export function IdentityLogSheet() {
             // 並び: 重さの状態は「ゆで前」が左 (代替の1が主単位の1より多い = 代替がゆで前)。単位は数える単位が左、g が右
             const isStatePair = !!(altAmountSpec?.stateLabel && primarySpec.stateLabel);
             const altFirst = altAmountSpec
-              ? isStatePair
+              ? altAmountSpec.anchors
+                ? true
+                : isStatePair
                 ? altAmountSpec.gramsPerUnit > 1
                 : altAmountSpec.unit !== 'g'
               : false;
@@ -911,7 +915,12 @@ export function IdentityLogSheet() {
               : null;
             // 重さの状態はトグルが示すので、数字の横の単位は g だけにする (記録の一覧は「80g ゆで前」のまま)
             const stepperUnitLabel = isStatePair ? UNIT_LABELS[uiLanguage][amt.unit] : amtUnitLabel;
-            const visibleUsual = isAltMode ? undefined : usualAmount;
+            // 「いつもの」は主単位の量。oz 表示では換算して出し、押したら元の量をそのまま使う
+            const visibleUsual = !isAltMode
+              ? usualAmount
+              : altAmountSpec?.anchors && usualAmount !== undefined
+                ? toAltAmount(altAmountSpec, usualAmount)
+                : undefined;
             const hasChipRow = (amt.chips && amt.chips.length > 0) || visibleUsual !== undefined || !!altAmountSpec;
             return (
           <Section title={tr('identityLog.sections.amount')}>
@@ -923,7 +932,7 @@ export function IdentityLogSheet() {
                       key="usual"
                       label={tr('identityLog.usualAmount')}
                       selected={displayAmountValue === c.value}
-                      onPress={() => handleSelectAmountChip(c.value)}
+                      onPress={() => (isAltMode && usualAmount !== undefined ? setAmountValue(usualAmount) : handleSelectAmountChip(c.value))}
                       size="compact"
                       testID="ils-amount-usual"
                     />

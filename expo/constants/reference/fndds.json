@@ -41,6 +41,76 @@
     }
    ]
   },
+  "2341384": {
+   "name": "Chicken breast, fried, coated, skin / coating eaten, from fast food / restaurant",
+   "per100g": {
+    "protein": 19.32,
+    "fat": 16.95,
+    "kcal": 273,
+    "carbs": 10.72
+   },
+   "portions": [
+    {
+     "desc": "1 breast quarter (yield after cooking, bone removed)",
+     "grams": 155
+    },
+    {
+     "desc": "Quantity not specified",
+     "grams": 175
+    },
+    {
+     "desc": "1 medium slice",
+     "grams": 60
+    },
+    {
+     "desc": "1 oz, cooked",
+     "grams": 28.35
+    },
+    {
+     "desc": "1 small or thin slice",
+     "grams": 30
+    },
+    {
+     "desc": "1 cup, cooked, diced",
+     "grams": 135
+    },
+    {
+     "desc": "1 breast",
+     "grams": 175
+    },
+    {
+     "desc": "1 large or thick slice",
+     "grams": 85
+    }
+   ]
+  },
+  "2341456": {
+   "name": "Chicken thigh, fried, coated, skin / coating eaten, from fast food",
+   "per100g": {
+    "fat": 19.67,
+    "carbs": 13,
+    "protein": 16.26,
+    "kcal": 294
+   },
+   "portions": [
+    {
+     "desc": "1 oz, cooked",
+     "grams": 28.35
+    },
+    {
+     "desc": "1 thigh",
+     "grams": 110
+    },
+    {
+     "desc": "1 cup, cooked, diced",
+     "grams": 135
+    },
+    {
+     "desc": "Quantity not specified",
+     "grams": 110
+    }
+   ]
+  },
   "2341474": {
    "name": "Chicken wing, fried, coated, from restaurant",
    "per100g": {

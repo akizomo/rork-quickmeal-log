@@ -719,14 +719,16 @@ const BUCKET_SUSHI: Identity[] = [
         searchTags: ['ほそまき'],
         amount: { unit: 'piece', default: 6, unitLabel: '切', chips: [{ label: '3切', value: 3 }, { label: '6切', value: 6 }] },
       },
-      // 太巻きは「切」単位で売られる。factor は細巻1本に対する1切分の比率。
+      // 太巻きは「切」単位で売られる。factor は細巻1本に対する、既定量 (3切) 分の比率。
+      // 1切 ≒ 79kcal/P2/F0.8/C16。たんぱく質と脂質は kcal と PFC の整合から置いた推定値で未照合
+      // (2026-12-04。以前は倍率の書き漏れで 1切が P5/F2 = 細巻1本分になっていた)。
       // chips で「6切」「8切」を用意し、購入単位に合わせやすくする。
       {
         key: 'maki_thick',
         label: '太巻き',
         searchTags: ['ふとまき', 'まきずし'],
-        factor: { kcal: 0.44, carbs: 0.42 },
-        amount: { unit: 'piece', default: 1, unitLabel: '切', chips: [{ label: '3切', value: 3 }, { label: '6切', value: 6 }, { label: '8切', value: 8 }] },
+        factor: { kcal: 1.32, protein: 1.2, fat: 1.2, carbs: 1.26 },
+        amount: { unit: 'piece', default: 3, unitLabel: '切', chips: [{ label: '3切', value: 3 }, { label: '6切', value: 6 }, { label: '8切', value: 8 }] },
       },
       {
         key: 'inari',

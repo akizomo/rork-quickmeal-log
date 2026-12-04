@@ -78,7 +78,7 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     attributes: [
       { key: 'turkey', label: 'Turkey', isDefault: true },
       { key: 'ham', label: 'Ham', factor: { kcal: 0.98, protein: 1.0, fat: 1.0, carbs: 1.0 } },
-      { key: 'italian', label: 'Italian / Meatball', factor: { kcal: 1.25, protein: 1.14, fat: 1.5, carbs: 1.17 } },
+      { key: 'italian', label: 'Italian / Meatball', description: 'Italian cold cuts, or meatballs in marinara', factor: { kcal: 1.25, protein: 1.14, fat: 1.5, carbs: 1.17 } },
       { key: 'veggie', label: 'Veggie', factor: { kcal: 0.75, protein: 0.68, fat: 0.71, carbs: 0.89 } },
     ],
     searchTags: ['sub', 'hoagie', 'hero', 'subway', 'deli sandwich'],
@@ -163,7 +163,7 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
       { key: 'pepperoni', label: 'Pepperoni', isDefault: true },
       { key: 'cheese', label: 'Cheese', factor: { kcal: 0.90, protein: 0.90, fat: 0.77, carbs: 1.0 } },
       // FNDDS 2344134 (pepperoni 以外の肉入り) / 2344123 (pepperoni) の比。2026-12-03 に 1.12 から直した
-      { key: 'supreme', label: 'Supreme / Meat', factor: { kcal: 0.97, protein: 0.95, fat: 1.0, carbs: 0.93 } },
+      { key: 'supreme', label: 'Supreme / Meat', description: 'Supreme, meat lovers, sausage and similar', factor: { kcal: 0.97, protein: 0.95, fat: 1.0, carbs: 0.93 } },
       { key: 'veggie', label: 'Veggie', factor: { kcal: 0.85, protein: 0.85, fat: 0.73, carbs: 1.04 } },
     ],
     searchTags: ['pizza', 'dominos', 'papa johns'],
@@ -262,9 +262,29 @@ const BUCKET_CHICKEN: Identity[] = [
     label: 'Fried Chicken',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
     allowedAddonIds: ['us_bbq_sauce', 'us_gravy', 'us_ketchup'],
-    defaultMacro: { kcal: 550, protein: 45, fat: 35, carbs: 18 },
-    // 数値の基準 (画面には出さない): 2 pieces (breast + thigh, Popeyes basis)
-    referenceDescription: '2 pieces (breast + thigh)',
+    // 値は USDA FNDDS の外食フライドチキン (皮と衣を食べる): 胸 1/4 (155g, 2341384) + もも 1枚 (110g, 2341456)。
+    // 2026-12-04 に 550kcal (出典の記録なし) から置き換えた
+    defaultMacro: { kcal: 747, protein: 48, fat: 48, carbs: 31 },
+    // 部位で 1ピースが 100kcal 以上違う。倍率は部位ごとの既定量 (胸 1 / もも 1 / ドラム 2) の FNDDS の値。
+    // ドラムは 85g (2341429)。手羽は Chicken Wings で入れる
+    attributes: [
+      { key: 'mixed', label: 'Mixed', isDefault: true, description: '2 pieces = 1 breast + 1 thigh' },
+      {
+        key: 'breast', label: 'Breast',
+        factor: { kcal: 0.5663, protein: 0.625, fat: 0.5417, carbs: 0.5484 },
+        amount: { unit: 'piece', default: 1, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }] },
+      },
+      {
+        key: 'thigh', label: 'Thigh',
+        factor: { kcal: 0.4324, protein: 0.375, fat: 0.4583, carbs: 0.4516 },
+        amount: { unit: 'piece', default: 1, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }] },
+      },
+      {
+        key: 'drumstick', label: 'Drumstick',
+        factor: { kcal: 0.656, protein: 0.625, fat: 0.6667, carbs: 0.6774 },
+        amount: { unit: 'piece', default: 2, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }] },
+      },
+    ],
     amount: {
       unit: 'piece',
       default: 2,
@@ -313,6 +333,11 @@ const BUCKET_CHICKEN: Identity[] = [
         { label: '15', value: 15 },
       ],
     },
+    // 骨なしは衣の分だけ糖質が多い。値は USDA FNDDS の外食の骨なし手羽 (ホットソース和え、1本 35g, 2341485)。6本 = 592kcal
+    attributes: [
+      { key: 'bone_in', label: 'Bone-in', isDefault: true },
+      { key: 'boneless', label: 'Boneless', factor: { kcal: 1.184, protein: 0.65, fat: 1.0, carbs: 7.0 } },
+    ],
     // 味 (Buffalo / BBQ / Dry Rub) の種類は置かない (IA spec §1.6.1): 1本あたり最大 18kcal の差で、倍率 (1.12 / 0.90) も
     // 出典が無かった。食べ方で kcal が動くのはディップ (ランチ 2oz で約 260kcal) で、そちらは Add-on。
     // 「bbq wings」「buffalo wings」は検索の別名で、この食品に着地する (search-aliases.us.ts)
@@ -821,7 +846,7 @@ const BUCKET_ASIAN_TAKEOUT: Identity[] = [
     attributes: [
       { key: 'california', label: 'California Roll', isDefault: true },
       { key: 'spicy_tuna', label: 'Spicy Tuna', factor: { kcal: 1.0, protein: 1.28, fat: 1.0, carbs: 0.92 } },
-      { key: 'dragon', label: 'Dragon / Specialty', factor: { kcal: 1.3, protein: 1.11, fat: 1.71, carbs: 1.28 } },
+      { key: 'dragon', label: 'Dragon / Specialty', description: 'Dragon, rainbow and other rolls with toppings or sauce', factor: { kcal: 1.3, protein: 1.11, fat: 1.71, carbs: 1.28 } },
     ],
     searchTags: ['sushi', 'sushi roll', 'california roll', 'spicy tuna', 'maki'],
   },

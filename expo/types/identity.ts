@@ -247,6 +247,11 @@ export interface AltAmountSpec {
    * 保存・計算は常に主単位のまま。履歴・トーストの量の表示もこちらの単位にする (utils/log-display.ts)。
    */
   preferred?: boolean;
+  /**
+   * 代替単位の値と主単位の量の対応 (4 oz = 113g)。換算が割り切れない単位で指定し、チップの量がずれないようにする
+   * (utils/alt-amount.ts)。指定があるものは、記録シートのトグルでこの単位を左に置く。
+   */
+  anchors?: readonly { value: number; primary: number }[];
 }
 
 export interface StyleOption {

@@ -130,7 +130,7 @@ const BUCKET_STAPLE: Identity[] = [
     },
     attributes: [
       { key: 'plain', label: 'Plain', isDefault: true },
-      { key: 'overnight', label: 'Overnight oats', factor: { kcal: 1.0, fat: 1.5 } },
+      { key: 'overnight', label: 'Overnight Oats', factor: { kcal: 1.0, fat: 1.5 } },
     ],
     defaultAddonIds: ['us_berry_top', 'us_banana_slice', 'us_maple_syrup', 'us_honey'],
     allowedAddonIds: ['us_berry_top', 'us_banana_slice', 'us_maple_syrup', 'us_honey',
@@ -195,9 +195,9 @@ const BUCKET_STAPLE: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'regular', label: 'Regular', isDefault: true },
+      { key: 'regular', label: 'Regular', description: 'Flakes, oat rings, puffed rice and similar', isDefault: true },
       { key: 'granola', label: 'Granola', factor: { kcal: 1.158, protein: 1.16, fat: 3.2, carbs: 0.94 } }, // USDA 173892 (100% Natural Granola) 55g ぶん
-      { key: 'high_fiber', label: 'High-fiber', factor: { kcal: 0.8, carbs: 0.7 } },
+      { key: 'high_fiber', label: 'High-fiber', description: 'Bran flakes and other bran cereals', factor: { kcal: 0.8, carbs: 0.7 } },
     ],
     searchTags: ['cereal', 'cornflakes', 'granola', 'muesli', 'breakfast cereal'],
   },
@@ -1040,7 +1040,7 @@ const BUCKET_ADDED_FAT: Identity[] = [
     attributes: [
       { key: 'hummus', label: 'Hummus', isDefault: true }, // USDA SR 174289 Hummus, commercial, 2 tbsp 30g
       { key: 'guacamole', label: 'Guacamole', factor: { kcal: 0.56, protein: 0.2, fat: 0.69, carbs: 0.59 } }, // avocado (USDA SR 171706) 80% + 玉ねぎ・ライム等 20% の仮定。USDA SR に guacamole が無い
-      { key: 'cream_cheese', label: 'Cream cheese', factor: { kcal: 1.43, protein: 0.76, fat: 1.87, carbs: 0.36 } }, // USDA SR 173418 Cheese, cream, 2 tbsp 29g
+      { key: 'cream_cheese', label: 'Cream Cheese', factor: { kcal: 1.43, protein: 0.76, fat: 1.87, carbs: 0.36 } }, // USDA SR 173418 Cheese, cream, 2 tbsp 29g
     ],
     searchTags: ['hummus', 'guacamole', 'cream cheese', 'dip', 'spread'],
   },
@@ -1152,7 +1152,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     },
     attributes: [
       { key: 'regular', label: 'Standard', isDefault: true },
-      { key: 'quest', label: 'Fiber-rich', factor: { kcal: 0.88, protein: 1.0, carbs: 0.67 } },
+      { key: 'quest', label: 'Fiber-rich', description: 'High-fiber, lower-sugar bars', factor: { kcal: 0.88, protein: 1.0, carbs: 0.67 } },
     ],
     searchTags: ['protein bar', 'Quest bar', 'Kind bar', 'RXBAR', 'energy bar'],
   },
@@ -1208,7 +1208,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     },
     attributes: [
       { key: 'latte', label: 'Latte', isDefault: true },
-      { key: 'frappuccino', label: 'Frozen Blended', factor: { kcal: 1.3, fat: 1.6, carbs: 1.4 } },
+      { key: 'frappuccino', label: 'Frozen Blended', description: 'Coffee drinks blended with ice', factor: { kcal: 1.3, fat: 1.6, carbs: 1.4 } },
       { key: 'iced_coffee', label: 'Iced Coffee', factor: { kcal: 0.3, protein: 0.4, fat: 0.35, carbs: 0.35 } },
       // ブラックコーヒー (砂糖・ミルクなし)。ラテの 2% の 5 kcal。飲み物のログで「ほぼ 0 kcal」を選べる
     ],
@@ -1248,10 +1248,10 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'fruit_blend', label: 'Fruit Blend', isDefault: true },
-      { key: 'protein', label: 'Protein Smoothie', factor: { kcal: 1.1, protein: 2.5, fat: 1.2 } },
+      { key: 'fruit_blend', label: 'Fruit Blend', description: 'Mostly fruit and juice', isDefault: true },
+      { key: 'protein', label: 'Protein Smoothie', description: 'Blended with protein powder or yogurt', factor: { kcal: 1.1, protein: 2.5, fat: 1.2 } },
       // USDA に該当が無い。果物 + 葉物の構成から P/F/C を見積もり、kcal は P/F/C からの計算値にそろえた (照合は未実施)
-      { key: 'green', label: 'Green Smoothie', factor: { kcal: 0.82, protein: 1.1, carbs: 0.75 } },
+      { key: 'green', label: 'Green Smoothie', description: 'Greens blended with fruit', factor: { kcal: 0.82, protein: 1.1, carbs: 0.75 } },
     ],
     searchTags: ['smoothie', 'fruit smoothie', 'Jamba Juice'],
   },
@@ -1315,7 +1315,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       { key: 'red', label: 'Red Wine', isDefault: true },
       { key: 'white', label: 'White Wine', factor: { kcal: 0.99, carbs: 0.975 } },
       { key: 'rosé', label: 'Rosé', factor: { kcal: 0.96, carbs: 0.875 } },
-      { key: 'sweet', label: 'Sweet / Dessert', factor: { kcal: 1.5, carbs: 4.5 } },
+      { key: 'sweet', label: 'Sweet / Dessert', description: 'Moscato, port, sherry and similar', factor: { kcal: 1.5, carbs: 4.5 } },
     ],
     searchTags: ['wine', 'rosé', 'pinot', 'cabernet'],
   },
@@ -1336,7 +1336,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       { key: 'margarita', label: 'Margarita', isDefault: true },
       { key: 'gin_tonic', label: 'Gin & Tonic', factor: { kcal: 0.59, carbs: 0.36 } },
       { key: 'whiskey_soda', label: 'Whiskey & Soda', factor: { kcal: 0.5, carbs: 0.0 } },
-      { key: 'shot', label: 'Shot (1.5oz spirits)', factor: { kcal: 0.44, carbs: 0.0 } },
+      { key: 'shot', label: 'Shot (1.5 oz spirits)', factor: { kcal: 0.44, carbs: 0.0 } },
     ],
     searchTags: ['cocktail', 'margarita', 'gin tonic', 'whiskey', 'vodka', 'mojito', 'shot'],
   },
@@ -1374,7 +1374,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       { key: 'croissant', label: 'Croissant', isDefault: true }, // USDA SR 174987 Croissants, butter, medium 57g
       { key: 'donut', label: 'Donut (glazed)', factor: { kcal: 1.04, protein: 0.82, fat: 1.14, carbs: 1.02 } }, // USDA SR 175062 Doughnuts, yeast-leavened, glazed, medium 60g
       { key: 'muffin', label: 'Muffin', factor: { kcal: 1.83, protein: 1.09, fat: 1.52, carbs: 2.29 } }, // USDA SR 172765 Muffins, blueberry, commercially prepared, medium 113g
-      { key: 'danish', label: 'Danish / Cinnamon roll', factor: { kcal: 1.13, protein: 0.97, fat: 1.22, carbs: 1.11 } }, // USDA SR 172753 Danish pastry, cinnamon, 65g
+      { key: 'danish', label: 'Danish / Cinnamon Roll', factor: { kcal: 1.13, protein: 0.97, fat: 1.22, carbs: 1.11 } }, // USDA SR 172753 Danish pastry, cinnamon, 65g
     ],
     searchTags: ['pastry', 'croissant', 'donut', 'doughnut', 'muffin', 'danish', 'cinnamon roll', 'scone', 'bakery'],
   },
@@ -1393,9 +1393,9 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'cake', label: 'Cake slice', isDefault: true }, // USDA SR 174944 Cake, yellow, with chocolate frosting, 100g slice
+      { key: 'cake', label: 'Cake Slice', isDefault: true }, // USDA SR 174944 Cake, yellow, with chocolate frosting, 100g slice
       { key: 'cheesecake', label: 'Cheesecake', factor: { kcal: 1.06, protein: 2.18, fat: 1.58, carbs: 0.58 } }, // USDA SR 172711 Cake, cheesecake, 1 NLEA piece 125g
-      { key: 'pie', label: 'Pie slice', factor: { kcal: 0.78, protein: 0.75, fat: 0.77, carbs: 0.77 } }, // USDA SR 175011 Pie, apple, commercially prepared, 1/8 of 9" 125g
+      { key: 'pie', label: 'Pie Slice', factor: { kcal: 0.78, protein: 0.75, fat: 0.77, carbs: 0.77 } }, // USDA SR 175011 Pie, apple, commercially prepared, 1/8 of 9" 125g
       { key: 'brownie', label: 'Brownie', factor: { kcal: 0.6, protein: 0.85, fat: 0.51, carbs: 0.65 } }, // USDA SR 172713 Cookies, brownies, commercially prepared, large square 56g
     ],
     searchTags: ['cake', 'cheesecake', 'pie', 'brownie', 'cupcake', 'dessert', 'sweets'],
@@ -1417,9 +1417,9 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'orange', label: 'Orange juice', isDefault: true }, // USDA SR 169098 Orange juice, raw, 1 cup 248g
-      { key: 'apple', label: 'Apple juice', factor: { kcal: 1.02, protein: 0.14, fat: 0.65, carbs: 1.09 } }, // USDA SR 173933 Apple juice, canned or bottled, unsweetened, 1 cup 248g
-      { key: 'cranberry', label: 'Cranberry juice cocktail', factor: { kcal: 1.22, protein: 0.0, fat: 0.51, carbs: 1.33 } }, // USDA SR 171903 Cranberry juice cocktail, bottled, 1 cup 253g
+      { key: 'orange', label: 'Orange Juice', isDefault: true }, // USDA SR 169098 Orange juice, raw, 1 cup 248g
+      { key: 'apple', label: 'Apple Juice', factor: { kcal: 1.02, protein: 0.14, fat: 0.65, carbs: 1.09 } }, // USDA SR 173933 Apple juice, canned or bottled, unsweetened, 1 cup 248g
+      { key: 'cranberry', label: 'Cranberry Juice Cocktail', factor: { kcal: 1.22, protein: 0.0, fat: 0.51, carbs: 1.33 } }, // USDA SR 171903 Cranberry juice cocktail, bottled, 1 cup 253g
     ],
     searchTags: ['juice', 'cranberry juice', 'OJ'],
   },
@@ -1428,6 +1428,32 @@ const BUCKET_SNACK_DRINK: Identity[] = [
 // ---------------------------------------------------------------------------
 // Exports
 // ---------------------------------------------------------------------------
+
+/**
+ * 量のチップがすべてオンス表記の食材は、オンスで入れられるようにする (g / ml はトグルで切り替える)。
+ * 保存と計算は g / ml のまま。チップの量は書いてある値をそのまま使う (anchors)。
+ */
+function withOunces(identity: Identity): Identity {
+  const { unit, chips, default: amountDefault } = identity.amount;
+  if (identity.altAmount || (unit !== 'g' && unit !== 'ml') || !chips?.length) return identity;
+  const ounces = chips.map((c) => ({ label: c.label, value: Number(/([\d.]+)\s*(?:fl )?oz/.exec(c.label)?.[1]), primary: c.value }));
+  const base = ounces.find((o) => o.primary === amountDefault);
+  if (!base || ounces.some((o) => Number.isNaN(o.value))) return identity;
+  const fluid = unit === 'ml';
+  return {
+    ...identity,
+    altAmount: {
+      unit,
+      unitLabel: fluid ? 'fl oz' : 'oz',
+      default: base.value,
+      step: fluid ? 1 : 0.5,
+      gramsPerUnit: fluid ? 29.5735 : 28.3495,
+      preferred: true,
+      chips: ounces.map(({ label, value }) => ({ label, value })),
+      anchors: ounces.map(({ value, primary }) => ({ value, primary })),
+    },
+  };
+}
 
 export const US_INGREDIENT_IDENTITIES: Identity[] = [
   ...BUCKET_STAPLE,
@@ -1439,7 +1465,7 @@ export const US_INGREDIENT_IDENTITIES: Identity[] = [
   ...BUCKET_FRUIT,
   ...BUCKET_ADDED_FAT,
   ...BUCKET_SNACK_DRINK,
-];
+].map(withOunces);
 
 export const US_INGREDIENT_IDENTITIES_BY_BUCKET = Object.fromEntries(
   US_INGREDIENT_IDENTITIES.reduce<Map<string, Identity[]>>((map, id) => {

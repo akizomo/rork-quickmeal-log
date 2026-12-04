@@ -127,80 +127,77 @@ const KEEP_TWINS: Record<string, string> = {
   'us_pizza_pepperoni/supreme': 'c: 具 (野菜入り) が違う。料理名で探される',
   'us_chinese_combo/general_tso': 'c: 料理名で探される',
   'us_chinese_combo/kung_pao': 'c: 料理名で探される',
+  // 日本版 (2026-12-04 に1件ずつ確認。数字が3つとも同じだったナッツの 素焼 / 塩入 / ロースト はまとめた)
+  'rice/brown': 'b: 全粒穀物 (玄米)',
+  'rice/mixed': 'b: 雑穀',
+  'bread/whole': 'b: 全粒粉',
+  'noodle_pasta/whole': 'b: 全粒粉',
+  'onigiri/okaka_kombu': 'c: 具が違う',
+  'cold_sand/tuna': 'c: 具が違う',
+  'cold_sand/ham_blt': 'c: 具が違う',
+  'burger/fish': 'c: 具が違う',
+  'burger/chicken': 'c: 具が違う',
+  'pizza_meat/bbq': 'c: 具が違う',
+  'pizza_meat/ham': 'c: 具が違う',
+  'pizza_meat/sausage': 'c: 具が違う',
+  'pizza_cheese/gorgonzola': 'c: 具が違う',
+  'pizza_cheese/mozza_rich': 'c: 具が違う',
+  'pizza_seafood/shrimp': 'c: 具が違う',
+  'pizza_seafood/anchovy': 'c: 具が違う',
+  'sashimi/buri_hamachi': 'c: 具が違う',
+  'sashimi/ika_tako': 'c: 具が違う',
+  'chicken_thigh/minced': 'c: 別の食材',
+  'beef_pork/pork': 'c: 別の食材',
+  'beef_pork/minced': 'c: 別の食材',
+  'bacon_sausage/sausage': 'c: 別の食材',
+  'bacon_sausage/wiener': 'c: 別の食材',
+  'cheese/mozza': 'c: 別の食材',
+  'veg_dense/brussels_sprouts': 'c: 別の食材',
+  'veg_dense/spinach': 'c: 別の食材',
+  'pickles/asazuke': 'c: 別の食材',
+  'citrus/orange': 'c: 別の食材',
+  'berry/grape': 'c: 別の食材',
+  'butter_cream/margarine': 'c: 別の食材',
+  'butter_cream/cream': 'c: 別の食材',
+  'bread_rich/danish': 'c: 別の食べ物・商品の名前で、まとめた名前だと中身が分からなくなる',
+  'cereal/sweet': 'c: 別の食べ物・商品の名前で、まとめた名前だと中身が分からなくなる',
+  'mochi/dango': 'c: 別の食べ物・商品の名前で、まとめた名前だと中身が分からなくなる',
+  'yogurt/drink': 'c: 別の食べ物・商品の名前で、まとめた名前だと中身が分からなくなる',
+  'soy_milk/adjusted': 'c: 別の食べ物・商品の名前で、まとめた名前だと中身が分からなくなる',
+  'gyudon_class/chuka': 'c: 料理名で探される',
+  'gyudon_class/mabo': 'c: 料理名で探される',
+  'gapao_rice/pad_krapow_pork': 'c: 料理名で探される',
+  'gapao_rice/nasi_goreng': 'c: 料理名で探される',
+  'bibimbap/stone': 'c: 料理名で探される',
+  'curry_class/keema': 'c: 料理名で探される',
+  'curry_class/dry': 'c: 料理名で探される',
+  'curry_class/stew': 'c: 料理名で探される',
+  'curry_class/hashed': 'c: 料理名で探される',
+  'soup_curry/green': 'c: 料理名で探される',
+  'udon/bukkake': 'c: 料理名で探される',
+  'udon/tsukimi': 'c: 料理名で探される',
+  'udon/kamaage': 'c: 料理名で探される',
+  'soba/yamakake': 'c: 料理名で探される',
+  'burger_big/gourmet': 'c: 料理名で探される',
+  'hot_dog_pita/banh_mi': 'c: 料理名で探される',
+  'hot_dog_pita/pita': 'c: 料理名で探される',
+  'teishoku/karaage': 'c: 料理名で探される',
+  'teishoku/hamburg': 'c: 料理名で探される',
+  'bento/tonkatsu': 'c: 料理名で探される',
+  'bento/yakiniku': 'c: 料理名で探される',
+  'bento/chuka': 'c: 料理名で探される',
+  'bento/makunouchi': 'c: 料理名で探される',
+  'tenshin/shumai': 'c: 料理名で探される',
+  'tenshin/xiaolongbao': 'c: 料理名で探される',
+  'chuka_okazu/pork_vegetable': 'c: 料理名で探される',
+  'chuka_okazu/ebi_chili': 'c: 料理名で探される',
+  'nabe/shabu': 'c: 料理名で探される',
+  'nabe/mizutaki': 'c: 料理名で探される',
+  'nabe/tonyu_nabe': 'c: 料理名で探される',
 };
 
-/** 直す対象として凍結している (まとめる予定)。直したら消す。 */
-const TO_FIX_TWINS = new Set<string>([
-  // 2026-12-03 時点の違反を凍結 (ja 68 / en-US 64)。直す前に、規約の a〜c のどれかに当たらないかを1件ずつ確認する
-  'rice/brown',
-  'rice/mixed',
-  'onigiri/okaka_kombu',
-  'bread/whole',
-  'bread_rich/danish',
-  'cereal/sweet',
-  'mochi/dango',
-  'noodle_pasta/whole',
-  'chicken_thigh/minced',
-  'beef_pork/pork',
-  'beef_pork/minced',
-  'bacon_sausage/sausage',
-  'bacon_sausage/wiener',
-  'yogurt/drink',
-  'cheese/mozza',
-  'soy_milk/adjusted',
-  'veg_dense/brussels_sprouts',
-  'veg_dense/spinach',
-  'pickles/asazuke',
-  'citrus/orange',
-  'berry/grape',
-  'butter_cream/margarine',
-  'butter_cream/cream',
-  'nuts/salted',
-  'nuts/roasted',
-  'gyudon_class/chuka',
-  'gyudon_class/mabo',
-  'gapao_rice/pad_krapow_pork',
-  'gapao_rice/nasi_goreng',
-  'bibimbap/stone',
-  'curry_class/keema',
-  'curry_class/dry',
-  'curry_class/stew',
-  'curry_class/hashed',
-  'soup_curry/green',
-  'udon/bukkake',
-  'udon/tsukimi',
-  'udon/kamaage',
-  'soba/yamakake',
-  'cold_sand/tuna',
-  'cold_sand/ham_blt',
-  'burger/fish',
-  'burger/chicken',
-  'burger_big/gourmet',
-  'hot_dog_pita/banh_mi',
-  'hot_dog_pita/pita',
-  'pizza_meat/bbq',
-  'pizza_meat/ham',
-  'pizza_meat/sausage',
-  'pizza_cheese/gorgonzola',
-  'pizza_cheese/mozza_rich',
-  'pizza_seafood/shrimp',
-  'pizza_seafood/anchovy',
-  'teishoku/karaage',
-  'teishoku/hamburg',
-  'bento/tonkatsu',
-  'bento/yakiniku',
-  'bento/chuka',
-  'bento/makunouchi',
-  'tenshin/shumai',
-  'tenshin/xiaolongbao',
-  'chuka_okazu/pork_vegetable',
-  'chuka_okazu/ebi_chili',
-  'nabe/shabu',
-  'nabe/mizutaki',
-  'nabe/tonyu_nabe',
-  'sashimi/buri_hamachi',
-  'sashimi/ika_tako',
-]);
+/** 直す対象として凍結している (まとめる予定)。直したら消す。2026-12-04 にすべて仕分けた。ここは空のまま保つ */
+const TO_FIX_TWINS = new Set<string>([]);
 
 describe('§1.6.1 数字が変わらない種類を分けない', () => {
   for (const [name, set] of SETS) {
@@ -238,13 +235,7 @@ function chipGaps(set: Identity[]): string[] {
 }
 
 const TO_FIX_CHIP_GAPS = new Set<string>([
-  // 2026-12-03 時点の違反を凍結 (ja 6。en-US 29 は 2026-12-04 に既定量をチップへそろえて解消)
-  'cheese/slice',
-  'cheese/mozza',
-  'cheese/cream',
-  'cheese/parmesan',
-  'fruit_other',
-  'maki/maki_thick',
+  // 2026-12-03 時点の違反 (ja 6 / en-US 29) は 2026-12-04 にすべて解消。ここは空のまま保つ
 ]);
 
 describe('§1.6.4 既定量に対応するチップがある', () => {
@@ -309,3 +300,32 @@ describe('§1.6.9 Add-on の接続', () => {
     expect([...TO_FIX_UNWIRED].filter((k) => !current.has(k))).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// §1.6.6 英語の表記: 名前は語の頭を大文字にする。スラッシュは前後に空白
+// ---------------------------------------------------------------------------------------------
+
+/** 頭を小文字のままにする語。 */
+const MINOR_WORDS = new Set(['a', 'and', 'of', 'on', 'or', 'the', 'to', 'with']);
+
+describe('§1.6.6 英語の表記', () => {
+  const labels = [
+    ...ALL_US_IDENTITIES.flatMap((i) => [i.label, ...realAttrs(i).map((a) => a.label)]),
+    ...US_PURE_ADDONS.map((a) => a.label),
+  ];
+
+  it('括弧の中の補足を除き、語の頭が大文字になっている', () => {
+    const bad = labels.filter((label) =>
+      label
+        .replace(/\([^)]*\)/g, '')
+        .split(/\s+/)
+        .some((w, i) => /^[a-z]/.test(w) && (i === 0 || !MINOR_WORDS.has(w))),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('語を並べるスラッシュは前後に空白を置く (80/20 のような比率は除く)', () => {
+    expect(labels.filter((l) => /[A-Za-z)]\/|\/[A-Za-z(]/.test(l))).toEqual([]);
+  });
+});
+

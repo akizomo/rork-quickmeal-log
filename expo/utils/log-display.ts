@@ -17,8 +17,7 @@
  */
 
 import {
-  buildRegistry,
-  getBucketDef,
+  getLocalizedBucketDef,
   getIdentity,
   resolveAddonRef,
 } from '@/constants/identity';
@@ -32,6 +31,7 @@ import {
 import { FoodLog, FoodLogAddon } from '@/types/nutrition';
 import type { AppLocale } from '@/types/locale';
 import { migrateAmountValueForUnit } from './amount-migration';
+import { toAltAmount } from './alt-amount';
 import { getCountedSpec, getEffectiveAltAmountSpec, getEffectiveAmountSpec } from './identity-attribute';
 import { getUnitLabel, joinAmount } from './unit-labels';
 
@@ -60,10 +60,7 @@ export function getLogDisplayInfo(log: FoodLog, uiLanguage: AppLocale = 'ja'): L
     };
   }
 
-  const bucket = getBucketDef(identity.primaryHome.bucket);
-  const localizedBucketLabel = bucket
-    ? buildRegistry('ja', uiLanguage).buckets.find((b) => b.key === bucket.key)?.label ?? bucket.label
-    : undefined;
+  const localizedBucketLabel = getLocalizedBucketDef(identity.primaryHome.bucket, uiLanguage)?.label;
   const isShortTap = log.wasShortTap === true;
 
   // Title rule:
@@ -139,8 +136,8 @@ function displayAmount(identity: Identity, log: FoodLog): { spec: AmountSpec; va
   if (!alt?.preferred) return { spec, value };
   return {
     spec: { unit: alt.unit, default: alt.default, unitLabel: alt.unitLabel, chips: alt.chips },
-    // 記録シートと同じ 0.25 刻みに丸める
-    value: Math.round((value / alt.gramsPerUnit) * 4) / 4,
+    // 記録シートと同じ丸め方
+    value: toAltAmount(alt, value),
   };
 }
 

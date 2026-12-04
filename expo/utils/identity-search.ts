@@ -16,7 +16,7 @@
  * 理由は identity-normalize.ts のコメント参照)。
  */
 
-import { ALL_IDENTITIES, ALL_US_IDENTITIES, JP_PRESETS, getAddonLabel, getBucketDef } from '@/constants/identity';
+import { ALL_IDENTITIES, ALL_US_IDENTITIES, JP_PRESETS, getAddonLabel, getBucketDef, getLocalizedBucketDef } from '@/constants/identity';
 import { DISH_VOCABULARY } from '@/constants/identity/dish-vocabulary';
 import { HEAD_NOUNS, type HeadNounTarget } from '@/constants/identity/head-nouns';
 import { aliasesFor } from '@/constants/identity/search-aliases';
@@ -1078,13 +1078,13 @@ export function getCategoryHints(query: string, locale?: AppLocale): BucketKey[]
 }
 
 /** 検索結果1件の表示用ラベルとサブラベル (Identity + バケット)。 */
-export function describeSearchEntry(entry: SearchEntry): {
+export function describeSearchEntry(entry: SearchEntry, uiLanguage: AppLocale = 'ja'): {
   label: string;
   identityLabel: string | null;
   bucketEmoji: string | null;
   bucketLabel: string | null;
 } {
-  const bucket = getBucketDef(entry.identity.primaryHome.bucket);
+  const bucket = getLocalizedBucketDef(entry.identity.primaryHome.bucket, uiLanguage);
   if (entry.preset) {
     // サブラベルに組み立ての中身を出す (「フランスパン + バター」)。検索結果の段階で
     // 何が入った状態で開くのかが分かり、選ぶ前に意図と合っているか判断できる。

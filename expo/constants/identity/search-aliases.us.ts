@@ -28,7 +28,7 @@ export const US_SEARCH_ALIASES: Record<string, string[]> = {
   'us_pasta_plain': ['penne', 'egg noodles', 'noodles', 'angel hair', 'rotini', 'ziti', 'orzo'],
   'us_rice_cup': ['jasmine rice', 'basmati rice', 'wild rice', 'rice pilaf', 'sticky rice', 'couscous', 'quinoa'],
   // ---- 肉・魚・卵 ----
-  'us_chicken_breast': ['chicken thigh', 'chicken legs', 'chicken drumstick', 'grilled chicken breast'],
+  'us_chicken_breast': ['sliced chicken breast', 'chicken thigh', 'chicken legs', 'chicken drumstick', 'grilled chicken breast'],
   'us_turkey_breast': ['ground turkey'],
   'us_ground_beef': ['hamburger patty', 'beef patty', 'burger patty', 'ground meat', 'taco meat'],
   'us_steak': ['flank steak', 'skirt steak', 'new york strip', 'strip steak', 'tbone', 't-bone', 'roast beef', 'prime rib', 'carne asada'],
@@ -126,9 +126,12 @@ export const US_SEARCH_ALIASES: Record<string, string[]> = {
   'us_mac_cheese': ['mac n cheese', 'macaroni and cheese', 'mac & cheese', 'kraft mac and cheese', 'macaroni cheese'],
   'us_lasagna': ['baked ziti', 'stuffed shells', 'ravioli', 'manicotti', 'cannelloni', 'eggplant parmesan', 'chicken parmesan', 'calzone', 'stromboli'],
   // ---- 一皿: 鶏・メキシカン ----
-  'us_fried_chicken': ['kfc', 'kfc chicken', 'popeyes chicken', 'fried chicken legs', 'fried chicken thigh', 'fried chicken breast', 'spicy fried chicken', 'original recipe chicken', 'original fried chicken'],
+  'us_fried_chicken': ['kfc', 'kfc chicken', 'popeyes chicken', 'spicy fried chicken', 'original recipe chicken', 'original fried chicken'],
+  'us_fried_chicken/thigh': ['fried chicken thigh'],
+  'us_fried_chicken/drumstick': ['fried chicken legs', 'fried chicken drumstick'],
   'us_tenders_nuggets': ['mcnuggets', 'chicken strips', 'chicken fingers', 'popcorn chicken', 'chick fil a nuggets', 'chicken bites', 'chicken tenders', 'cane\'s', 'raising canes'],
-  'us_wings': ['hot wings', 'buffalo wings', 'wingstop', 'boneless wings', 'bbq wings', 'bbq chicken wings', 'dry rub wings', 'plain wings'],
+  'us_wings': ['hot wings', 'buffalo wings', 'wingstop', 'bbq wings', 'bbq chicken wings', 'dry rub wings', 'plain wings'],
+  'us_wings/boneless': ['boneless wings'],
   'us_rotisserie_grilled': ['rotisserie chicken', 'bbq chicken', 'baked chicken', 'roast chicken', 'roasted chicken', 'oven roasted chicken', 'whole roasted chicken'],
   'us_burrito': ['chipotle burrito', 'taco bell burrito', 'bean burrito', 'bean and cheese burrito', 'burritos', 'chimichanga'],
   'us_burrito/beef': ['steak burrito', 'carne asada burrito'],

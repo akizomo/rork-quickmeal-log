@@ -93,7 +93,7 @@ export const JP_ANCHORS: UnitAnchor[] = [
   { key: 'butter_cream/butter', kcal: [700, 780] },
   { key: 'oil', kcal: [700, 900] },
   { key: 'mayo', kcal: [600, 730] },
-  { key: 'nuts/plain', kcal: [560, 680] },
+  { key: 'nuts', kcal: [560, 680] },
   { key: 'chocolate/plain', kcal: [520, 600] },
   { key: 'potato', kcal: [60, 95] },
   { key: 'sweet_potato', kcal: [110, 150] },

@@ -35,7 +35,7 @@ import {
   Overline,
   useTheme,
 } from '@/design-system';
-import { buildRegistry, getBucketDef, getIdentity, presetAddonInputs } from '@/constants/identity';
+import { getIdentity, getLocalizedBucketDef, presetAddonInputs } from '@/constants/identity';
 import { useAppState } from '@/providers/app-state-provider';
 import { useLocale } from '@/hooks/useLocale';
 import { findNegligible } from '@/utils/negligible-foods';
@@ -78,7 +78,8 @@ function SearchResultRow({
   onPress: (entry: SearchEntry) => void;
 }) {
   const t = useTheme();
-  const { label, identityLabel, bucketEmoji, bucketLabel } = describeSearchEntry(result.entry);
+  const { settings } = useAppState();
+  const { label, identityLabel, bucketEmoji, bucketLabel } = describeSearchEntry(result.entry, settings.uiLanguage);
   // Preset のサブラベルは「サラダ・生野菜 + チーズ + クルトン …」と長く、右側に置くと
   // 名前が「シーザーサラ/ダ」のように途中で折り返される (モバイル幅で実測)。名前の下に出す。
   const stacked = !!result.entry.preset;
@@ -370,7 +371,7 @@ export function SearchScreen() {
                   return food ? <MyFoodRow key={r.key} food={food} onPress={handleOpenMyFood} /> : null;
                 }
                 const identity = getIdentity(r.id);
-                const bucket = identity ? getBucketDef(identity.primaryHome.bucket) : undefined;
+                const bucket = identity ? getLocalizedBucketDef(identity.primaryHome.bucket, settings.uiLanguage) : undefined;
                 if (!identity) return null;
                 return (
                   <Pressable
@@ -453,11 +454,9 @@ export function SearchScreen() {
               <View style={styles.hintChips}>
                 {vocabularyMatches.map((match, i) => {
                   const identity = match.identity ? getIdentity(match.identity) : undefined;
-                  const bucket = getBucketDef(match.bucket);
+                  const bucket = getLocalizedBucketDef(match.bucket, settings.uiLanguage);
                   if (!bucket) return null;
-                  // 食材バケット (staple / fruit …) は US でも日本語・英語のラベルを registry から引く (def.label は日本語)
-                  const bucketLabel = buildRegistry('ja', settings.uiLanguage).buckets.find((b) => b.key === match.bucket)?.label ?? bucket.label;
-                  const label = identity ? identity.label : `${bucket.emoji} ${bucketLabel}`;
+                  const label = identity ? identity.label : `${bucket.emoji} ${bucket.label}`;
                   return (
                     <Chip
                       key={`${match.bucket}-${match.identity ?? i}`}
@@ -484,13 +483,12 @@ export function SearchScreen() {
             <Overline tone="secondary">{tr('search.categoryHint')}</Overline>
             <View style={styles.hintChips}>
               {categoryHints.map((bucket) => {
-                const def = getBucketDef(bucket);
+                const def = getLocalizedBucketDef(bucket, settings.uiLanguage);
                 if (!def) return null;
-                const label = buildRegistry('ja', settings.uiLanguage).buckets.find((b) => b.key === bucket)?.label ?? def.label;
                 return (
                   <Chip
                     key={bucket}
-                    label={`${def.emoji} ${label}`}
+                    label={`${def.emoji} ${def.label}`}
                     onPress={() => handleCategoryHint(bucket)}
                   />
                 );

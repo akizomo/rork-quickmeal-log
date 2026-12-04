@@ -175,6 +175,16 @@ export function getBucketDef(bucket: BucketKey): BucketDef | undefined {
   return ALL_BUCKETS.find((b) => b.key === bucket);
 }
 
+/**
+ * 画面に出す分類。`getBucketDef` の label は食材と日本の料理では日本語なので、
+ * 名前や絵文字を見せるときはこちらを使う (英語UIで「肉魚(低脂肪)」が出ないように)。
+ */
+export function getLocalizedBucketDef(bucket: BucketKey, uiLanguage: AppLocale = 'ja'): BucketDef | undefined {
+  const def = getBucketDef(bucket);
+  if (!def || uiLanguage !== 'en-US' || !def.labelEn) return def;
+  return { ...def, label: def.labelEn, shortLabel: def.shortLabelEn ?? def.shortLabel, emoji: def.emojiEn ?? def.emoji };
+}
+
 export function isIngredientBucket(bucket: BucketKey): bucket is IngredientBucketKey {
   return INGREDIENT_BUCKETS.some((b) => b.key === bucket);
 }

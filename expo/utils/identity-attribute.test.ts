@@ -102,7 +102,7 @@ describe('getEffectiveAmountSpec', () => {
     const maki = getIdentity('maki')!;
     const spec = getEffectiveAmountSpec(maki, 'maki_thick');
     expect(spec.unitLabel).toBe('切');
-    expect(spec.default).toBe(1);
+    expect(spec.default).toBe(3);
   });
 
   it('いなりは 個 unitLabel、手巻きも 個', () => {

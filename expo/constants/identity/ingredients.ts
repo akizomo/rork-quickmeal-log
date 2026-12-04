@@ -1262,9 +1262,9 @@ const BUCKET_DAIRY_SOY: Identity[] = [
     id: 'cheese',
     label: 'チーズ',
     primaryHome: { tab: 'ingredient', bucket: 'dairy_soy' },
-    // プロセスチーズ 20g (スライス1枚 18g) = 63kcal/P4.5/F5.2/C0.3 (成分表(八訂) 13040: 313kcal/P22.7/F26.0/C1.3 per 100g)。
-    // 以前の 80kcal は約27%多かった。種類の値は成分表の各ナチュラルチーズ (13056/13035/13038) の20gぶんに合わせた。
-    defaultMacro: { kcal: 63, protein: 4.5, fat: 5.2, carbs: 0.3 },
+    // プロセスチーズ スライス1枚 18g = 56kcal/P4.1/F4.7/C0.2 (成分表(八訂) 13040: 313kcal/P22.7/F26.0/C1.3 per 100g)。
+    // 既定量はチップ「スライス・6P1個」にそろえた (2026-12-04、旧 20g)。種類の値は成分表の各ナチュラルチーズ (13056/13035/13038) に合わせた。
+    defaultMacro: { kcal: 56.3, protein: 4.09, fat: 4.68, carbs: 0.23 },
     nutritionNotes: [
       {
         text: 'チーズは、少しの量でもカルシウムが多い食品です。プロセスチーズには、同じ重さの牛乳の約6倍のカルシウムがあります。',
@@ -1272,12 +1272,12 @@ const BUCKET_DAIRY_SOY: Identity[] = [
         alsoSources: [H_CALCIUM],
       },
     ],
-    amount: { unit: 'g', default: 20, chips: [{ label: 'スライス・6P1個', value: 18 }, { label: '30', value: 30 }, { label: '50', value: 50 }] }, // スライス1枚=18g (実測値。step整合を優先せず精度維持)
+    amount: { unit: 'g', default: 18, chips: [{ label: 'スライス・6P1個', value: 18 }, { label: '30', value: 30 }, { label: '50', value: 50 }] }, // スライス1枚=18g (実測値。step整合を優先せず精度維持)
     attributes: [
       { key: 'slice', label: 'スライス・6P', isDefault: true },
-      { key: 'mozza', label: 'モッツァレラ', factor: { kcal: 0.854, protein: 0.818, fat: 0.765, carbs: 2.8 } }, // 20g ≒ 54kcal
-      { key: 'cream', label: 'クリーム', factor: { kcal: 0.994, protein: 0.364, fat: 1.269, carbs: 1.53 } }, // 20g ≒ 63kcal (旧 111kcal は約1.8倍)
-      { key: 'parmesan', label: 'パルメザン', factor: { kcal: 1.413, protein: 1.956, fat: 1.185, carbs: 1.27 } }, // 20g ≒ 89kcal
+      { key: 'mozza', label: 'モッツァレラ', factor: { kcal: 0.854, protein: 0.818, fat: 0.765, carbs: 2.8 } }, // 18g ≒ 48kcal
+      { key: 'cream', label: 'クリーム', factor: { kcal: 0.994, protein: 0.364, fat: 1.269, carbs: 1.53 } }, // 18g ≒ 56kcal
+      { key: 'parmesan', label: 'パルメザン', factor: { kcal: 1.413, protein: 1.956, fat: 1.185, carbs: 1.27 } }, // 18g ≒ 80kcal
     ],
     asAddon: {
       unit: 'g',
@@ -1815,7 +1815,7 @@ const BUCKET_FRUIT: Identity[] = [
     // 旧ログの「1個」は log-migrations.ts で 100g に換算する。
     referenceDescription: 'キウイ1個≒85g・桃1個≒170g・すいか1切れ≒150g',
     defaultMacro: { kcal: 55, protein: 0.7, fat: 0.2, carbs: 13.5 },
-    amount: { unit: 'g', default: 100, step: 10, chips: [{ label: '小1個', value: 80 }, { label: '1切れ', value: 150 }, { label: '大1個', value: 250 }] },
+    amount: { unit: 'g', default: 100, step: 10, chips: [{ label: '小1個', value: 80 }, { label: '100', value: 100 }, { label: '1切れ', value: 150 }, { label: '大1個', value: 250 }] },
     searchTags: ['キウイ', '桃', 'パイナップル', 'マンゴー', '柿', 'すいか', '西瓜', 'キウイフルーツ', 'パイン', 'いちじく', '無花果'],
   },
 ];
@@ -1947,11 +1947,8 @@ const BUCKET_ADDED_FAT: Identity[] = [
       },
     ],
     amount: { unit: 'g', default: 30, step: 5, chips: [{ label: '一掴み', value: 15 }, { label: '30', value: 30 }, { label: '50', value: 50 }] },
-    attributes: [
-      { key: 'plain', label: '素焼', isDefault: true },
-      { key: 'salted', label: '塩入' },
-      { key: 'roasted', label: 'ロースト' },
-    ],
+    // 種類 (素焼 / 塩入 / ロースト) は 2026-12-04 に廃止。数字が3つとも同じで、選んでも何も変わらない (IA spec §1.6.1)。
+    // 名前は searchTags で探せる
     asAddon: {
       unit: 'g',
       unitAmount: 15,
@@ -1959,7 +1956,7 @@ const BUCKET_ADDED_FAT: Identity[] = [
       defaultLabel: 'ナッツ',
     },
     searchableFrom: ['snack_drink'],
-    searchTags: ['ナッツ', 'アーモンド', 'カシュー', 'ピーナッツ', 'くるみ', 'ミックスナッツ'],
+    searchTags: ['ナッツ', 'アーモンド', 'カシュー', 'ピーナッツ', 'くるみ', 'ミックスナッツ', '素焼きナッツ', '塩ナッツ', 'ローストナッツ'],
   },
 ];
 

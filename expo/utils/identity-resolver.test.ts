@@ -407,7 +407,7 @@ describe('Identity master integrity — マクロ定義のバグクラス検出 
     // 追跡: 「PFC↔kcal 乖離の残り18件を精査」タスク
     const KNOWN_DEVIATIONS = new Set([
       // JP 一皿料理タブ
-      'ramen_light/shio[no_soup]', 'maki/maki_thick',
+      'ramen_light/shio[no_soup]',
       'sashimi/mixed', 'sashimi/maguro_lean',
       // US 食材タブ — 2026-12-03 に 10 件を USDA SR Legacy の値で直し、リストから外した。
       // 残る corn/cooked は USDA 自身の値 (96kcal / P3.41 F1.5 C20.98) が P/F/C からの計算 (111kcal) と 16% ずれている

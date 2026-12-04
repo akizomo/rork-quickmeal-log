@@ -45,8 +45,9 @@ export function LogFooterPreview({
   const ready = !!macro && macro.kcal > 0;
   const preview = (
     <View style={{ flex: 1, justifyContent: 'center' }}>
+      {/* 長い名前 (ハンバーグ・ステーキ) は切らずに2行にする */}
       {pin ? (
-        <Label size="sm" tone="secondary" numberOfLines={1} maxFontSizeMultiplier={fontScale.chrome} testID={`${testIDPrefix}-preview-name`}>
+        <Label size="sm" tone="secondary" numberOfLines={2} maxFontSizeMultiplier={fontScale.chrome} testID={`${testIDPrefix}-preview-name`}>
           {pin.label}
         </Label>
       ) : null}
@@ -79,7 +80,8 @@ export function LogFooterPreview({
   if (!pin) return preview;
   // 押せると分かるよう、枠つきの丸ボタン (入れたら塗り + 色)
   return (
-    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.spacing['2'] }}>
+    // ここに flex: 1 を付けない: 高さが中身に追従せず、名前が2行になるとフッターの区切り線に重なる
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing['2'] }}>
       {preview}
       <View onLayout={(e) => pin.onCenterX?.(e.nativeEvent.layout.x + e.nativeEvent.layout.width / 2)}>
         <IconButton
