@@ -1,6 +1,6 @@
 import { decideInitialRoute } from './initial-route';
 import { defaultSettings } from '@/constants/nutrition-data';
-import { INTRO_VERSION } from '@/constants/onboarding';
+import { INTRO_VERSION, ONBOARDING_FLOW_VERSION } from '@/constants/onboarding';
 import type { AppSettings } from '@/types/nutrition';
 
 const make = (overrides: Partial<AppSettings> = {}): AppSettings => ({
@@ -112,7 +112,7 @@ describe('decideInitialRoute', () => {
     ).toBe('intro');
   });
 
-  describe('ヘルス連携誘導 (v1.7+)', () => {
+  describe('旧フローで登録を終えた人のヘルス連携誘導', () => {
     it('ペイウォール突破直後 (healthConnectSeenAtISO=null) は health-connect へ', () => {
       expect(
         decideInitialRoute(
@@ -149,6 +149,66 @@ describe('decideInitialRoute', () => {
             healthConnectSeenAtISO: null,
           })
         )
+      ).toBe('paywall');
+    });
+  });
+
+  describe('新規ユーザーの順番 (onboarding → health-connect → trial-intro → trial-reminder → paywall → home)', () => {
+    const at = '2026-12-03T00:00:00.000Z';
+    const fresh = (overrides: Partial<AppSettings> = {}) =>
+      make({
+        introSeenVersion: INTRO_VERSION,
+        onboardingCompleted: true,
+        onboardingFlowVersion: ONBOARDING_FLOW_VERSION,
+        healthConnectSeenAtISO: null,
+        ...overrides,
+      });
+
+    it('登録を終えた直後は health-connect へ', () => {
+      expect(decideInitialRoute(fresh())).toBe('health-connect');
+    });
+
+    it('health-connect を通ったら trial-intro へ', () => {
+      expect(decideInitialRoute(fresh({ healthConnectSeenAtISO: at }))).toBe('trial-intro');
+    });
+
+    it('trial-intro を通ったら trial-reminder へ', () => {
+      expect(
+        decideInitialRoute(fresh({ healthConnectSeenAtISO: at, trialIntroSeenAtISO: at })),
+      ).toBe('trial-reminder');
+    });
+
+    it('trial-reminder を通ったら paywall へ (再開しても案内を繰り返さない)', () => {
+      expect(
+        decideInitialRoute(
+          fresh({ healthConnectSeenAtISO: at, trialIntroSeenAtISO: at, trialReminderSeenAtISO: at }),
+        ),
+      ).toBe('paywall');
+    });
+
+    it('購入後は home へ', () => {
+      expect(
+        decideInitialRoute(
+          fresh({
+            healthConnectSeenAtISO: at,
+            trialIntroSeenAtISO: at,
+            trialReminderSeenAtISO: at,
+            paywallSeenAtISO: at,
+            subscriptionStatus: 'trialing',
+          }),
+        ),
+      ).toBe('home');
+    });
+
+    it('購読が切れた人は案内を飛ばして paywall へ', () => {
+      expect(
+        decideInitialRoute(fresh({ paywallSeenAtISO: at, subscriptionStatus: 'expired' })),
+      ).toBe('paywall');
+    });
+
+    it('旧フローで登録を終えた未課金の人は、案内を通らず paywall のまま', () => {
+      expect(
+        decideInitialRoute(fresh({ onboardingFlowVersion: null })),
       ).toBe('paywall');
     });
   });

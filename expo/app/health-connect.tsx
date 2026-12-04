@@ -3,54 +3,25 @@ import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Path, Polyline } from 'react-native-svg';
+import { HealthExerciseIllustration } from '@/components/HealthExerciseIllustration';
 
-import { Body, Button, Card, Caption, Heading, Icon, type IconName, Label, useTheme, type Theme } from '@/design-system';
+import { Body, Button, Card, Caption, Heading, Icon, type IconName, Label, useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { useAppState } from '@/providers/app-state-provider';
 import { useHealthSyncContext } from '@/providers/health-sync-provider';
 
-// ハート + パルスラインの簡易イラスト。react-native-svg + テーマトークンのみで構成し、
-// components/onboarding-illustrations.tsx と同じ「トークンベースの自作イラスト」方針に揃える。
-function HealthSyncIllustration({ t }: { t: Theme }) {
-  return (
-    <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: t.spacing['4'] }}>
-      <Svg width={140} height={140} viewBox="0 0 140 140">
-        <Circle cx={70} cy={70} r={70} fill={t.colors.action.primary.container} />
-        <Path
-          d="M70 112
-             C 40 92, 22 74, 22 54
-             C 22 38, 34 28, 48 28
-             C 58 28, 66 34, 70 43
-             C 74 34, 82 28, 92 28
-             C 106 28, 118 38, 118 54
-             C 118 74, 100 92, 70 112 Z"
-          fill={t.colors.action.primary.default}
-        />
-        <Polyline
-          points="30,70 50,70 58,54 66,82 74,62 82,70 110,70"
-          fill="none"
-          stroke={t.colors.content.onAction}
-          strokeWidth={4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </Svg>
-    </View>
-  );
-}
-
 const DATA_ICONS: IconName[] = ['balance', 'steps', 'exercise'];
 
 /**
- * ペイウォール突破後に表示するヘルス連携誘導画面。
+ * 登録 (onboarding) の直後に表示するヘルス連携誘導画面 (PRD §5)。
  *
  * `decideInitialRoute()` が `healthConnectSeenAtISO` を見て遷移する。
- * 連携 / スキップどちらでも `markHealthConnectSeen()` を呼び、`/` へ戻す。
+ * 連携 / スキップどちらでも `markHealthConnectSeen()` を呼び、未課金なら `/trial-intro` へ進む
+ * (課金済みでこの画面に来る人は `/` へ戻す)。
  *
  * iOS では「あとで」を出さず、CTA は「続ける」にする (App Store Guideline 5.1.1(iv), 2026-10-29 リジェクト)。
  * 許可を求める前の説明画面からは必ず OS の許可ダイアログへ進ませ、許可するかどうかは
- * OS のダイアログ側で選ばせる。拒否しても `/` へ進むので、アプリはそのまま使える。
+ * OS のダイアログ側で選ばせる。拒否しても次の画面へ進むので、アプリはそのまま使える。
  * Android は Health Connect 未インストール時に抜け道が要るため「あとで」を残す。
  *
  * v1.7+: Android の Health Connect プロバイダ未インストール / 要更新時は、
@@ -61,15 +32,16 @@ export default function HealthConnectRoute() {
   const router = useRouter();
   const t = useTheme();
   const tr = useT();
-  const { markHealthConnectSeen } = useAppState();
+  const { markHealthConnectSeen, settings } = useAppState();
   const healthSync = useHealthSyncContext();
   const [busy, setBusy] = useState<boolean>(false);
   const dataItems = tr('healthConnect.dataItems', { returnObjects: true }) as string[];
 
-  const goHome = useCallback(() => {
+  const paid = settings.subscriptionStatus === 'active' || settings.subscriptionStatus === 'trialing';
+  const goNext = useCallback(() => {
     markHealthConnectSeen();
-    router.replace('/');
-  }, [markHealthConnectSeen, router]);
+    router.replace(paid ? '/' : '/trial-intro');
+  }, [markHealthConnectSeen, paid, router]);
 
   const handleConnect = useCallback(async () => {
     if (busy) return;
@@ -80,9 +52,9 @@ export default function HealthConnectRoute() {
       }
     } finally {
       setBusy(false);
-      goHome();
+      goNext();
     }
-  }, [busy, goHome, healthSync]);
+  }, [busy, goNext, healthSync]);
 
   const handleInstallProvider = useCallback(async () => {
     if (busy) return;
@@ -122,19 +94,19 @@ export default function HealthConnectRoute() {
             <Body tone="secondary">{tr('healthConnect.subtitle')}</Body>
 
             <View style={{ flex: 1, justifyContent: 'center' }}>
-              <HealthSyncIllustration t={t} />
+              <HealthExerciseIllustration />
             </View>
 
             <View style={{ gap: t.spacing['2'] }}>
-              <Card variant="raised" style={{ gap: t.spacing['3'] }}>
-                <Label>{tr('healthConnect.dataLabel')}</Label>
+              {/* 取り込む項目。主役は上の動きなので、1行に収める */}
+              <View style={{ flexDirection: 'row', gap: t.spacing['2'], paddingBottom: t.spacing['2'] }} accessibilityLabel={tr('healthConnect.dataLabel')}>
                 {DATA_ICONS.map((icon, i) => (
-                  <View key={icon} style={{ flexDirection: 'row', alignItems: 'center', gap: t.spacing['2'] }}>
-                    <Icon name={icon} size={18} color={t.colors.content.secondary} />
-                    <Body size="sm" tone="secondary">{dataItems[i] ?? ''}</Body>
+                  <View key={icon} style={{ flex: 1, alignItems: 'center', gap: t.spacing['1'] }}>
+                    <Icon name={icon} size={20} color={t.colors.action.primary.default} />
+                    <Body size="sm" tone="secondary" align="center">{dataItems[i] ?? ''}</Body>
                   </View>
                 ))}
-              </Card>
+              </View>
               {needsInstall ? (
                 <Card variant="raised" style={{ gap: t.spacing['1'] }}>
                   <Label>{tr('healthConnect.providerRequired')}</Label>
@@ -182,7 +154,7 @@ export default function HealthConnectRoute() {
                 variant="primary"
                 size="lg"
                 fullWidth
-                onPress={healthSync.supported ? handleConnect : goHome}
+                onPress={healthSync.supported ? handleConnect : goNext}
                 disabled={busy}
                 testID="health-connect-cta"
               />
@@ -193,7 +165,7 @@ export default function HealthConnectRoute() {
                 variant="ghost"
                 size="lg"
                 fullWidth
-                onPress={goHome}
+                onPress={goNext}
                 disabled={busy}
                 testID="health-connect-skip"
               />

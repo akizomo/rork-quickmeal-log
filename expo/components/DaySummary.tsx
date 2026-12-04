@@ -4,6 +4,9 @@
  * ホーム (StatusCard) と、ログのページへ移るあいだ画面に残る複製 (HomeScreen) の両方で使う。
  * ログを開くと、この部分だけが縮みながら上へ移る。heroStyle / restStyle はその動きを外から当てるためのもの
  * (大きい数字は縮め、下の行と PFC は文字を小さくせずに詰める)。
+ *
+ * 見た目は DaySummaryView (値を受け取るだけ)。DaySummary はアプリの状態から値を読んで渡す。
+ * 無料期間の案内の記録デモ (TrialDemo) は、同じ View にデモの値を渡す。
  */
 import { useRouter } from 'expo-router';
 import React, { memo, useCallback, useMemo } from 'react';
@@ -20,29 +23,28 @@ import { useT } from '@/hooks/useT';
 
 type MotionStyle = Animated.WithAnimatedValue<StyleProp<ViewStyle>>;
 
+type SummaryViewProps = {
+  onFoodPress?: () => void;
+  onHeroPress?: () => void;
+  onExercisePress?: () => void;
+  heroStyle?: MotionStyle;
+  restStyle?: MotionStyle;
+  onHeroLayout?: (height: number) => void;
+  passThrough?: boolean;
+};
+
 export const DaySummary = memo(function DaySummary({
   viewedDate,
   onFoodPress,
   onHeroPress,
-  heroStyle,
-  restStyle,
-  onHeroLayout,
-  passThrough,
-}: {
+  ...viewProps
+}: Omit<SummaryViewProps, 'onExercisePress'> & {
   viewedDate?: Date;
   /** 「食べた量 / 目標」タップ時のコールバック (ログのページを開く) */
   onFoodPress?: () => void;
   /** 大きい数字タップ時のコールバック (収支の式を開く) */
   onHeroPress?: () => void;
-  heroStyle?: MotionStyle;
-  restStyle?: MotionStyle;
-  onHeroLayout?: (height: number) => void;
-  /** ログのページに重ねるとき: 押せる場所以外の指は下のページに通す (どこからでも下へ引いて閉じられる) */
-  passThrough?: boolean;
 }) {
-  const t = useTheme();
-  const tr = useT();
-  const styles = useMemo(() => makeStyles(t), [t]);
   const router = useRouter();
   // この指がスワイプだったら押したことにしない
   const swiped = React.useContext(SwipedContext);
@@ -54,17 +56,53 @@ export const DaySummary = memo(function DaySummary({
     [router, dateKey],
   );
 
-  const remaining = effectiveTarget - Math.round(dayMacro.kcal);
+  return (
+    <DaySummaryView
+      {...viewProps}
+      macro={dayMacro}
+      targetKcal={effectiveTarget}
+      exerciseKcal={effectiveExerciseKcal}
+      pfc={effectivePfc}
+      onFoodPress={tap(onFoodPress)}
+      onHeroPress={tap(onHeroPress)}
+      onExercisePress={tap(openExerciseSheet)}
+    />
+  );
+});
+
+export const DaySummaryView = memo(function DaySummaryView({
+  macro,
+  targetKcal,
+  exerciseKcal,
+  pfc,
+  onFoodPress,
+  onHeroPress,
+  onExercisePress,
+  heroStyle,
+  restStyle,
+  onHeroLayout,
+  passThrough,
+}: SummaryViewProps & {
+  macro: { kcal: number; protein: number; fat: number; carbs: number };
+  targetKcal: number;
+  exerciseKcal: number;
+  pfc: { protein: number; fat: number; carbs: number };
+}) {
+  const t = useTheme();
+  const tr = useT();
+  const styles = useMemo(() => makeStyles(t), [t]);
+
+  const remaining = targetKcal - Math.round(macro.kcal);
   const overTarget = remaining < 0;
   // 記録・取り消し・削除のたびに、数字が前の値から数えて移る
   const shownRemaining = useCountUp(remaining);
-  const shownEaten = useCountUp(Math.round(dayMacro.kcal));
+  const shownEaten = useCountUp(Math.round(macro.kcal));
 
   return (
     <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
       <View pointerEvents={passThrough ? 'box-none' : 'auto'}>
           <Pressable
-            onPress={tap(onHeroPress)}
+            onPress={onHeroPress}
             testID="status-ring-area"
             accessibilityRole="button"
             // ラベルは子の文字の読み上げを置き換えるので、数字も入れる
@@ -86,31 +124,31 @@ export const DaySummary = memo(function DaySummary({
       <Animated.View style={[styles.rest, restStyle]} pointerEvents={passThrough ? 'box-none' : 'auto'}>
           <View style={styles.subRow} pointerEvents={passThrough ? 'box-none' : 'auto'}>
             <Pressable
-              onPress={tap(onFoodPress)}
+              onPress={onFoodPress}
               disabled={!onFoodPress}
               pointerEvents={onFoodPress ? 'auto' : 'none'}
               testID="status-food-area"
               accessibilityRole="button"
-              accessibilityLabel={`${Math.round(dayMacro.kcal)} ${tr('home.status.ofTarget', { kcal: effectiveTarget })}, ${tr('statusCard.a11y.openMealLog')}`}
+              accessibilityLabel={`${Math.round(macro.kcal)} ${tr('home.status.ofTarget', { kcal: targetKcal })}, ${tr('statusCard.a11y.openMealLog')}`}
               hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
               accessibilityHint={tr('statusCard.a11y.openMealLogHint')}
               style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
             >
               <Label size="sm" tone="primary">{shownEaten.toLocaleString()}</Label>
-              <Body size="sm" tone="secondary">{' '}{tr('home.status.ofTarget', { kcal: effectiveTarget.toLocaleString() })}</Body>
+              <Body size="sm" tone="secondary">{' '}{tr('home.status.ofTarget', { kcal: targetKcal.toLocaleString() })}</Body>
             </Pressable>
             <Body size="sm" tone="secondary">·</Body>
             <Pressable
-              onPress={tap(openExerciseSheet)}
+              onPress={onExercisePress}
               testID="exercise-add-button"
               accessibilityRole="button"
-              accessibilityLabel={`${tr('statusCard.burned')} ${effectiveExerciseKcal} kcal, ${tr('statusCard.a11y.viewExerciseDetail')}`}
+              accessibilityLabel={`${tr('statusCard.burned')} ${exerciseKcal} kcal, ${tr('statusCard.a11y.viewExerciseDetail')}`}
               hitSlop={{ top: 12, bottom: 12, left: 4, right: 12 }}
               accessibilityHint={tr('statusCard.a11y.viewExerciseDetailHint')}
               style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
             >
               <Body size="sm" tone="secondary">{tr('statusCard.burned')}{' '}</Body>
-              <Label size="sm" tone="primary">{effectiveExerciseKcal > 0 ? `+${effectiveExerciseKcal.toLocaleString()}` : '—'}</Label>
+              <Label size="sm" tone="primary">{exerciseKcal > 0 ? `+${exerciseKcal.toLocaleString()}` : '—'}</Label>
               <Icon name="chevronRight" size={12} color={t.colors.content.secondary} />
             </Pressable>
           </View>
@@ -120,8 +158,8 @@ export const DaySummary = memo(function DaySummary({
             compact
             letter="P"
             label={tr('common.macros.protein')}
-            current={dayMacro.protein}
-            target={effectivePfc.protein}
+            current={macro.protein}
+            target={pfc.protein}
             textColor={t.colors.nutrition.protein.text}
             graphicColor={t.colors.nutrition.protein.graphic}
             trackColor={t.colors.nutrition.protein.background}
@@ -130,8 +168,8 @@ export const DaySummary = memo(function DaySummary({
             compact
             letter="F"
             label={tr('common.macros.fat')}
-            current={dayMacro.fat}
-            target={effectivePfc.fat}
+            current={macro.fat}
+            target={pfc.fat}
             textColor={t.colors.nutrition.fat.text}
             graphicColor={t.colors.nutrition.fat.graphic}
             trackColor={t.colors.nutrition.fat.background}
@@ -140,8 +178,8 @@ export const DaySummary = memo(function DaySummary({
             compact
             letter="C"
             label={tr('common.macros.carbs')}
-            current={dayMacro.carbs}
-            target={effectivePfc.carbs}
+            current={macro.carbs}
+            target={pfc.carbs}
             textColor={t.colors.nutrition.carbs.text}
             graphicColor={t.colors.nutrition.carbs.graphic}
             trackColor={t.colors.nutrition.carbs.background}

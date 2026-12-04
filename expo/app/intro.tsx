@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Linking,
@@ -15,12 +15,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Logo } from '@/components/Logo';
 import { ButtonGridIllustration, GestureDemoIllustration, IntroProgressIllustration } from '@/components/onboarding-illustrations';
 import { INTRO_VERSION, LEGAL_LINKS } from '@/constants/onboarding';
-import { Body, Label, useTheme, type Theme } from '@/design-system';
+import { Label, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { fontSize as fs, letterSpacing as ls } from '@/design-system/tokens/primitives/typography';
 import { useAppState } from '@/providers/app-state-provider';
-import { fetchFreeTrialDays, fetchOffering } from '@/utils/iap';
 
 type SlideMedia =
   | { kind: 'buttonGrid' }
@@ -47,26 +46,6 @@ export default function IntroRoute() {
   const t = useTheme();
   const tr = useT();
 
-  // 料金の一行に出す月額。価格は地域で変わるので固定文言にせず、ペイウォールと同じくストアから読む。
-  // 読み込めない (未初期化・オフライン・Web) ときは価格なしの文言に落とす
-  const [monthlyPrice, setMonthlyPrice] = useState<string | null>(null);
-  // ストアが実際に提示する無料トライアル日数 (0 = なし)。固定の「7日間無料」を出さない (審査 3.1.2(c))
-  const [trialDays, setTrialDays] = useState<number>(0);
-  useEffect(() => {
-    let cancelled = false;
-    fetchOffering()
-      .then(async (offering) => {
-        const pkg = offering?.monthly ?? offering?.availablePackages.find((p) => p.packageType === 'MONTHLY');
-        const days = await fetchFreeTrialDays(pkg);
-        if (cancelled) return;
-        if (pkg) setMonthlyPrice(pkg.product.priceString);
-        setTrialDays(days);
-      })
-      .catch((e) => console.log('[intro] fetchOffering failed', e));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
   const styles = useMemo(() => makeStyles(t), [t]);
   const slideAccentMap = useMemo<Record<string, string>>(() => ({
     s1: t.colors.surface.raised,           // neutral: light=ivory[50], dark=#2B2620
@@ -198,27 +177,14 @@ export default function IntroRoute() {
                 {index < slides.length - 1 ? tr('intro.next') : tr('intro.start')}
               </Text>
             </Pressable>
-            {/* スキップしても目に入るよう、スライド共通の固定フッターに置く。手間をかけた
-                オンボーディングの後で初めて課金を知る流れにしないため。規約リンクと1つの注記として詰めて並べる */}
-            <View style={styles.finePrint}>
-              <Body size="sm" tone="secondary" align="center" testID="intro-trial-note">
-                {trialDays > 0
-                  ? monthlyPrice
-                    ? tr('intro.trialNoteWithPrice', { days: trialDays, price: monthlyPrice })
-                    : tr('intro.trialNote', { days: trialDays })
-                  : monthlyPrice
-                    ? tr('intro.planNoteWithPrice', { price: monthlyPrice })
-                    : tr('intro.planNote')}
-              </Body>
-              <View style={styles.legalRow}>
-                <Pressable onPress={() => openLegal(LEGAL_LINKS.terms)}>
-                  <Text style={styles.legalLink}>{tr('nav.terms')}</Text>
-                </Pressable>
-                <Text style={styles.legalSep}>·</Text>
-                <Pressable onPress={() => openLegal(LEGAL_LINKS.privacy)}>
-                  <Text style={styles.legalLink}>{tr('nav.privacy')}</Text>
-                </Pressable>
-              </View>
+            <View style={styles.legalRow}>
+              <Pressable onPress={() => openLegal(LEGAL_LINKS.terms)}>
+                <Text style={styles.legalLink}>{tr('nav.terms')}</Text>
+              </Pressable>
+              <Text style={styles.legalSep}>·</Text>
+              <Pressable onPress={() => openLegal(LEGAL_LINKS.privacy)}>
+                <Text style={styles.legalLink}>{tr('nav.privacy')}</Text>
+              </Pressable>
             </View>
           </View>
         </SafeAreaView>
@@ -271,7 +237,6 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     alignItems: 'center',
   },
   ctaText: { color: t.colors.content.onAction, fontSize: fs.md, fontWeight: '700', letterSpacing: ls.wide },
-  finePrint: { gap: 4 },
   legalRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   legalLink: { fontSize: fs.sm, color: t.colors.content.secondary, textDecorationLine: 'underline' },
   legalSep: { fontSize: fs.sm, color: t.colors.content.secondary },

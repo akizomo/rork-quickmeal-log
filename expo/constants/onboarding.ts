@@ -5,6 +5,13 @@ import { ActivityLevel, BiologicalBasis, BodyStage, MealSlotKey, MealStyle, Pace
 // 影響を受けない (decideInitialRoute / utils/initial-route.ts 参照)。
 export const INTRO_VERSION = 2;
 
+// 登録後の流れの版。2 = ヘルス連携 → 無料期間の案内 2画面 → ペイウォール (PRD §5)。
+// 登録を終えたときに記録し、これより前に登録した人の流れは変えない。
+export const ONBOARDING_FLOW_VERSION = 2;
+
+// 無料期間が終わる何日前に知らせるか。通知の予約とペイウォールのタイムラインで同じ値を使う。
+export const TRIAL_NOTIFY_DAYS_BEFORE_END = 2;
+
 export const BODY_STAGES: BodyStage[] = [1, 2, 3, 4, 5];
 
 export interface BodyStageInfo {

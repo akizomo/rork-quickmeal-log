@@ -8,7 +8,7 @@
  *   - expo-notifications を使用 (要 `bun add expo-notifications`)。
  *     未インストール環境でも TS / runtime ともに壊れないよう、dynamic require
  *     で参照し、無ければ no-op になる。
- *   - 通知許諾は paywall 購入完了直後のフォアグラウンドタイミングで取得 (文脈一致)。
+ *   - 通知許諾はペイウォールの前の案内 (/trial-reminder) で取得し、予約は購入成功時に行う (PRD §6.1)。
  *   - schedule ID は固定 (`hachibu_trial_expiry`) — 既存通知を上書きする想定。
  *   - subscriptionStatus が active/cancelled に変わった時はキャンセル必要 (呼び出し側で対応)。
  *
@@ -16,31 +16,44 @@
  * 後追いタスク: `bun add expo-notifications` 実行 + Android 通知チャネル設定。
  */
 
+import { TRIAL_NOTIFY_DAYS_BEFORE_END } from '@/constants/onboarding';
 import { track } from '@/utils/analytics';
 import { Platform } from 'react-native';
 
 const TRIAL_NOTIFY_SCHEDULE_ID = 'hachibu_trial_expiry';
 const TRIAL_NOTIFY_CHANNEL_ID = 'trial_expiry';
 
-/** トライアル終了 48時間前のタイミング (= 開始から5日後) を返す。 */
-function calcNotifyDate(trialStartedAtISO: string, trialDays = 7): Date {
-  const start = new Date(trialStartedAtISO);
-  // 終了 48h 前 = 開始 + (trialDays - 2) 日
-  const target = new Date(start.getTime() + (trialDays - 2) * 24 * 60 * 60 * 1000);
-  return target;
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * expo-notifications の動的読み込み。
  * 未インストール時は null を返し、呼び出し側は安全に no-op になる。
+ *
+ * 戻り値はライブラリ本体の型にする。以前は手書きの型で受けていて、予約の指定に `type` が
+ * 抜けていても型チェックを通り、実行時の例外を握りつぶして**一度も予約されていなかった** (2026-12-04)。
  */
-function loadNotificationsModule(): unknown {
+function loadNotificationsModule(): typeof import('expo-notifications') | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require('expo-notifications');
-  } catch (e) {
+    return require('expo-notifications') as typeof import('expo-notifications');
+  } catch {
     return null;
   }
+}
+
+/**
+ * アプリを開いている最中に届いた通知も表示する。指定しないと iOS は前面では何も出さない。
+ * 起動時に一度だけ呼ぶ (app/_layout.tsx)。
+ */
+export function installNotificationHandler(): void {
+  loadNotificationsModule()?.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
 }
 
 /**
@@ -50,9 +63,7 @@ function loadNotificationsModule(): unknown {
 export async function getTrialNotificationPermissionStatus(): Promise<
   'granted' | 'denied' | 'undetermined' | 'unavailable'
 > {
-  const N = loadNotificationsModule() as
-    | { getPermissionsAsync: () => Promise<{ status: string; granted?: boolean }> }
-    | null;
+  const N = loadNotificationsModule();
   if (!N) return 'unavailable';
   try {
     const p = await N.getPermissionsAsync();
@@ -68,13 +79,8 @@ export async function getTrialNotificationPermissionStatus(): Promise<
  * 通知許諾を要求する。許諾されれば true。
  * iOS では provisional 許諾も true 扱い。
  */
-export async function requestTrialNotificationPermission(): Promise<boolean> {
-  const N = loadNotificationsModule() as
-    | {
-        getPermissionsAsync: () => Promise<{ status: string; granted?: boolean }>;
-        requestPermissionsAsync: () => Promise<{ status: string; granted?: boolean }>;
-      }
-    | null;
+export async function requestTrialNotificationPermission(lang: 'ja' | 'en-US' = 'ja'): Promise<boolean> {
+  const N = loadNotificationsModule();
   if (!N) {
     console.log('[trial-notify] expo-notifications not installed; skipping permission request');
     return false;
@@ -82,6 +88,13 @@ export async function requestTrialNotificationPermission(): Promise<boolean> {
   try {
     const existing = await N.getPermissionsAsync();
     if (existing.granted || existing.status === 'granted') return true;
+    // Android 13 以降は、通知チャネルが1つも無いと許可ダイアログが出ない
+    if (Platform.OS === 'android') {
+      await N.setNotificationChannelAsync(TRIAL_NOTIFY_CHANNEL_ID, {
+        name: (NOTIFY_CONTENT[lang] ?? NOTIFY_CONTENT.ja).channelName,
+        importance: N.AndroidImportance.DEFAULT,
+      }).catch(() => undefined);
+    }
     const result = await N.requestPermissionsAsync();
     const granted = result.granted || result.status === 'granted';
     track('notification_permission_result', { result: granted ? 'granted' : 'denied' });
@@ -96,45 +109,44 @@ export async function requestTrialNotificationPermission(): Promise<boolean> {
 const NOTIFY_CONTENT: Record<string, { channelName: string; title: string; body: string }> = {
   ja: {
     channelName: 'トライアル終了のお知らせ',
-    title: 'Hachibu トライアル残り2日',
-    body: '7日間の無料体験はあと2日で終了します。継続される場合は何もしなくてOK、解約は {{store}} のサブスクリプション設定から。',
+    title: 'Hachibu 無料期間はあと2日',
+    body: '続ける場合は、そのままで大丈夫です。解約は{{deadline}}、{{store}} のサブスクリプション設定から。解約済みなら何も要りません。',
   },
   'en-US': {
     channelName: 'Trial Expiry',
-    title: 'Hachibu Trial — 2 Days Left',
-    body: 'Your 7-day free trial ends in 2 days. Do nothing to continue — or cancel in your {{store}} subscription settings.',
+    title: 'Hachibu: 2 days of free trial left',
+    body: 'To continue, do nothing. To stop, cancel {{deadline}} in your {{store}} subscription settings. Already cancelled? You are all set.',
   },
 };
+const DEADLINE = {
+  ja: { ios: '終了の24時間前までに', android: '終了の前に' },
+  'en-US': { ios: 'at least 24 hours before it ends', android: 'before it ends' },
+} as const;
 // i18n-ignore-end
 
 /**
- * トライアル終了 48時間前にローカル通知をスケジュールする。
- * 既存スケジュールがあれば上書き (cancel + schedule)。
+ * 購入の直後に、開始時刻と日数から終了前の通知を予約する。
+ * そのあとはストアの終了日で予約し直す (syncTrialExpiryNotification)。
  */
 export async function scheduleTrialExpiryNotification(
   trialStartedAtISO: string,
   trialDays = 7,
   lang: 'ja' | 'en-US' = 'ja'
 ): Promise<void> {
-  const N = loadNotificationsModule() as
-    | {
-        cancelScheduledNotificationAsync: (id: string) => Promise<void>;
-        scheduleNotificationAsync: (cfg: {
-          identifier?: string;
-          content: { title: string; body: string };
-          trigger: { date: Date } | { type: string; date: Date };
-        }) => Promise<string>;
-        setNotificationChannelAsync?: (
-          id: string,
-          cfg: { name: string; importance: number }
-        ) => Promise<unknown>;
-      }
-    | null;
+  const end = new Date(new Date(trialStartedAtISO).getTime() + trialDays * DAY_MS);
+  await scheduleBeforeTrialEnd(end, lang);
+}
+
+/**
+ * 終了の2日前にローカル通知を予約する。既存の予約があれば置き換える。
+ */
+async function scheduleBeforeTrialEnd(trialEndsAt: Date, lang: 'ja' | 'en-US'): Promise<void> {
+  const N = loadNotificationsModule();
   if (!N) {
     console.log('[trial-notify] expo-notifications not installed; skipping schedule');
     return;
   }
-  const fireAt = calcNotifyDate(trialStartedAtISO, trialDays);
+  const fireAt = new Date(trialEndsAt.getTime() - TRIAL_NOTIFY_DAYS_BEFORE_END * DAY_MS);
   // 既に過ぎたタイミングならスケジュールしない
   if (fireAt.getTime() <= Date.now()) {
     console.log('[trial-notify] target time already passed; not scheduling', fireAt.toISOString());
@@ -143,13 +155,15 @@ export async function scheduleTrialExpiryNotification(
   const base = NOTIFY_CONTENT[lang] ?? NOTIFY_CONTENT.ja;
   // 解約先のストア名は端末のOSに合わせる (iOS で Google Play と出さない)
   const store = Platform.OS === 'android' ? 'Google Play' : 'App Store';
-  const content = { ...base, body: base.body.replace('{{store}}', store) };
+  // 解約の期限の書き方はペイウォールと同じ (Apple は終了の24時間前までと案内している)
+  const deadline = DEADLINE[lang][Platform.OS === 'android' ? 'android' : 'ios'];
+  const content = { ...base, body: base.body.replace('{{store}}', store).replace('{{deadline}}', deadline) };
   try {
     // Android: チャネル登録 (初回のみ。既存ならno-op)
-    if (N.setNotificationChannelAsync) {
+    if (Platform.OS === 'android') {
       await N.setNotificationChannelAsync(TRIAL_NOTIFY_CHANNEL_ID, {
         name: content.channelName,
-        importance: 4, // DEFAULT
+        importance: N.AndroidImportance.DEFAULT,
       }).catch(() => undefined);
     }
     // 既存通知を念のためキャンセル
@@ -158,7 +172,11 @@ export async function scheduleTrialExpiryNotification(
     await N.scheduleNotificationAsync({
       identifier: TRIAL_NOTIFY_SCHEDULE_ID,
       content: { title: content.title, body: content.body },
-      trigger: { date: fireAt },
+      trigger: {
+        type: N.SchedulableTriggerInputTypes.DATE,
+        date: fireAt,
+        channelId: TRIAL_NOTIFY_CHANNEL_ID,
+      },
     });
     console.log('[trial-notify] scheduled for', fireAt.toISOString());
   } catch (e) {
@@ -166,15 +184,40 @@ export async function scheduleTrialExpiryNotification(
   }
 }
 
+/** ストア (RevenueCat) の entitlement のうち、通知の判断に使う部分 */
+export type TrialEntitlement = { periodType: string; willRenew: boolean; expirationDate: string | null };
+
+export type TrialReminderPlan = { action: 'schedule'; trialEndsAtISO: string } | { action: 'cancel' } | { action: 'keep' };
+
+/**
+ * ストアの状態から、終了前の通知をどうするかを決める。
+ *
+ * 取り消すのは、そうと分かる情報があるときだけ (解約した・有料に切り替わった・失効した)。
+ * entitlement が見当たらないだけのときは触らない (購入直後は反映が遅れることがある)。
+ */
+export function planTrialReminder(active: TrialEntitlement | null, expired: boolean): TrialReminderPlan {
+  if (!active) return expired ? { action: 'cancel' } : { action: 'keep' };
+  const inTrial = active.periodType === 'TRIAL' || active.periodType === 'INTRO';
+  if (!inTrial || !active.willRenew) return { action: 'cancel' };
+  return active.expirationDate ? { action: 'schedule', trialEndsAtISO: active.expirationDate } : { action: 'keep' };
+}
+
+/**
+ * ストアの状態に合わせて予約し直す・取り消す。許可は聞かない (許可されていなければ何もしない)。
+ * 解約した人の通知を消せるのは、**解約のあとにアプリを開いたとき**だけ (端末内の通知で、サーバーは無い)。
+ */
+export async function syncTrialExpiryNotification(plan: TrialReminderPlan, lang: 'ja' | 'en-US'): Promise<void> {
+  if (plan.action === 'cancel') return cancelTrialExpiryNotification();
+  if (plan.action === 'keep') return;
+  if ((await getTrialNotificationPermissionStatus()) !== 'granted') return;
+  await scheduleBeforeTrialEnd(new Date(plan.trialEndsAtISO), lang);
+}
+
 /**
  * トライアル終了通知をキャンセル (本登録 / 解約 / 復元成功時に呼ぶ)。
  */
 export async function cancelTrialExpiryNotification(): Promise<void> {
-  const N = loadNotificationsModule() as
-    | {
-        cancelScheduledNotificationAsync: (id: string) => Promise<void>;
-      }
-    | null;
+  const N = loadNotificationsModule();
   if (!N) return;
   try {
     await N.cancelScheduledNotificationAsync(TRIAL_NOTIFY_SCHEDULE_ID);

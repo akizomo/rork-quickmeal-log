@@ -1,25 +1,23 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/design-system/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { PurchasesOffering, PurchasesPackage } from 'react-native-purchases';
 
 import { ENTITLEMENT_ID, PAYWALL_SKIP_ENABLED } from '@/constants/iap';
 import { LEGAL_LINKS } from '@/constants/onboarding';
-import { Badge, Body, Button, Icon, Label, useTheme, type Theme } from '@/design-system';
-import { radius } from '@/design-system/tokens/primitives/radius';
+import { Badge, Body, Button, Label, SelectCard, useTheme, type Theme } from '@/design-system';
 import { fontSize as fs, lineHeight as lh } from '@/design-system/tokens/primitives/typography';
 import { useAppState } from '@/providers/app-state-provider';
 import { useT } from '@/hooks/useT';
 import { useLocale } from '@/hooks/useLocale';
 import { track } from '@/utils/analytics';
 import { fetchFreeTrialDays, fetchOffering, purchase } from '@/utils/iap';
+import { formatDailyPrice, trialTimelineDays } from '@/utils/paywall-pricing';
 import {
-  cancelTrialExpiryNotification,
   getTrialNotificationPermissionStatus,
-  requestTrialNotificationPermission,
   scheduleTrialExpiryNotification,
 } from '@/utils/trial-notifications';
 
@@ -30,12 +28,25 @@ export default function PaywallRoute() {
   const { uiLanguage } = useLocale();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { restorePurchase, markPaywallSeen, completePurchase, settings, updateSettingsValues } = useAppState();
-  const benefits: string[] = tr('paywall.benefits', { returnObjects: true }) ?? [];
 
   const [offering, setOffering] = useState<PurchasesOffering | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  // ストアが実際に提示する無料トライアル日数。0 = トライアルなし (文言で無料を謳わない)
-  const [trialDays, setTrialDays] = useState<number>(0);
+  // ストアが実際に提示する無料トライアル日数 (プランごと)。0 = トライアルなし (文言で無料を謳わない)
+  const [trialDaysByPlan, setTrialDaysByPlan] = useState<{ annual: number; monthly: number }>({ annual: 0, monthly: 0 });
+  // 年額を初期選択にする (PRD §6.1)
+  const [selectedPlan, setSelectedPlan] = useState<'annual' | 'monthly'>('annual');
+  // 通知が許可されていないのに「お知らせします」と出さないための状態
+  const [notifyOff, setNotifyOff] = useState<boolean>(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getTrialNotificationPermissionStatus().then((status) => {
+      if (!cancelled) setNotifyOff(status === 'denied' || status === 'undetermined');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [purchasing, setPurchasing] = useState<string | null>(null); // identifier of purchasing pkg
 
   const isTrialOrActive = settings.subscriptionStatus === 'trialing' || settings.subscriptionStatus === 'active';
@@ -48,10 +59,12 @@ export default function PaywallRoute() {
     setLoading(true);
     fetchOffering()
       .then(async (res) => {
-        const pkg = res?.monthly ?? res?.availablePackages.find((p) => p.packageType === 'MONTHLY');
-        const days = await fetchFreeTrialDays(pkg);
+        const [annual, monthly] = await Promise.all([
+          fetchFreeTrialDays(res?.annual ?? res?.availablePackages.find((p) => p.packageType === 'ANNUAL')),
+          fetchFreeTrialDays(res?.monthly ?? res?.availablePackages.find((p) => p.packageType === 'MONTHLY')),
+        ]);
         if (cancelled) return;
-        setTrialDays(days);
+        setTrialDaysByPlan({ annual, monthly });
         setOffering(res);
       })
       .catch((e) => console.log('[paywall] fetchOffering failed', e))
@@ -64,7 +77,7 @@ export default function PaywallRoute() {
   }, [loadAttempt]);
 
   const handlePurchase = useCallback(
-    async (pkg: PurchasesPackage) => {
+    async (pkg: PurchasesPackage, trialDays: number) => {
       if (purchasing) return;
       setPurchasing(pkg.identifier);
       try {
@@ -75,20 +88,10 @@ export default function PaywallRoute() {
           const startedTrial = trialDays > 0 && ['TRIAL', 'INTRO'].includes(info.entitlements.active[ENTITLEMENT_ID]?.periodType ?? '');
           track('trial_started', { plan: pkg.packageType === 'ANNUAL' ? 'annual' : pkg.packageType === 'MONTHLY' ? 'monthly' : 'unknown' });
 
-          // トライアル開始 → 終了48h前のローカル通知をスケジュール
-          // 通知許諾は購入完了直後に文脈一致でリクエスト (ユーザー保護のため)
-          // 許可ダイアログの前に、何のための通知かを先に伝える (初回のみ)
-          if (startedTrial && (await getTrialNotificationPermissionStatus()) === 'undetermined') {
-            await new Promise<void>((resolve) => {
-              Alert.alert(tr('paywall.alerts.notifyPreTitle'), tr('paywall.alerts.notifyPreBody'), [
-                { text: tr('paywall.alerts.notifyPreOk'), onPress: () => resolve() },
-              ], { onDismiss: () => resolve() });
-            });
-          }
+          // トライアル開始 → 終了48h前のローカル通知をスケジュール。
+          // 許可は前の画面 (/trial-reminder) で聞いている。ここでは聞かない
           if (startedTrial) {
-            await requestTrialNotificationPermission();
-            const trialStartedAtISO = new Date().toISOString();
-            await scheduleTrialExpiryNotification(trialStartedAtISO, trialDays, uiLanguage);
+            await scheduleTrialExpiryNotification(new Date().toISOString(), trialDays, uiLanguage);
           }
 
           router.replace('/');
@@ -100,7 +103,7 @@ export default function PaywallRoute() {
         setPurchasing(null);
       }
     },
-    [purchasing, completePurchase, router, trialDays, uiLanguage]
+    [purchasing, completePurchase, router, tr, uiLanguage]
   );
 
   const handleRestore = useCallback(async () => {
@@ -108,12 +111,12 @@ export default function PaywallRoute() {
     if (restored) {
       track('purchase_restored');
       markPaywallSeen();
-      await cancelTrialExpiryNotification();
+      // 終了前の通知は、受け取った購入状態に合わせて app-state が予約・取り消しする
       router.replace('/');
     } else {
       Alert.alert(tr('paywall.alerts.restoreFail'), tr('paywall.alerts.restoreFailBody'));
     }
-  }, [restorePurchase, markPaywallSeen, router]);
+  }, [restorePurchase, markPaywallSeen, router, tr]);
 
   // 強制課金型 (PRD §6.1): paywall は「あとで」スキップ不可。
   // ユーザーは「購読する」or「復元する」のいずれかでホームへ進む。
@@ -131,6 +134,36 @@ export default function PaywallRoute() {
     monthlyPkg && annualPkg && monthlyPkg.product.price > 0
       ? Math.round((monthlyPkg.product.price * 12 - annualPkg.product.price) / monthlyPkg.product.price)
       : 0;
+  const dailyPrice = annualPkg
+    ? formatDailyPrice(annualPkg.product.price, annualPkg.product.currencyCode, uiLanguage === 'ja' ? 'ja-JP' : 'en-US')
+    : null;
+
+  const selectedType: 'annual' | 'monthly' =
+    (selectedPlan === 'annual' && annualPkg) || !monthlyPkg ? 'annual' : 'monthly';
+  const selectedPkg = selectedType === 'annual' ? annualPkg : monthlyPkg;
+  const trialDays = trialDaysByPlan[selectedType];
+  const timeline = trialTimelineDays(trialDays);
+
+  const plans = [
+    annualPkg
+      ? {
+          type: 'annual' as const,
+          pkg: annualPkg,
+          price: tr('paywall.perYear', { price: annualPkg.product.priceString }),
+          detail: [tr('paywall.annual'), dailyPrice ? tr('paywall.perDay', { price: dailyPrice }) : null].filter(Boolean).join(' · '),
+          badge: savedMonths >= 1 ? tr('paywall.discountMonths', { months: savedMonths }) : tr('paywall.discount'),
+        }
+      : null,
+    monthlyPkg
+      ? {
+          type: 'monthly' as const,
+          pkg: monthlyPkg,
+          price: tr('paywall.perMonth', { price: monthlyPkg.product.priceString }),
+          detail: tr('paywall.monthly'),
+          badge: null,
+        }
+      : null,
+  ].filter((p) => p !== null);
 
   return (
     <>
@@ -142,20 +175,21 @@ export default function PaywallRoute() {
           <View style={styles.closeRow} />
 
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-            {trialDays > 0 ? <Badge tone="accent" size="md">{tr('paywall.badge', { days: trialDays })}</Badge> : null}
             <Text style={styles.title}>{tr('paywall.title')}</Text>
-            <Text style={styles.subtitle}>
-              {trialDays > 0 ? tr('paywall.subtitle', { days: trialDays }) : tr('paywall.subtitleNoTrial')}
-            </Text>
-
-            <View style={styles.benefitsCard}>
-              {benefits.map((b) => (
-                <View key={b} style={styles.benefitRow}>
-                  <Icon name="checkCircle" size={22} color={t.colors.status.success.default} />
-                  <Text style={styles.benefitText}>{b}</Text>
-                </View>
-              ))}
-            </View>
+            {/* 無料期間の説明は前の画面で済ませている。ここは日付の並びで示す */}
+            {loading || !offering ? null : timeline ? (
+              <TrialTimeline
+                rows={[
+                  { day: tr('paywall.timeline.today'), text: tr('paywall.timeline.start') },
+                  ...(timeline.notifyDay
+                    ? [{ day: tr('paywall.timeline.day', { n: timeline.notifyDay }), text: tr(notifyOff ? 'paywall.timeline.notifyOff' : 'paywall.timeline.notify') }]
+                    : []),
+                  { day: tr('paywall.timeline.day', { n: timeline.chargeDay }), text: tr('paywall.timeline.charge') },
+                ]}
+              />
+            ) : (
+              <Body tone="secondary">{tr('paywall.subtitleNoTrial')}</Body>
+            )}
 
             {/* PRICING */}
             {loading ? (
@@ -176,37 +210,45 @@ export default function PaywallRoute() {
                 />
               </View>
             ) : (
-              <View style={{ gap: 12 }}>
-                {annualPkg ? (
-                  <PlanCard
-                    pkg={annualPkg}
-                    label={tr('paywall.annual')}
-                    priceLabel={tr('paywall.perYear', { price: annualPkg.product.priceString })}
-                    badgeLabel={savedMonths >= 1 ? tr('paywall.discountMonths', { months: savedMonths }) : tr('paywall.discount')}
-                    isPurchasing={purchasing === annualPkg.identifier}
-                    disabled={!!purchasing || isTrialOrActive}
-                    onPress={() => handlePurchase(annualPkg)}
+              <View style={{ gap: t.spacing['3'] }}>
+                {plans.map((plan) => (
+                  <SelectCard
+                    key={plan.type}
+                    // 請求額と期間を一番大きく出す。1日あたりは添え物 (App Store 審査 3.1.2)
+                    label={plan.price}
+                    hint={plan.detail}
+                    selected={selectedType === plan.type}
+                    disabled={!!purchasing}
+                    onPress={() => setSelectedPlan(plan.type)}
+                    trailing={plan.badge ? <Badge tone="accent" size="sm">{plan.badge}</Badge> : undefined}
+                    testID={`paywall-plan-${plan.pkg.packageType}`}
                   />
-                ) : null}
-                {monthlyPkg ? (
-                  <PlanCard
-                    pkg={monthlyPkg}
-                    label={tr('paywall.monthly')}
-                    priceLabel={tr('paywall.perMonth', { price: monthlyPkg.product.priceString })}
-                    isPurchasing={purchasing === monthlyPkg.identifier}
-                    disabled={!!purchasing || isTrialOrActive}
-                    onPress={() => handlePurchase(monthlyPkg)}
-                  />
-                ) : null}
+                ))}
               </View>
             )}
 
-            <Text style={styles.priceHint}>
-              {trialDays > 0 ? tr('paywall.priceHint', { days: trialDays }) : tr('paywall.priceHintNoTrial')}
-            </Text>
+            {/* 注意書きはスクロール側に置く。固定フッターに置くと、大きな文字サイズでプランが隠れる */}
+            <Body size="sm" tone="secondary">
+              {/* 解約の期限はストアで違う。Apple はトライアル終了の24時間前までと案内している。Google Play にその期限は無い */}
+              {trialDays > 0
+                ? tr(Platform.OS === 'ios' ? 'paywall.priceHint' : 'paywall.priceHintAndroid', { days: trialDays })
+                : tr(Platform.OS === 'ios' ? 'paywall.priceHintNoTrial' : 'paywall.priceHintNoTrialAndroid')}
+            </Body>
           </ScrollView>
 
           <View style={styles.footer}>
+            {selectedPkg && !loading ? (
+              <Button
+                label={trialDays > 0 ? tr('paywall.cta', { days: trialDays }) : tr('paywall.ctaNoTrial')}
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={!!purchasing}
+                disabled={!!purchasing || isTrialOrActive}
+                onPress={() => handlePurchase(selectedPkg, trialDays)}
+                testID="paywall-purchase"
+              />
+            ) : null}
             {PAYWALL_SKIP_ENABLED ? (
               <Pressable
                 onPress={() => {
@@ -249,88 +291,44 @@ export default function PaywallRoute() {
   );
 }
 
-function PlanCard({
-  pkg,
-  label,
-  priceLabel,
-  badgeLabel,
-  isPurchasing,
-  disabled,
-  onPress,
-}: {
-  pkg: PurchasesPackage;
-  label: string;
-  /** 「¥300 / 月」のように請求額と期間をセットで示す (App Store 審査 3.1.2) */
-  priceLabel: string;
-  badgeLabel?: string;
-  isPurchasing: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
+/** 今日 → お知らせ → 課金開始 を縦に並べる。いまの位置 (今日) だけ点を濃くする。 */
+function TrialTimeline({ rows }: { rows: { day: string; text: string }[] }) {
   const t = useTheme();
-  const tr = useT();
   const styles = useMemo(() => makeStyles(t), [t]);
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [
-        styles.priceCard,
-        { opacity: disabled && !isPurchasing ? 0.5 : pressed ? 0.85 : 1 },
-      ]}
-      testID={`paywall-plan-${pkg.packageType}`}
-      accessibilityRole="button"
-      accessibilityLabel={`${label} ${priceLabel}`}
-      accessibilityHint={tr('paywall.a11y.purchaseHint')}
-      accessibilityState={{ disabled, busy: isPurchasing }}
-    >
-      <View style={{ flex: 1 }}>
-        <View style={styles.planHeaderRow}>
-          <Text style={styles.priceValue}>{label}</Text>
-          {badgeLabel ? (
-            <Badge tone="accent" size="sm">{badgeLabel}</Badge>
-          ) : null}
+    <View testID="paywall-timeline">
+      {rows.map((row, i) => (
+        <View key={row.day} style={styles.timelineRow} accessible accessibilityLabel={`${row.day} ${row.text}`}>
+          <View style={styles.timelineRail}>
+            <View style={[styles.timelineDot, i === 0 ? styles.timelineDotNow : null]} />
+            {i < rows.length - 1 ? <View style={styles.timelineLine} /> : null}
+          </View>
+          <View style={styles.timelineText}>
+            <Label>{row.day}</Label>
+            <Body size="sm" tone="secondary">{row.text}</Body>
+          </View>
         </View>
-        <Text style={styles.priceSub}>{priceLabel}</Text>
-      </View>
-      {isPurchasing ? (
-        <ActivityIndicator color={t.colors.action.text.default} />
-      ) : (
-        <View style={styles.ctaPill}>
-          <Text style={styles.ctaPillText}>{tr('paywall.select')}</Text>
-        </View>
-      )}
-    </Pressable>
+      ))}
+    </View>
   );
 }
 
 const makeStyles = (t: Theme) => StyleSheet.create({
   page: { flex: 1, backgroundColor: t.colors.surface.default },
   safe: { flex: 1 },
-  closeRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 20 },
-  scroll: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 20, gap: 20 }, // 上を左右 (24) とそろえる
+  closeRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: t.spacing['5'] },
+  scroll: { paddingHorizontal: t.spacing['6'], paddingTop: t.spacing['6'], paddingBottom: t.spacing['5'], gap: t.spacing['5'] }, // 上を左右 (24) とそろえる
   title: { fontSize: fs['3xl'], fontWeight: '700', color: t.colors.content.primary, lineHeight: 36 },
-  subtitle: { fontSize: fs.md, lineHeight: 22, color: t.colors.content.secondary },
-  benefitsCard: { backgroundColor: t.colors.surface.raised, borderRadius: 24, padding: 20, gap: 16 },
-  benefitRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  // アクション色は本来インタラクティブ要素専用。特典チェックは「含まれている」を
-  // 示す状態表示なのでstatus.successを使う (2026-08-07指摘)。
-  benefitText: { fontSize: fs.md, color: t.colors.content.primary, flex: 1 },
-  loadingBox: { backgroundColor: t.colors.surface.raised, borderRadius: 24, padding: 20, alignItems: 'center', gap: 8 },
-  priceCard: { backgroundColor: t.colors.surface.raised, borderRadius: 20, padding: 20, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  planHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  // プラン名 = Label md 相当 (15/semibold)。priceSub と同サイズだが weight と tone で階層を作る。
-  priceValue: { fontSize: fs.md, fontWeight: '700', color: t.colors.content.primary },
-  priceSub: { fontSize: fs.md, color: t.colors.content.secondary, marginTop: 2 },
+  loadingBox: { backgroundColor: t.colors.surface.raised, borderRadius: t.radius['2xl'], padding: t.spacing['5'], alignItems: 'center', gap: t.spacing['2'] },
+  priceSub: { fontSize: fs.md, color: t.colors.content.secondary },
   priceHint: { fontSize: fs.sm, lineHeight: lh.sm, color: t.colors.content.secondary },
-  // 装飾的な選択インジケータ (外側のプラン行 Pressable が本体のonPressを持つため、
-  // ここ自体は Button 化しない)。見た目だけ Button と揃えて radius.full を使う。
-  ctaPill: { backgroundColor: t.colors.action.primary.default, borderRadius: radius.full, paddingVertical: 8, paddingHorizontal: 16 },
-  ctaPillText: { color: t.colors.content.onAction, fontSize: fs.sm, fontWeight: '700' },
-  footer: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 16, gap: 12 },
-  secondaryRow: { flexDirection: 'row', justifyContent: 'center', gap: 12 },
-  secondaryText: { fontSize: fs.sm, color: t.colors.content.secondary, fontWeight: '600' },
-  legalRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  legalLink: { fontSize: fs.sm, color: t.colors.content.secondary, textDecorationLine: 'underline' },
-  legalSep: { fontSize: fs.sm, color: t.colors.content.secondary },
+  timelineRow: { flexDirection: 'row', gap: t.spacing['3'] },
+  timelineRail: { alignItems: 'center', width: t.spacing['3'], paddingTop: t.spacing['1'] },
+  timelineDot: { width: t.spacing['3'], height: t.spacing['3'], borderRadius: t.radius.full, backgroundColor: t.colors.action.primary.container },
+  timelineDotNow: { backgroundColor: t.colors.action.primary.default },
+  timelineLine: { flex: 1, width: 2, marginVertical: t.spacing['1'], backgroundColor: t.colors.action.primary.container },
+  timelineText: { flex: 1, paddingBottom: t.spacing['3'] },
+  footer: { paddingHorizontal: t.spacing['6'], paddingTop: t.spacing['2'], paddingBottom: t.spacing['4'], gap: t.spacing['3'] },
+  secondaryRow: { flexDirection: 'row', justifyContent: 'center', gap: t.spacing['3'] },
+  legalRow: { flexDirection: 'row', justifyContent: 'center', gap: t.spacing['2'] },
 });

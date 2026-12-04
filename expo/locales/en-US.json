@@ -74,10 +74,6 @@
     "skip": "Skip",
     "next": "Next",
     "start": "Get Started",
-    "trialNote": "{{days}} days free (then a paid plan)",
-    "trialNoteWithPrice": "{{days}} days free (then {{price}}/month)",
-    "planNote": "Monthly and annual paid plans",
-    "planNoteWithPrice": "From {{price}}/month. Annual plan also available",
     "progress": {
       "label": "Weight · 12 wk",
       "delta": "-2.3 kg",
@@ -99,7 +95,7 @@
     "homeButton": "Go Home"
   },
   "modal": {
-    "title": "Meal logging you'll actually stick with",
+    "title": "Start meal logging\nyou can keep up with ease",
     "description": "One-tap entry, undo, and re-edit — a clean MVP built around staying consistent.",
     "close": "Close"
   },
@@ -155,7 +151,7 @@
   },
   "healthConnect": {
     "title": "Health Data",
-    "subtitle": "Sync steps, workouts, and weight automatically to make daily logging a little lighter. On the next screen, you can choose which data to share. You can change this anytime.",
+    "subtitle": "Steps, workouts, and weight sync automatically. On days you exercise, your target goes up too.",
     "dataLabel": "Data we'll sync",
     "dataItems": [
       "Weight / Body Fat",
@@ -170,7 +166,24 @@
     "ctaConnect": "Continue",
     "ctaStart": "Get Started",
     "ctaUpdate": "Update on Play Store",
-    "ctaInstall": "Get Health Connect"
+    "ctaInstall": "Get Health Connect",
+    "demo": {
+      "workout": "Walking, 32 min",
+      "target": "Today's target",
+      "added": "Exercise +{{kcal}}",
+      "a11y": "Example: a workout arrives from Health and today's target goes up by the same amount"
+    }
+  },
+  "trialIntro": {
+    "title": "Try it free first\nOne try shows how easy it is",
+    "body": "Tap to log in a moment. Long-press to pick the type and amount.",
+    "cta": "Next",
+    "demoA11y": "Example: tapping a button logs food and today's remaining calories go down"
+  },
+  "trialReminder": {
+    "title": "We'll remind you\nbefore your trial ends",
+    "body": "So billing never starts without you noticing, we'll send a notification before it ends.",
+    "cta": "Continue"
   },
   "profile": {
     "basicData": "Basic Info",
@@ -278,41 +291,39 @@
     }
   },
   "paywall": {
-    "badge": "{{days}} days free",
     "title": "Meal logging you'll actually stick with",
     "subtitleNoTrial": "Keep your daily logging going with a monthly or annual plan.",
-    "subtitle": "Start free for {{days}} days. Then continue with a monthly or annual plan.",
-    "benefits": [
-      "Log ingredients and full meals in seconds",
-      "Daily P/F/C and calorie feedback",
-      "Track gradual changes in weight and body fat",
-      "Quick Log tuned to your habits"
-    ],
     "loading": "Loading plans…",
     "loadError": "Could not load plans",
     "loadErrorHint": "Check your connection and try again.",
     "reload": "Try again",
-    "priceHintNoTrial": "Payment is charged at purchase, and your chosen plan renews automatically each period until you cancel. Cancel at least 24 hours before the next renewal to avoid being charged. You can cancel anytime in your store subscription settings.",
-    "priceHint": "After your {{days}}-day free trial, your chosen plan is billed automatically and renews each period until you cancel. Cancel at least 24 hours before the next renewal to avoid being charged. You can cancel anytime in your store subscription settings.",
+    "priceHintNoTrial": "Your plan renews automatically. Cancel in your store settings at least 24 hours before the next renewal.",
+    "priceHintNoTrialAndroid": "Your plan renews automatically. Cancel in your store settings before the next renewal.",
+    "priceHint": "After the {{days}}-day free trial, it renews automatically. Cancel in your store settings at least 24 hours before the trial ends.",
+    "priceHintAndroid": "After the {{days}}-day free trial, it renews automatically. Cancel in your store settings before the trial ends.",
     "annual": "Annual Plan",
     "monthly": "Monthly Plan",
     "perMonth": "{{price}} / month",
     "perYear": "{{price}} / year",
     "discount": "Best value",
     "discountMonths": "Save {{months}} months",
-    "select": "Select",
     "restore": "Restore Purchase",
-    "a11y": {
-      "purchaseHint": "Start the purchase flow for this plan"
-    },
     "alerts": {
       "purchaseError": "Purchase failed",
-      "notifyPreTitle": "We'll remind you before it ends",
-      "notifyPreBody": "We'll send a notification 2 days before your free trial ends. On the next screen, please allow notifications.",
-      "notifyPreOk": "Continue",
       "purchaseErrorRetry": "Please try again later.",
       "restoreFail": "No purchase found to restore",
       "restoreFailBody": "Please check your Apple ID or Google Account."
+    },
+    "perDay": "About {{price}}/day",
+    "cta": "Start {{days}}-day free trial",
+    "ctaNoTrial": "Start this plan",
+    "timeline": {
+      "today": "Today",
+      "day": "Day {{n}}",
+      "start": "Free trial starts",
+      "notify": "We remind you before it ends",
+      "notifyOff": "Notifications are off, so no reminder",
+      "charge": "Billing starts"
     }
   },
   "goalEdit": {
@@ -906,7 +917,7 @@
     },
     "currentBody": {
       "title": "Which looks closest to you now?",
-      "subtitle": "Choose the body type that best matches on two axes: fat and muscle. Selecting one auto-fills your estimated body fat %.",
+      "subtitle": "We've picked the closest one from your height and weight. If it doesn't fit, tap another.",
       "bodyFatLabel": "Body fat %",
       "enterExact": "Enter exact value",
       "approxNote": "(estimate)",
@@ -973,35 +984,59 @@
     },
     "preview": {
       "title": "Your Goal",
-      "subtitle": "You can always adjust this from My Status.",
-      "threeMonthLabel": "3-month goal",
-      "targetWeight": "Target weight",
-      "targetBodyFat": "Target body fat",
-      "dailyGoal": "Daily goal",
+      "dailyGoal": "Daily estimate",
       "paceLabel": "Pace: {{pace}}",
-      "tips": "Meal tips"
-    },
-    "tips": {
-      "lose": [
-        "Prioritize protein — protect your muscle",
-        "Load up on veggies and fiber for satiety",
-        "Manage carbs as your main lever"
-      ],
-      "maintain": [
-        "Eat balanced — avoid extremes",
-        "Spread protein consistently across meals",
-        "Avoid both overeating and under-eating"
-      ],
-      "gain": [
-        "Don't skimp on calories — eat enough",
-        "Get plenty of both protein and carbs",
-        "More frequent meals can help"
-      ],
-      "recomp": [
-        "Protein first — every meal, every day",
-        "Stay near maintenance calories",
-        "Change is gradual — track shape more than weight"
-      ]
+      "headline": {
+        "down": "−{{delta}} by {{date}}\nLet's start together",
+        "up": "+{{delta}} by {{date}}\nLet's start together",
+        "keep": "Hold your weight to {{date}}\nLet's start together"
+      },
+      "cta": "Start with this goal",
+      "outlookTitle": "The road ahead",
+      "outlookNote": "If you keep to this estimate",
+      "targetBubble": "Target est.",
+      "today": "Today {{weight}}",
+      "dailyNote": "You can change this anytime",
+      "yoursTitle": "Made for you",
+      "yoursNote": "Calculated from what you entered",
+      "nowRow": "Now {{value}}",
+      "goalRow": "Goal {{value}}",
+      "bodyFat": " · body fat {{pct}}%",
+      "activityRow": "Daily life: {{value}}",
+      "pathTitle": "How you get there",
+      "path": {
+        "log": {
+          "title": "Log when you eat",
+          "body": "Tap when you are busy, long-press when you have time"
+        },
+        "pfc": {
+          "title": "Watch your P/F/C balance",
+          "lose": "Keep an eye on protein. Add vegetables, and watch carbs against your estimate",
+          "maintain": "Some protein at every meal, nothing too one-sided",
+          "recomp": "Solid protein at every meal. Change is slow, so watch your shape",
+          "gain": "Plenty of protein and carbs. Add a meal if you fall short"
+        },
+        "review": {
+          "title": "Look back each week",
+          "body": "See how you ate and find a hint for next week"
+        }
+      },
+      "fits": {
+        "title": "Not one for chores? That works",
+        "lead": "Hachibu suits people who",
+        "lazy": {
+          "title": "Want logging to take little effort",
+          "body": "Just tap a button"
+        },
+        "forget": {
+          "title": "Often forget to take a photo",
+          "body": "Add it after eating, from memory"
+        },
+        "rough": {
+          "title": "Would not keep up with detailed entry",
+          "body": "Pick foods by category and amounts from common ones. No looking things up or fine-tuning"
+        }
+      }
     },
     "illustrations": {
       "buckets": {

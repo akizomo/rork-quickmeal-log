@@ -31,7 +31,8 @@ import { diffInDays, formatShortDay, isSameDay, sumForDate } from '@/utils/histo
 const SUMMARY_TOP = 40;
 const SUMMARY_HERO_SCALE = 0.62;
 
-const Header = memo(function Header({
+/** ホーム上部 (プロフィール・日付と週のバー・実績)。無料期間の案内の記録デモ (TrialDemo) でも使う。 */
+export const HomeHeader = memo(function Header({
   viewedDate,
   today,
   logs,
@@ -411,7 +412,7 @@ export function HomeScreen() {
       <View style={styles.safeArea} collapsable={false} {...swipeGuard.handlers}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.headerWrap}>
-          <Header
+          <HomeHeader
             viewedDate={viewedDate}
             today={today}
             logs={logs}

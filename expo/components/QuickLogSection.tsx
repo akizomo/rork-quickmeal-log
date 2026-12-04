@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Text } from '@/design-system/components/Text';
 import { Gesture, GestureDetector, ScrollView as GestureScrollView } from 'react-native-gesture-handler';
-import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Reanimated, { ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useT } from '@/hooks/useT';
 
@@ -85,30 +85,21 @@ function getIconContainerSize(screenWidth: number): number {
 function QuickLogButton({
   item,
   mode,
-  height,
-  iconSize,
-  iconContainerSize,
-  labelFontSize,
+  metrics,
   tourTarget,
 }: {
   item: BucketDef;
   mode: 'ingredient' | 'dish';
-  height: number;
-  iconSize: number;
-  iconContainerSize: number;
-  labelFontSize: number;
+  metrics: QuickLogKeyMetrics;
   /** 操作の案内 (HomeTour) が指すキー */
   tourTarget?: boolean;
 }) {
   const { openIdentityLogSheet, quickLogIdentity } = useAppState();
-  const t = useTheme();
-  const tr = useT();
   const { foodRegion: locale, uiLanguage } = useLocale();
   // 押した手応えは UI スレッドで動かす。記録すると画面全体が描き直されて JS が一瞬忙しくなるので、
   // JS 駆動 (RN Animated) だと指を離してもキーが沈んだまま固まって見えた
   const scale = useSharedValue(1);
   const swiped = React.useContext(SwipedContext);
-  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const registry = useMemo(() => buildRegistry(locale, uiLanguage), [locale, uiLanguage]);
   const bucketKey = item.key;
@@ -148,6 +139,65 @@ function QuickLogButton({
   };
 
   return (
+    <QuickLogKeyView
+      item={item}
+      metrics={metrics}
+      scale={scale}
+      onPress={handlePress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      onLongPress={handleLongPress}
+      tourTarget={tourTarget}
+    />
+  );
+}
+
+export type QuickLogKeyMetrics = {
+  height: number;
+  iconSize: number;
+  iconContainerSize: number;
+  labelFontSize: number;
+};
+
+export function useQuickLogKeyMetrics(): QuickLogKeyMetrics {
+  const { width } = useWindowDimensions();
+  return useMemo(
+    () => ({
+      height: getQuickLogButtonHeight(width),
+      iconSize: getIconSize(width),
+      iconContainerSize: getIconContainerSize(width),
+      labelFontSize: getLabelFontSize(width),
+    }),
+    [width],
+  );
+}
+
+/** 9ボタンのキー1つの見た目。記録の動きは持たない (ホームと、無料期間の案内の記録デモで共有する)。 */
+export function QuickLogKeyView({
+  item,
+  metrics: { height, iconSize, iconContainerSize, labelFontSize },
+  scale,
+  onPress,
+  onPressIn,
+  onPressOut,
+  onLongPress,
+  tourTarget,
+}: {
+  item: BucketDef;
+  metrics: QuickLogKeyMetrics;
+  /** 押し込みの大きさ (1 = 通常) */
+  scale: SharedValue<number>;
+  onPress?: () => void;
+  onPressIn?: () => void;
+  onPressOut?: () => void;
+  onLongPress?: () => void;
+  tourTarget?: boolean;
+}) {
+  const t = useTheme();
+  const tr = useT();
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+
+  return (
     <Reanimated.View style={[styles.cell, { height }, pressStyle]}>
       {/* 案内が位置を測る枠 (キーと同じ大きさ。指は通す) */}
       {tourTarget ? (
@@ -159,10 +209,10 @@ function QuickLogButton({
         />
       ) : null}
       <Pressable
-        onPress={handlePress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        onLongPress={handleLongPress}
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        onLongPress={onLongPress}
         delayLongPress={320}
         accessibilityRole="button"
         accessibilityLabel={tr('quicklog.a11y.addItem', { label: item.label })}
@@ -188,6 +238,34 @@ function QuickLogButton({
         </Text>
       </Pressable>
     </Reanimated.View>
+  );
+}
+
+/** 9ボタンの 3 列の並び。キーの中身は呼び出し側が渡す。 */
+export function QuickLogGrid({
+  categories,
+  renderKey,
+}: {
+  categories: BucketDef[];
+  renderKey: (item: BucketDef, rowIndex: number, colIndex: number) => React.ReactNode;
+}) {
+  const { gridGap, gridColumns } = QUICK_LOG_TOKENS;
+  const rows: BucketDef[][] = [];
+  for (let i = 0; i < categories.length; i += gridColumns) {
+    rows.push(categories.slice(i, i + gridColumns));
+  }
+  return (
+    <View style={styles.grid}>
+      {rows.map((row, rowIndex) => (
+        <View key={`row-${rowIndex}`} style={[styles.row, rowIndex < rows.length - 1 ? { marginBottom: gridGap } : null]}>
+          {row.map((item, colIndex) => (
+            <View key={item.key} style={[styles.cellWrap, colIndex < row.length - 1 ? { marginRight: gridGap } : null]}>
+              {renderKey(item, rowIndex, colIndex)}
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -348,7 +426,6 @@ export const QuickLogSection = memo(function QuickLogSection() {
   const { selectedMode, setSelectedMode, settings, bumpDiagnostic } = useAppState();
   const tr = useT();
   const { foodRegion: locale, uiLanguage } = useLocale();
-  const { width: screenWidth } = useWindowDimensions();
   const router = useRouter();
 
   const handleOpenSearch = useCallback(() => {
@@ -422,11 +499,9 @@ export const QuickLogSection = memo(function QuickLogSection() {
 
   const registry = useMemo(() => buildRegistry(locale, uiLanguage), [locale, uiLanguage]);
 
-  const { gridGap, gridColumns } = QUICK_LOG_TOKENS;
-  const buttonHeight = getQuickLogButtonHeight(screenWidth);
-  const iconSize = getIconSize(screenWidth);
-  const iconContainerSize = getIconContainerSize(screenWidth);
-  const labelFontSize = getLabelFontSize(screenWidth);
+  const { gridGap } = QUICK_LOG_TOKENS;
+  const metrics = useQuickLogKeyMetrics();
+  const buttonHeight = metrics.height;
   const panelHeight = buttonHeight * 3 + gridGap * 2;
 
   // キーの面は横に並んだページ。指に 1:1 で付いてきて、隣の面が見えたまま切り替わる (中身が消えない)。
@@ -476,34 +551,19 @@ export const QuickLogSection = memo(function QuickLogSection() {
 
   const stripStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -position.get() * stride }] }), [stride]);
 
-  const renderGrid = (mode: 'ingredient' | 'dish') => {
-    const categories = registry.buckets.filter((b: BucketDef) => b.tab === mode);
-    const rows: BucketDef[][] = [];
-    for (let i = 0; i < categories.length; i += gridColumns) {
-      rows.push(categories.slice(i, i + gridColumns));
-    }
-    return (
-      <View style={styles.grid}>
-        {rows.map((row, rowIndex) => (
-          <View key={`row-${rowIndex}`} style={[styles.row, rowIndex < rows.length - 1 ? { marginBottom: gridGap } : null]}>
-            {row.map((item, colIndex) => (
-              <View key={item.key} style={[styles.cellWrap, colIndex < row.length - 1 ? { marginRight: gridGap } : null]}>
-                <QuickLogButton
-                  item={item}
-                  mode={mode}
-                  height={buttonHeight}
-                  iconSize={iconSize}
-                  iconContainerSize={iconContainerSize}
-                  labelFontSize={labelFontSize}
-                  tourTarget={mode === 'ingredient' && rowIndex === 0 && colIndex === 0}
-                />
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
-    );
-  };
+  const renderGrid = (mode: 'ingredient' | 'dish') => (
+    <QuickLogGrid
+      categories={registry.buckets.filter((b: BucketDef) => b.tab === mode)}
+      renderKey={(item, rowIndex, colIndex) => (
+        <QuickLogButton
+          item={item}
+          mode={mode}
+          metrics={metrics}
+          tourTarget={mode === 'ingredient' && rowIndex === 0 && colIndex === 0}
+        />
+      )}
+    />
+  );
 
   return (
     <View style={styles.section} testID="quick-log-section">
