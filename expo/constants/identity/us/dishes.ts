@@ -36,13 +36,14 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
       { key: 'bacon', label: 'Bacon', factor: { kcal: 1.17, protein: 1.1, fat: 1.32, carbs: 1.05 } },
     ],
     defaultAddonIds: ['us_ketchup', 'us_mustard'],
-    allowedAddonIds: ['us_ketchup', 'us_mustard', 'us_mayo_packet', 'us_extra_cheese', 'us_avocado_slice'],
+    allowedAddonIds: ['us_ketchup', 'us_mustard', 'us_mayo_packet', 'us_extra_cheese', 'us_avocado_slice', 'us_bbq_sauce'],
     searchTags: ['burger', 'cheeseburger', 'hamburger', 'mcdonalds', 'fast food'],
   },
   {
     id: 'us_hamburger',
     label: 'Hamburger',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_ketchup', 'us_mustard', 'us_mayo_packet', 'us_extra_cheese', 'us_bbq_sauce'],
     defaultMacro: { kcal: 430, protein: 25, fat: 19, carbs: 42 },
     referenceDescription: '1 plain burger with bun',
     amount: { unit: 'piece', default: 1, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }] },
@@ -52,6 +53,7 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     id: 'us_chicken_sandwich',
     label: 'Chicken Sandwich',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_mayo_packet', 'us_honey_mustard', 'us_buffalo_sauce', 'us_avocado_slice', 'us_guacamole'],
     defaultMacro: { kcal: 540, protein: 30, fat: 25, carbs: 46 },
     // 数値の基準 (画面には出さない): 1 sandwich (Chick-fil-A / Popeyes basis)
     referenceDescription: '1 chicken sandwich with bun',
@@ -68,6 +70,7 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     id: 'us_deli_sub',
     label: 'Deli Sub / Hoagie',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_mayo_packet', 'us_mustard', 'us_honey_mustard', 'us_avocado_slice'],
     defaultMacro: { kcal: 400, protein: 22, fat: 14, carbs: 46 },
     // 数値の基準 (画面には出さない): 1 6-inch sub (Subway basis)
     referenceDescription: '1 6-inch sub',
@@ -116,6 +119,7 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     id: 'us_wrap',
     label: 'Wrap',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_ranch', 'us_mayo_packet', 'us_honey_mustard', 'us_buffalo_sauce', 'us_avocado_slice'],
     defaultMacro: { kcal: 510, protein: 28, fat: 24, carbs: 45 },
     referenceDescription: '1 wrap (chicken caesar / buffalo basis)',
     amount: { unit: 'piece', default: 1 },
@@ -257,6 +261,7 @@ const BUCKET_CHICKEN: Identity[] = [
     id: 'us_fried_chicken',
     label: 'Fried Chicken',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
+    allowedAddonIds: ['us_bbq_sauce', 'us_gravy', 'us_ketchup'],
     defaultMacro: { kcal: 550, protein: 45, fat: 35, carbs: 18 },
     // 数値の基準 (画面には出さない): 2 pieces (breast + thigh, Popeyes basis)
     referenceDescription: '2 pieces (breast + thigh)',
@@ -276,6 +281,7 @@ const BUCKET_CHICKEN: Identity[] = [
     id: 'us_tenders_nuggets',
     label: 'Chicken Tenders / Nuggets',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
+    allowedAddonIds: ['us_honey_mustard', 'us_bbq_sauce', 'us_ranch', 'us_buffalo_sauce', 'us_ketchup', 'us_honey'],
     defaultMacro: { kcal: 400, protein: 30, fat: 20, carbs: 22 },
     // 数値の基準 (画面には出さない): 4 tenders / 8 nuggets (Chick-fil-A basis)
     referenceDescription: '4 tenders / 8 nuggets',
@@ -311,13 +317,14 @@ const BUCKET_CHICKEN: Identity[] = [
     // 出典が無かった。食べ方で kcal が動くのはディップ (ランチ 2oz で約 260kcal) で、そちらは Add-on。
     // 「bbq wings」「buffalo wings」は検索の別名で、この食品に着地する (search-aliases.us.ts)
     defaultAddonIds: ['us_ranch', 'us_blue_cheese'],
-    allowedAddonIds: ['us_ranch', 'us_blue_cheese', 'us_buffalo_sauce'],
+    allowedAddonIds: ['us_ranch', 'us_blue_cheese', 'us_buffalo_sauce', 'us_bbq_sauce'],
     searchTags: ['wings', 'chicken wings', 'buffalo wings', 'bww', 'wingstop'],
   },
   {
     id: 'us_rotisserie_grilled',
     label: 'Rotisserie / Grilled Chicken',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
+    allowedAddonIds: ['us_bbq_sauce'],
     defaultMacro: { kcal: 350, protein: 40, fat: 20, carbs: 2 },
     referenceDescription: '¼ rotisserie chicken',
     amount: {
@@ -369,6 +376,7 @@ const BUCKET_MEXICAN: Identity[] = [
     id: 'us_tacos',
     label: 'Tacos',
     primaryHome: { tab: 'dish', bucket: 'mexican' },
+    allowedAddonIds: ['us_salsa', 'us_sour_cream', 'us_guacamole', 'us_queso', 'us_extra_meat_scoop'],
     defaultMacro: { kcal: 510, protein: 24, fat: 30, carbs: 36 },
     // 数値の基準 (画面には出さない): 3 tacos (Taco Bell / street taco basis)
     referenceDescription: '3 tacos',
@@ -408,7 +416,7 @@ const BUCKET_MEXICAN: Identity[] = [
       chips: [{ label: 'Half', value: 50 }, { label: 'Full', value: 100 }],
     },
     defaultAddonIds: ['us_sour_cream', 'us_guacamole', 'us_salsa'],
-    allowedAddonIds: ['us_sour_cream', 'us_guacamole', 'us_salsa', 'us_queso'],
+    allowedAddonIds: ['us_sour_cream', 'us_guacamole', 'us_salsa', 'us_queso', 'us_extra_meat_scoop'],
     searchTags: ['nachos', 'loaded nachos', 'tortilla chips'],
   },
   {
@@ -424,7 +432,7 @@ const BUCKET_MEXICAN: Identity[] = [
       chips: [{ label: 'Half', value: 50 }, { label: '1 bowl', value: 100 }, { label: 'Large', value: 150 }],
     },
     defaultAddonIds: ['us_guacamole', 'us_sour_cream', 'us_salsa'],
-    allowedAddonIds: ['us_guacamole', 'us_sour_cream', 'us_salsa', 'us_queso', 'us_extra_cheese'],
+    allowedAddonIds: ['us_guacamole', 'us_sour_cream', 'us_salsa', 'us_queso', 'us_extra_cheese', 'us_extra_meat_scoop'],
     searchTags: ['burrito bowl', 'chipotle bowl', 'rice bowl', 'mexican bowl'],
   },
   {
@@ -464,6 +472,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_steak_potato',
     label: 'Steak & Potato',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_butter_pat', 'us_sour_cream', 'us_gravy'],
     defaultMacro: { kcal: 750, protein: 50, fat: 38, carbs: 50 },
     referenceDescription: '8 oz sirloin + baked potato',
     amount: {
@@ -477,6 +486,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_meatloaf_mash',
     label: 'Meatloaf & Mashed Potatoes',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_gravy'],
     defaultMacro: { kcal: 700, protein: 35, fat: 38, carbs: 52 },
     referenceDescription: '1 plate (meatloaf + mashed potatoes)',
     amount: {
@@ -490,6 +500,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_bbq_plate',
     label: 'BBQ Plate',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_bbq_sauce'],
     defaultMacro: { kcal: 850, protein: 45, fat: 45, carbs: 62 },
     referenceDescription: '1 plate (protein + 2 sides)',
     amount: {
@@ -508,6 +519,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_roast_plate',
     label: 'Roast Dinner',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_gravy'],
     defaultMacro: { kcal: 650, protein: 45, fat: 30, carbs: 45 },
     referenceDescription: '1 plate (roast + sides)',
     amount: {
@@ -548,6 +560,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_seafood_plate',
     label: 'Seafood Plate',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_tartar_sauce', 'us_cocktail_sauce', 'us_ketchup'],
     defaultMacro: { kcal: 650, protein: 30, fat: 35, carbs: 55 },
     referenceDescription: '1 plate (fish & chips basis)',
     amount: {
@@ -673,6 +686,7 @@ const BUCKET_BOWL_SALAD: Identity[] = [
     id: 'us_grain_bowl',
     label: 'Grain Bowl',
     primaryHome: { tab: 'dish', bucket: 'bowl_salad' },
+    allowedAddonIds: ['us_extra_meat_scoop'],
     defaultMacro: { kcal: 600, protein: 25, fat: 25, carbs: 68 },
     referenceDescription: '1 bowl (quinoa / farro / Buddha bowl)',
     amount: {
@@ -945,6 +959,7 @@ const BUCKET_BREAKFAST: Identity[] = [
     id: 'us_biscuits_gravy',
     label: 'Biscuits & Gravy',
     primaryHome: { tab: 'dish', bucket: 'breakfast' },
+    allowedAddonIds: ['us_gravy', 'us_butter_pat'],
     defaultMacro: { kcal: 600, protein: 14, fat: 38, carbs: 52 },
     referenceDescription: '2 biscuits + sausage gravy',
     amount: {

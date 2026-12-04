@@ -238,41 +238,13 @@ function chipGaps(set: Identity[]): string[] {
 }
 
 const TO_FIX_CHIP_GAPS = new Set<string>([
-  // 2026-12-03 時点の違反を凍結 (ja 6 / en-US 29)
+  // 2026-12-03 時点の違反を凍結 (ja 6。en-US 29 は 2026-12-04 に既定量をチップへそろえて解消)
   'cheese/slice',
   'cheese/mozza',
   'cheese/cream',
   'cheese/parmesan',
   'fruit_other',
   'maki/maki_thick',
-  'us_chicken_breast/grilled',
-  'us_chicken_breast/fried',
-  'us_turkey_breast/roasted',
-  'us_turkey_breast/deli',
-  'us_white_fish/cod',
-  'us_white_fish/tilapia',
-  'us_white_fish/fried',
-  'us_shrimp/steamed',
-  'us_shrimp/fried',
-  'us_egg_whites',
-  'us_ground_beef/regular',
-  'us_ground_beef/lean',
-  'us_ground_beef/extra_lean',
-  'us_pork_chop/chop',
-  'us_pork_chop/tenderloin',
-  'us_pork_chop/ribs',
-  'us_salmon/atlantic',
-  'us_salmon/wild',
-  'us_salmon/smoked',
-  'us_salad_greens/mixed',
-  'us_salad_greens/romaine',
-  'us_salad_greens/spinach',
-  'us_broccoli/raw',
-  'us_broccoli/steamed',
-  'us_broccoli/roasted',
-  'us_berries/mixed',
-  'us_berries/strawberry',
-  'us_berries/blueberry',
 ]);
 
 describe('§1.6.4 既定量に対応するチップがある', () => {
@@ -314,8 +286,6 @@ function unwiredAddons(set: Identity[], addons: { id: string }[]): string[] {
 const TO_FIX_UNWIRED = new Set<string>([
   // ja: 旧おでんの Add-on。保存済みログの互換 (legacyAddonMap) のために残している。ログ移行が済んだら消す
   'oden_chikuwa', 'oden_hanpen', 'oden_satsuma', 'oden_gyusuji', 'oden_chikuwabu',
-  // en-US: どの食品にもつながっていない。ふつう付ける食品 (ナゲット・フライ・タルタルなど) へ配線する (規約 §1.6.9)
-  'us_bbq_sauce', 'us_honey_mustard', 'us_gravy', 'us_tartar_sauce', 'us_cocktail_sauce', 'us_extra_meat_scoop',
 ]);
 
 describe('§1.6.9 Add-on の接続', () => {

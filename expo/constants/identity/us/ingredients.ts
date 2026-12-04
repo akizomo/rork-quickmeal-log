@@ -212,10 +212,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_chicken_breast',
     label: 'Chicken Breast',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 165, protein: 31, fat: 3.6, carbs: 0 },
+    defaultMacro: { kcal: 186, protein: 35, fat: 4.1, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -228,8 +228,8 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
       // Breading carbs must be *added*, not multiplied: the base is carbs: 0, so the
       // old `carbs: 15` factor evaluated to 0 × 15 = 0 and **the breading carbs were
       // silently dropped**. Same bug class as JP うなぎ蒲焼 / 厚揚げ (IA spec §3.4).
-      // 15g per the 100g default serving.
-      { key: 'fried', label: 'Breaded & Fried', factor: { kcal: 1.7, protein: 0.8, fat: 5.0 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 15 } },
+      // 15g per 100g (17g per the 113g default serving).
+      { key: 'fried', label: 'Breaded & Fried', factor: { kcal: 1.7, protein: 0.8, fat: 4.5 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 17 } },
     ],
     asAddon: { unit: 'g', unitAmount: 85, addedMacro: { kcal: 140, protein: 26, fat: 3, carbs: 0 }, defaultLabel: 'Grilled Chicken' },
     searchTags: ['chicken breast', 'grilled chicken', 'chicken', 'lean chicken'],
@@ -238,10 +238,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_turkey_breast',
     label: 'Turkey Breast',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 135, protein: 30, fat: 1.5, carbs: 0 },
+    defaultMacro: { kcal: 153, protein: 33.9, fat: 1.7, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -259,10 +259,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_white_fish',
     label: 'White Fish',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 105, protein: 23, fat: 1, carbs: 0 },
+    defaultMacro: { kcal: 119, protein: 26, fat: 1.1, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -274,8 +274,8 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
       { key: 'cod', label: 'Cod', isDefault: true },
       { key: 'tilapia', label: 'Tilapia', factor: { kcal: 1.0, protein: 1.0 } },
       // Same zero-base issue as us_chicken_breast.fried above: `carbs: 10` on a
-      // carbs: 0 base evaluated to 0 and lost the breading. 10g per 100g serving.
-      { key: 'fried', label: 'Fried', factor: { kcal: 2.0, fat: 8.0 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 10 } },
+      // carbs: 0 base evaluated to 0 and lost the breading. 10g per 100g.
+      { key: 'fried', label: 'Fried', factor: { kcal: 2.0, fat: 8.0 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 11.3 } },
     ],
     searchTags: ['white fish', 'cod', 'tilapia', 'fish fillet', 'baked fish'],
   },
@@ -283,10 +283,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_shrimp',
     label: 'Shrimp',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 99, protein: 24, fat: 0.3, carbs: 0.2 },
+    defaultMacro: { kcal: 112, protein: 27.1, fat: 0.3, carbs: 0.2 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -296,8 +296,8 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     },
     attributes: [
       { key: 'steamed', label: 'Steamed / Grilled', isDefault: true },
-      // USDA 171970 (breaded and fried) 100g ぶん。脂質・糖質は元が 0.3 / 0.2g なので加算で足す
-      { key: 'fried', label: 'Fried / Breaded', factor: { kcal: 2.444, protein: 0.89 }, macroDelta: { kcal: 0, protein: 0, fat: 12.0, carbs: 11.3 } },
+      // USDA 171970 (breaded and fried) 100g を既定量 113g に換算。脂質・糖質は元が 0.3 / 0.2g なので加算で足す
+      { key: 'fried', label: 'Fried / Breaded', factor: { kcal: 2.444, protein: 0.89 }, macroDelta: { kcal: 0, protein: 0, fat: 13.6, carbs: 12.8 } },
     ],
     searchTags: ['shrimp', 'prawn', 'grilled shrimp', 'fried shrimp'],
   },
@@ -360,10 +360,10 @@ const BUCKET_EGG: Identity[] = [
     id: 'us_egg_whites',
     label: 'Egg Whites',
     primaryHome: { tab: 'ingredient', bucket: 'egg' },
-    defaultMacro: { kcal: 62, protein: 13, fat: 0.2, carbs: 0.9 },
+    defaultMacro: { kcal: 68, protein: 14.3, fat: 0.2, carbs: 1 },
     amount: {
       unit: 'g',
-      default: 120,
+      default: 132,
       chips: [
         { label: '3 whites (~¼c liquid)', value: 99 },
         { label: '4 whites', value: 132 },
@@ -383,10 +383,10 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     id: 'us_ground_beef',
     label: 'Ground Beef',
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
-    defaultMacro: { kcal: 250, protein: 22, fat: 17, carbs: 0 },
+    defaultMacro: { kcal: 283, protein: 24.9, fat: 19.2, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -428,10 +428,10 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     id: 'us_pork_chop',
     label: 'Pork',
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
-    defaultMacro: { kcal: 314, protein: 38, fat: 16.6, carbs: 0 },
+    defaultMacro: { kcal: 297, protein: 36, fat: 15.7, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 150,
+      default: 142,
       step: 25,
       chips: [
         { label: '4 oz', value: 113 },
@@ -497,10 +497,10 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     id: 'us_salmon',
     label: 'Salmon',
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
-    defaultMacro: { kcal: 309, protein: 33, fat: 18.5, carbs: 0 },
+    defaultMacro: { kcal: 350, protein: 37.4, fat: 21, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 150,
+      default: 170,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -511,7 +511,7 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     attributes: [
       { key: 'atlantic', label: 'Atlantic', isDefault: true },
       { key: 'wild', label: 'Wild-caught', factor: { kcal: 0.85, fat: 0.65 } },
-      { key: 'smoked', label: 'Smoked (lox)', factor: { kcal: 0.568, protein: 0.83, fat: 0.35 } }, // USDA 171985 150g ぶん
+      { key: 'smoked', label: 'Smoked (lox)', factor: { kcal: 0.568, protein: 0.83, fat: 0.35 } }, // USDA 171985
     ],
     searchTags: ['salmon', 'wild salmon'], // smoked salmon / lox は種類 (smoked) の別名 (search-aliases.us.ts)
   },
@@ -660,10 +660,10 @@ const BUCKET_VEGGIES: Identity[] = [
     id: 'us_salad_greens',
     label: 'Salad Greens',
     primaryHome: { tab: 'ingredient', bucket: 'veggies' },
-    defaultMacro: { kcal: 20, protein: 2, fat: 0.3, carbs: 3 },
+    defaultMacro: { kcal: 21, protein: 2.1, fat: 0.3, carbs: 3.2 },
     amount: {
       unit: 'g',
-      default: 85,
+      default: 90,
       step: 20,
       chips: [
         { label: '2 cups', value: 60 },
@@ -682,10 +682,10 @@ const BUCKET_VEGGIES: Identity[] = [
     id: 'us_broccoli',
     label: 'Broccoli',
     primaryHome: { tab: 'ingredient', bucket: 'veggies' },
-    defaultMacro: { kcal: 31, protein: 3, fat: 0.3, carbs: 6 },
+    defaultMacro: { kcal: 28, protein: 2.7, fat: 0.3, carbs: 5.5 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 91,
       step: 25,
       chips: [
         { label: '1 cup', value: 91 },
@@ -798,10 +798,10 @@ const BUCKET_FRUIT: Identity[] = [
     id: 'us_berries',
     label: 'Berries',
     primaryHome: { tab: 'ingredient', bucket: 'fruit' },
-    defaultMacro: { kcal: 50, protein: 0.7, fat: 0.3, carbs: 12 },
+    defaultMacro: { kcal: 38, protein: 0.5, fat: 0.2, carbs: 9 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 75,
       step: 25,
       chips: [
         { label: '½ cup', value: 75 },

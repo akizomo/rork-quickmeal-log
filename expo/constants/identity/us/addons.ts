@@ -56,7 +56,7 @@ export const US_PURE_ADDONS: Addon[] = [
     unitAmount: 15,
     unitLabel: '1 tbsp',
     description: '1 = 1 tbsp',
-    addedMacro: { kcal: 35, protein: 0, fat: 1.5, carbs: 5 },
+    addedMacro: { kcal: 38, protein: 0.1, fat: 2, carbs: 5.3 },
     allowedIdentityIds: ['us_coffee_tea'],
   },
   // ---- Sauces & dressings ----
