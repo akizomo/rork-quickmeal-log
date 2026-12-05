@@ -46,6 +46,8 @@ const ICON_GLYPH = {
   chair: 'event-seat',
   standing: 'man',
   running: 'directions-run',
+  meal: 'restaurant',
+  burn: 'local-fire-department',
   flag: 'outlined-flag',
   touch: 'touch-app',
   pie: 'pie-chart-outline',

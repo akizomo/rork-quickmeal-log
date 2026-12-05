@@ -494,7 +494,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   headerCenter: { flex: 1, alignItems: 'center', gap: 8 },
   // 「今日へ ›」が出る過去日でも高さが変わらないよう固定する (変わると週のバーが上下に跳ねる)
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
-  headerDate: { fontSize: fs.xs, fontWeight: '500', color: t.colors.content.secondary },
+  headerDate: { fontSize: fs.sm, fontWeight: '500', color: t.colors.content.secondary },
   headerDatePast: { fontWeight: '700', color: t.colors.content.primary },
   avatarBadge: {
     position: 'absolute',

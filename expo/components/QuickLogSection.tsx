@@ -19,7 +19,7 @@ import { Button, IconButton, useTheme } from '@/design-system';
 import { duration } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
 import { radius } from '@/design-system/tokens/primitives/radius';
-import { fontScale } from '@/design-system/tokens/primitives/typography';
+import { fontScale, fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { Tabs } from '@/design-system';
 import { SwipedContext, useSwipeGuard } from '@/components/swipe-guard';
 import { useAppState } from '@/providers/app-state-provider';
@@ -52,8 +52,9 @@ export const QUICK_LOG_TOKENS = {
   iconContainerRadius: 12,
   iconSize: 19,
   iconLabelSpacing: 5,
-  labelFontSize: 11,
-  labelLineHeight: 14,
+  // キーの文字は画面の幅によらず 13px (2026-12-05。当初は幅で 11 / 10 / 9px を出し分けていた)
+  labelFontSize: fs.sm,
+  labelLineHeight: 18,
 };
 
 export function getQuickLogButtonHeight(screenWidth: number): number {
@@ -68,13 +69,8 @@ function getIconSize(screenWidth: number): number {
   return 19;
 }
 
-function getLabelFontSize(screenWidth: number): number {
-  // Identity-first labels can run up to 7 chars, so base size is one step
-  // smaller than before to keep numberOfLines: 1 honored on narrow screens.
-  if (screenWidth <= 360) return 9;
-  if (screenWidth <= 414) return 10;
-  return 11;
-}
+/** 小さい画面で文字を大きくしたとき、長い名前は切らずにここまで縮める (ふだんは縮まない) */
+const LABEL_MIN_SCALE = 0.8;
 
 function getIconContainerSize(screenWidth: number): number {
   if (screenWidth <= 360) return 20;
@@ -166,7 +162,7 @@ export function useQuickLogKeyMetrics(): QuickLogKeyMetrics {
       height: getQuickLogButtonHeight(width),
       iconSize: getIconSize(width),
       iconContainerSize: getIconContainerSize(width),
-      labelFontSize: getLabelFontSize(width),
+      labelFontSize: QUICK_LOG_TOKENS.labelFontSize,
     }),
     [width],
   );
@@ -233,7 +229,7 @@ export function QuickLogKeyView({
             {item.emoji}
           </Text>
         </View>
-        <Text maxFontSizeMultiplier={fontScale.dense} style={[styles.label, { fontSize: labelFontSize, color: t.colors.content.primary }]} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={fontScale.dense} style={[styles.label, { fontSize: labelFontSize, color: t.colors.content.primary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={LABEL_MIN_SCALE}>
           {item.label}
         </Text>
       </Pressable>

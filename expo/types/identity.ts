@@ -45,10 +45,10 @@ export type DishBucketKey =
   | 'misc_dish'         // おかず・単品
   | 'meal_soup'         // 定食・鍋・汁
   // ── US (locale: 'en-US') — Phase 2 data (docs/US-food-db-design.md §3) ──
-  | 'burger_sandwich'   // Burgers & Sandwiches
+  | 'burger_sandwich'   // Burgers & Subs
   | 'pizza_pasta'       // Pizza & Pasta
   | 'chicken'           // Chicken
-  | 'mexican'           // Mexican & Tex-Mex
+  | 'mexican'           // Mexican
   | 'american_plate'    // American Plates
   | 'soup_stew'         // Soups, Stews & Chili
   | 'bowl_salad'        // Bowls & Salads

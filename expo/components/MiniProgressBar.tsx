@@ -82,9 +82,9 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   miniBarFill: { height: '100%', borderRadius: radius.full },
   miniBarValue: { fontSize: fs.sm, color: t.colors.content.primary, fontWeight: '600' },
   miniBarValueTarget: { color: t.colors.content.secondary, fontWeight: '600' },
-  // P/F/C の量は添え物ではなく読ませる値なので 13px (11px は単位・軸ラベル用)
+  // ホームの P/F/C は名前も量も 13px (名前は当初 11px)
   compactLabel: { fontSize: fs.sm, color: t.colors.content.secondary, fontWeight: '600' },
-  compactName: { fontSize: fs.xs, fontWeight: '700', marginBottom: -2 },
+  compactName: { fontSize: fs.sm, fontWeight: '700', marginBottom: -2 },
   compactValue: { color: t.colors.content.primary, fontWeight: '700' },
   compactTarget: { color: t.colors.content.secondary, fontWeight: '500' },
   compactTrack: { height: 4, borderRadius: radius.full, overflow: 'hidden', flexDirection: 'row' },

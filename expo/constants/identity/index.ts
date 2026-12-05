@@ -58,10 +58,10 @@ export const DISH_BUCKETS: BucketDef[] = [
 ];
 
 export const US_DISH_BUCKETS: BucketDef[] = [
-  { key: 'burger_sandwich', tab: 'dish', label: 'Burgers & Sandwiches', shortLabel: 'Burger', emoji: '🍔', locale: 'en-US' },
+  { key: 'burger_sandwich', tab: 'dish', label: 'Burgers & Subs',   shortLabel: 'Burger', emoji: '🍔', locale: 'en-US' },
   { key: 'pizza_pasta',     tab: 'dish', label: 'Pizza & Pasta',        shortLabel: 'Pizza',  emoji: '🍕', locale: 'en-US', quickTapDisabled: true },
   { key: 'chicken',         tab: 'dish', label: 'Chicken',              shortLabel: 'Chicken',emoji: '🍗', locale: 'en-US' },
-  { key: 'mexican',         tab: 'dish', label: 'Mexican & Tex-Mex',    shortLabel: 'Mexican',emoji: '🌮', locale: 'en-US' },
+  { key: 'mexican',         tab: 'dish', label: 'Mexican',          shortLabel: 'Mexican',emoji: '🌮', locale: 'en-US' },
   { key: 'american_plate',  tab: 'dish', label: 'American Plates',      shortLabel: 'Plates', emoji: '🥩', locale: 'en-US', quickTapDisabled: true },
   { key: 'soup_stew',       tab: 'dish', label: 'Soups & Stews',        shortLabel: 'Soups',  emoji: '🍲', locale: 'en-US' },
   { key: 'bowl_salad',      tab: 'dish', label: 'Bowls & Salads',       shortLabel: 'Bowls',  emoji: '🥗', locale: 'en-US' },

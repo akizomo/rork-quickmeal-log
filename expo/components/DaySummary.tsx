@@ -16,7 +16,7 @@ import { Text } from '@/design-system/components/Text';
 import { MiniProgressBar } from '@/components/MiniProgressBar';
 import { SwipedContext } from '@/components/swipe-guard';
 import { useCountUp } from '@/components/motion/useCountUp';
-import { Body, Caption, Icon, Label, useTheme, type Theme } from '@/design-system';
+import { Body, Icon, Label, useTheme, type Theme } from '@/design-system';
 import { fontScale, numeric } from '@/design-system/tokens/primitives/typography';
 import { useDayStatus } from '@/hooks/useDayStatus';
 import { useT } from '@/hooks/useT';
@@ -111,7 +111,7 @@ export const DaySummaryView = memo(function DaySummaryView({
             style={({ pressed }) => [styles.heroPress, pressed && { opacity: 0.6 }]}
           >
             {/* 言葉は数えている途中の値に合わせる (最終値に合わせると、超えた瞬間に「こえた 200」と読める) */}
-            <Caption tone="secondary">{shownRemaining < 0 ? tr('home.status.over') : tr('home.status.remaining')}</Caption>
+            <Label size="sm" tone="secondary">{shownRemaining < 0 ? tr('home.status.over') : tr('home.status.remaining')}</Label>
             {/* 画面でいちばん大きい数字。アプリ最大の文字 (display 44px を超える) の意図的なヒーロー例外 (balanceHeroValue と同じ扱い) */}
             {/* 64px はもともと大きいので、文字サイズ設定による拡大は 1.2 倍まで (これ以上は横幅と下の行を壊す) */}
             {/* 縮めるのは大きい数字だけ (言葉まで縮めると読めなくなる) */}
@@ -134,10 +134,11 @@ export const DaySummaryView = memo(function DaySummaryView({
               accessibilityHint={tr('statusCard.a11y.openMealLogHint')}
               style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
             >
-              <Label size="sm" tone="primary">{shownEaten.toLocaleString()}</Label>
-              <Body size="sm" tone="secondary">{' '}{tr('home.status.ofTarget', { kcal: targetKcal.toLocaleString() })}</Body>
+              <Icon name="meal" size={16} color={t.colors.content.secondary} />
+              <Label tone="primary" style={styles.afterIcon}>{shownEaten.toLocaleString()}</Label>
+              <Body tone="secondary" maxFontSizeMultiplier={fontScale.chrome}>{' '}{tr('home.status.ofTarget', { kcal: targetKcal.toLocaleString() })}</Body>
             </Pressable>
-            <Body size="sm" tone="secondary">·</Body>
+            <Body tone="secondary" maxFontSizeMultiplier={fontScale.chrome}>·</Body>
             <Pressable
               onPress={onExercisePress}
               testID="exercise-add-button"
@@ -147,9 +148,10 @@ export const DaySummaryView = memo(function DaySummaryView({
               accessibilityHint={tr('statusCard.a11y.viewExerciseDetailHint')}
               style={({ pressed }) => [styles.subItem, pressed && { opacity: 0.6 }]}
             >
-              <Body size="sm" tone="secondary">{tr('statusCard.burned')}{' '}</Body>
-              <Label size="sm" tone="primary">{exerciseKcal > 0 ? `+${exerciseKcal.toLocaleString()}` : '—'}</Label>
-              <Icon name="chevronRight" size={12} color={t.colors.content.secondary} />
+              <Icon name="burn" size={16} color={t.colors.content.secondary} />
+              <Body tone="secondary" maxFontSizeMultiplier={fontScale.chrome} style={styles.afterIcon}>{tr('statusCard.burned')}{' '}</Body>
+              <Label tone="primary">{exerciseKcal > 0 ? `+${exerciseKcal.toLocaleString()}` : '—'}</Label>
+              <Icon name="chevronRight" size={16} color={t.colors.content.secondary} />
             </Pressable>
           </View>
         {/* PFC: 「P 42/100」+ 細いバー。超えたぶんは暖色 */}
@@ -196,7 +198,9 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   // アプリでいちばん大きい数字 (numeric.hero)
   heroValue: { ...numeric.hero, color: t.colors.content.primary },
   // 文字を大きくしたときは折り返す (横に溢れて切れないように)
-  subRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 8 },
+  // 食べた量と消費は区切り点でつなぎ、それぞれに絵を添えて見分ける
+  subRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: t.spacing['2'] },
+  afterIcon: { marginLeft: t.spacing['1'] },
   subItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   pfcMiniRow: { flexDirection: 'row', gap: 12, marginHorizontal: 12 },
 });

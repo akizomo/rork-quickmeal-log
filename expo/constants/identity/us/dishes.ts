@@ -11,7 +11,7 @@
 import { Identity } from '@/types/identity';
 
 // ---------------------------------------------------------------------------
-// Bucket 1: Burgers & Sandwiches  `burger_sandwich` — 9 Identities
+// Bucket 1: Burgers & Subs  `burger_sandwich` — 9 Identities
 // ---------------------------------------------------------------------------
 
 const BUCKET_BURGER_SANDWICH: Identity[] = [
@@ -375,7 +375,7 @@ const BUCKET_CHICKEN: Identity[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Bucket 4: Mexican & Tex-Mex  `mexican` — 7 Identities  (quickTapDisabled)
+// Bucket 4: Mexican  `mexican` — 7 Identities  (quickTapDisabled)
 // ---------------------------------------------------------------------------
 
 const BUCKET_MEXICAN: Identity[] = [
