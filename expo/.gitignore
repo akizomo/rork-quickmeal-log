@@ -12,6 +12,8 @@ expo-env.d.ts
 # Native
 ios/
 # android/ は widget Kotlin ファイルを含むため git 管理下に置く
+# iOS ウィジェットの色は targets/widget/expo-target.config.js から prebuild のたびに作られる
+targets/*/Assets.xcassets/
 *.orig.*
 *.jks
 *.p8

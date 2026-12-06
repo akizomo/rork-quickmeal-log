@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { getLocales } from 'expo-localization';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { defaultBodyFatEntries, defaultProfile, defaultSettings, defaultWeightEntries } from '@/constants/nutrition-data';
 import type { CustomerInfo } from 'react-native-purchases';
@@ -41,6 +41,9 @@ import { resolveLog, ResolveResult } from '@/utils/identity-resolver';
 import { logDraftToFoodLog } from '@/utils/identity-log-bridge';
 import { buildRegistry, getBucketDef, getIdentity } from '@/constants/identity';
 import { resolveWidgetEntryIdentityId } from '@/utils/widget-entry';
+import { iosWidgetDrainPending, iosWidgetSyncState, toWidgetMacro } from '@/utils/ios-widget';
+import { parseWidgetLogLink } from '@/utils/widget-link';
+import { buildIosWidgetKeys } from '@/utils/ios-widget-keys';
 import { lookupLegacyIdentity } from '@/constants/identity/migration-map';
 import { applyDataMigrations, MIGRATIONS } from '@/utils/log-migrations';
 import type { BucketKey } from '@/types/identity';
@@ -584,6 +587,8 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
         wasShortTap?: boolean;
         sourceTab?: QuickLogTabKey;
         frequentSource?: FrequentSource;
+        /** 記録した時刻 (ウィジェットで押した時刻)。指定時は表示中の日ではなく、この時刻の日に入れる */
+        at?: Date;
       },
     ) => {
       identityLogSheetOnDismissRef.current = null; // save — onDismiss should not fire
@@ -611,7 +616,7 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
         // Fall through to insert if the original is missing (shouldn't happen).
       }
 
-      const now = new Date();
+      const now = opts?.at ?? new Date();
       const baseLog = logDraftToFoodLog(resolved, {
         id: generateId('log'),
         date: formatDateKey(now),
@@ -619,7 +624,7 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
         mealSlot: getMealSlot(now),
         wasShortTap: opts?.wasShortTap,
       }, settings.uiLanguage);
-      const log = applyLoggingDate(baseLog);
+      const log = opts?.at ? baseLog : applyLoggingDate(baseLog);
       // 入口: ⭐️(ピン留め/自動) > ウィジェット (⭐️でfrequentSourceなし) > 検索 > 9ボタン
       const analyticsSource: MealLogSource = frequentSource
         ? frequentSource === 'pinned' ? 'frequent_pinned' : 'frequent_auto'
@@ -695,7 +700,7 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
    * Used by single-tap on a chip outside the bottom sheet.
    */
   const quickLogIdentity = useCallback(
-    async (identityId: string, sourceTab?: QuickLogTabKey, opts?: { frequentSource?: FrequentSource }) => {
+    async (identityId: string, sourceTab?: QuickLogTabKey, opts?: { frequentSource?: FrequentSource; at?: Date }) => {
       const identity = getIdentity(identityId);
       if (!identity) {
         console.log('[app-state] quickLogIdentity: unknown identity', identityId);
@@ -704,7 +709,7 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
       // タップは常に標準の量 (PRD §6.5.1)。人によって変わると、押した結果が予想できなくなる。
       // 「いつもの量」は長押しのシートで選べる
       const resolved = resolveLog({ originIdentityId: identityId });
-      return submitIdentityLog(resolved, { sourceTab, frequentSource: opts?.frequentSource });
+      return submitIdentityLog(resolved, { sourceTab, frequentSource: opts?.frequentSource, at: opts?.at });
     },
     [submitIdentityLog]
   );
@@ -1561,23 +1566,65 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
   const bumpDiagnosticRef = useRef(bumpDiagnostic);
   useEffect(() => { bumpDiagnosticRef.current = bumpDiagnostic; }, [bumpDiagnostic]);
 
+  // ウィジェット (Android / iOS) から積まれたログを取り出して既存フローに流す。
+  // 記録は必ず Identity 経由 (旧形式ログを作らない)。バケットキーはバケット先頭の Identity。
+  // 押した時刻の日に入れる (アプリを開いたのが翌日でも、ホームで過去の日を表示中でも、押した日の記録にする)。
+  // ただし遡って記録できるのは7日前まで (PRD §6.7.2) なので、それより古いものは今に寄せる。
+  const drainWidgetQueues = useCallback(() => {
+    const record = (entries: { categoryId: string; timestamp: number }[]) => {
+      if (entries.length === 0) return;
+      const { foodRegion, uiLanguage } = foodRegionRef.current;
+      const { byBucket } = buildRegistry(foodRegion ?? 'ja', uiLanguage);
+      const now = Date.now();
+      const oldest = now - 7 * 24 * 60 * 60 * 1000;
+      entries.forEach((entry) => {
+        const identityId = resolveWidgetEntryIdentityId(entry.categoryId, byBucket);
+        if (!identityId) return;
+        const ts = Number(entry.timestamp);
+        const at = Number.isFinite(ts) && ts >= oldest && ts <= now ? new Date(ts) : new Date(now);
+        void quickLogIdentityRef.current(identityId, 'frequent', { at });
+      });
+      // 診断: ウィジェット経由の記録件数。drain 単位で1回だけ加算する
+      // (件数ぶん個別に呼ぶと closure が stale になり取りこぼす)。
+      bumpDiagnosticRef.current('widgetLogCount', entries.length);
+    };
+    widgetDrainPendingQueue().then(record);
+    record(iosWidgetDrainPending().map((e) => ({ categoryId: e.id, timestamp: e.timestamp })));
+  }, []);
+  const drainWidgetQueuesRef = useRef(drainWidgetQueues);
+  // 起動直後は AppState の change が来ないので、読み込みが終わった時点で1回取り出す
+  useEffect(() => {
+    if (isHydrated) drainWidgetQueuesRef.current();
+  }, [isHydrated]);
+
+  // ウィジェットの「アプリを開くキー」(おやつ甘飲など。1タップで記録しないバケット) を押したとき:
+  // hachibu://log/<バケットキー> で開かれるので、ホームで同じキーを押したときと同じ記録シートを出す。
+  // 起動し直しで開かれた場合は、読み込みとオンボーディングが済んでから。
+  const openWidgetLogLinkRef = useRef<(url: string | null | undefined) => void>(() => undefined);
+  openWidgetLogLinkRef.current = (url) => {
+    const bucketKey = parseWidgetLogLink(url);
+    if (!bucketKey || !isHydrated || !settings.onboardingCompleted) return;
+    const { foodRegion, uiLanguage } = foodRegionRef.current;
+    const bucket = buildRegistry(foodRegion ?? 'ja', uiLanguage).buckets.find((b) => b.key === bucketKey);
+    if (!bucket) return;
+    openIdentityLogSheet(bucket.key as BucketKey, { sourceTab: bucket.tab === 'dish' ? 'dish' : 'ingredient' });
+  };
+  const handledInitialLinkRef = useRef(false);
+  useEffect(() => {
+    const sub = Linking.addEventListener('url', ({ url }) => openWidgetLogLinkRef.current(url));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!isHydrated || !settings.onboardingCompleted || handledInitialLinkRef.current) return;
+    handledInitialLinkRef.current = true;
+    void Linking.getInitialURL().then((url) => openWidgetLogLinkRef.current(url));
+  }, [isHydrated, settings.onboardingCompleted]);
+
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
       refreshToday();
-      // ウィジェットから積まれたログを drain して既存フローに流す。
-      // 記録は必ず Identity 経由 (旧形式ログを作らない)。バケットキーはバケット先頭の Identity。
-      widgetDrainPendingQueue().then((entries) => {
-        const { foodRegion, uiLanguage } = foodRegionRef.current;
-        const { byBucket } = buildRegistry(foodRegion ?? 'ja', uiLanguage);
-        entries.forEach((entry) => {
-          const identityId = resolveWidgetEntryIdentityId(entry.categoryId, byBucket);
-          if (identityId) void quickLogIdentityRef.current(identityId, 'frequent');
-        });
-        // 診断: ウィジェット経由の記録件数。drain 単位で1回だけ加算する
-        // (件数ぶん個別に呼ぶと closure が stale になり取りこぼす)。
-        if (entries.length > 0) bumpDiagnosticRef.current('widgetLogCount', entries.length);
-      });
+      drainWidgetQueuesRef.current();
     });
     let timer: ReturnType<typeof setTimeout>;
     const scheduleMidnight = () => {
@@ -1738,6 +1785,40 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     profile.targetCarbs,
     todayAdjustedTargetKcal,
   ]);
+  // ── iOS ウィジェット: 今日の値と9つのキーを同期 ─────────────────────────────
+  // 中身はホームと同じ: のこり = 調整込みの今日の目標 − 食べた量、PFC も調整込みの目標。
+  // キーはホームの ⭐️ と同じ並び (足りなければ食材タブ)。読み込み前の初期値は書かない。
+  const iosWidgetKeys = useMemo(
+    () => {
+      const opts = {
+        registry: buildRegistry(settings.foodRegion ?? 'ja', settings.uiLanguage),
+        pins: settings.frequentPins,
+        hidden: settings.frequentHidden,
+        myFoods: settings.myFoods,
+        nowISO: new Date().toISOString(),
+      };
+      const history = settings.quickLogHistory as QuickLogHistoryMap | undefined;
+      return {
+        favorites: buildIosWidgetKeys('favorites', history, opts),
+        ingredients: buildIosWidgetKeys('ingredients', history, opts),
+      };
+    },
+    // 記録のたびに順位が動くのは履歴の変化で拾い、日をまたいだ順位の減衰は todayKey で取り直す
+    [settings.quickLogHistory, settings.frequentPins, settings.frequentHidden, settings.myFoods, settings.foodRegion, settings.uiLanguage, todayKey],
+  );
+  useEffect(() => {
+    if (!isHydrated) return;
+    iosWidgetSyncState({
+      v: 1,
+      dateKey: todayKey,
+      consumed: toWidgetMacro(todayMacro),
+      target: toWidgetMacro({ kcal: todayAdjustedTargetKcal, ...todayAdjustedPfc }),
+      lang: settings.uiLanguage ?? 'ja',
+      keys: iosWidgetKeys.favorites,
+      keysIngredient: iosWidgetKeys.ingredients,
+    });
+  }, [isHydrated, todayKey, todayMacro, todayAdjustedTargetKcal, todayAdjustedPfc, settings.uiLanguage, iosWidgetKeys]);
+
   const todayDailyActivity = useMemo<DailyActivitySummary | null>(
     () => dailyActivities.find((d) => d.date === todayKey) ?? null,
     [dailyActivities, todayKey]

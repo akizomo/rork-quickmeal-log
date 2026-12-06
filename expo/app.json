@@ -49,6 +49,12 @@
             ]
           }
         ]
+      },
+      "appleTeamId": "JW8K44JXT4",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.app.akizony.hachibu"
+        ]
       }
     },
     "android": {
@@ -106,7 +112,8 @@
         }
       ],
       "expo-status-bar",
-      "expo-sharing"
+      "expo-sharing",
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true
