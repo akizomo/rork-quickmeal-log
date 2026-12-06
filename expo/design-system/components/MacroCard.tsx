@@ -14,12 +14,12 @@
 
 import React from 'react';
 import {
-  Text,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { useLocale } from '@/hooks/useLocale';
 import { useT } from '@/hooks/useT';
 import { useTheme } from '../theme';

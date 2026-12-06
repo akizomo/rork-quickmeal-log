@@ -26,7 +26,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Body, Caption, IconButton, MacroChip, Overline, useTheme, type Theme } from '@/design-system';
 import { useT } from '@/hooks/useT';
@@ -54,7 +54,6 @@ export default function WeeklyRecapScreen() {
   const t = useTheme();
   const tr = useT();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { logs, profile, exerciseLogs, dailyActivities, settings, updateSettingsValues } = useAppState();
 
   const recap = useMemo(
@@ -107,7 +106,7 @@ export default function WeeklyRecapScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style={current.bg === 'deep' ? 'light' : 'dark'} />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <View style={[styles.chrome, { top: insets.top }]} pointerEvents="box-none">
+        <View style={styles.chrome} pointerEvents="box-none">
           <View style={styles.chromeRow}>
             <View style={styles.chromeMain}>
               <View style={styles.ticks}>
@@ -666,14 +665,19 @@ function heroTextStyle(t: Theme, size: number) {
   };
 }
 function heroUnitStyle(t: Theme) {
-  return { fontSize: 18, fontWeight: '300' as const, color: t.colors.content.secondary };
+  // 18px は細字にしない (HIG: 小さめの文字に Light は避ける)。大きい数値 (hero) だけ細字
+  return { fontSize: 18, fontWeight: '400' as const, color: t.colors.content.secondary };
 }
 
 function makeStyles(t: Theme) {
   return StyleSheet.create({
     root: { flex: 1 },
     safe: { flex: 1 },
-    chrome: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: t.spacing['5'], paddingTop: t.spacing['2'], zIndex: 30 },
+    // chrome は SafeAreaView の通常フローに置き、上端の余白は SafeAreaView の実測インセットに任せる。
+    // absolute + useSafeAreaInsets().top で置くと、iOS のページシート (presentation: 'modal') 内でも
+    // ルートの値 (端末の上部安全領域 ~62pt) が足されて chrome が下にずれ、カード見出しに重なっていた。
+    // シート内では上部インセットが 0 になりシートの角丸に近づくため、上余白は spacing.4 とする。
+    chrome: { paddingHorizontal: t.spacing['5'], paddingTop: t.spacing['4'], zIndex: 30 },
     chromeRow: { flexDirection: 'row', alignItems: 'center', gap: t.spacing['2'] },
     chromeMain: { flex: 1 },
     ticks: { flexDirection: 'row', gap: t.spacing['1'] },
@@ -684,7 +688,9 @@ function makeStyles(t: Theme) {
     logoWatermark: { position: 'absolute', bottom: -10, right: -30, opacity: 0.07, zIndex: 5 },
     zonePrev: { width: '35%', height: '100%' },
     zoneNext: { width: '65%', height: '100%' },
-    cardBody: { flex: 1, paddingHorizontal: t.spacing['6'], paddingTop: t.spacing['16'], paddingBottom: t.spacing['8'], zIndex: 20 },
+    // paddingTop は chrome (paddingTop 16 + IconButton md 36 = 52) の下の間隔。旧 absolute 配置時の
+    // 見出し位置 (安全領域から 64 = spacing.16) と同じになる。
+    cardBody: { flex: 1, paddingHorizontal: t.spacing['6'], paddingTop: t.spacing['3'], paddingBottom: t.spacing['8'], zIndex: 20 },
     spacer: { flex: 1 },
     heroRow: { flexDirection: 'row', alignItems: 'flex-end' },
     pill: { alignSelf: 'flex-start', borderRadius: radius.full, paddingVertical: t.spacing['2'], paddingHorizontal: t.spacing['4'] },

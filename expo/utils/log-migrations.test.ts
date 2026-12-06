@@ -129,8 +129,30 @@ describe('applyDataMigrations — 冪等性と印', () => {
   });
 
   it('規則が指す Identity / 種類が DB に実在する (規則の腐敗防止)', () => {
-    const bad = RULES.filter((r) => !getIdentity(r.identityId)?.attributes?.some((a) => a.key === r.attrKey));
+    const bad = RULES.filter((r) => !getIdentity(r.identityId) || (r.attrKey !== undefined && !getIdentity(r.identityId)?.attributes?.some((a) => a.key === r.attrKey)));
     expect(bad).toEqual([]);
+  });
+});
+
+describe('count-units-2026-12-02 — ふだんの数え方に量の単位を合わせる', () => {
+  const m = MIGRATIONS.find((x) => x.id === 'count-units-2026-12-02')!;
+  const rules = m.amountRescale;
+
+  it('バーガーの 100% は 1個、半分 (50%) は 0.5個', () => {
+    expect(migrateLog(oldLog({ identityId: 'burger', attrKey: 'cheese', amountValue: 100 }), rules).amountValue).toBe(1);
+    expect(migrateLog(oldLog({ identityId: 'burger_big', attrKey: 'standard', amountValue: 50 }), rules).amountValue).toBe(0.5);
+  });
+
+  it('その他の果物の 1個 は 100g、梅干しの 10g は 1個 (他の漬物は変えない)', () => {
+    expect(migrateLog(oldLog({ identityId: 'fruit_other', amountValue: 1 }), rules).amountValue).toBe(100);
+    expect(migrateLog(oldLog({ identityId: 'pickles', attrKey: 'ume', amountValue: 30 }), rules).amountValue).toBe(3);
+    expect(migrateLog(oldLog({ identityId: 'pickles', attrKey: 'kimchi', amountValue: 30 }), rules).amountValue).toBe(30);
+  });
+
+  it('換算後の量で再計算しても、バーガーの macro が変わらない', () => {
+    const before = resolveLog({ originIdentityId: 'burger', attributeKey: 'beef', amountValue: 1 }).totalMacro;
+    const after = resolveLog({ originIdentityId: 'burger', attributeKey: 'beef' }).totalMacro; // 既定 (1個)
+    expect(after).toEqual(before);
   });
 });
 
@@ -157,10 +179,19 @@ describe('Identity の回収 — おでん→鍋もの / 生春巻き→点心',
     expect(r.totalMacro.carbs).toBeCloseTo(20, 0);
   });
 
-  it('おでん1切は旧 Identity と同じ 20kcal', () => {
-    const r = resolveLog({ originIdentityId: 'nabe', attributeKey: 'oden' });
-    expect(r.totalMacro.kcal).toBeCloseTo(20, 0);
-    expect(r.baseMacro.fat).toBeLessThan(0.3);
+  // 2026-12-02 からおでんは具を種類で5つに括って数える (CountedSpec)。旧の器 (大根1切 20kcal) は
+  // 「大根・こんにゃく」(こんにゃく等と平均して 15kcal) の1個として開く
+  it('おでんの「大根・こんにゃく」1個は旧の大根1切に近い (器は 0)', () => {
+    const r = resolveLog({
+      originIdentityId: 'nabe',
+      attributeKey: 'oden',
+      amountValue: 1,
+      addons: [{ refId: 'oden_light', refType: 'addon', units: 1 }],
+    });
+    expect(r.baseMacro.kcal).toBe(0);
+    expect(r.totalMacro.kcal).toBeGreaterThanOrEqual(10);
+    expect(r.totalMacro.kcal).toBeLessThanOrEqual(20);
+    expect(r.totalMacro.fat).toBeLessThan(0.3);
   });
 
   it('履歴・⭐️ピンも付け替わり、重複は先に出た方を残す', () => {

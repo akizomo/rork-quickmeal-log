@@ -17,12 +17,12 @@
  */
 
 import {
-  PURE_ADDONS_BY_ID,
-  buildRegistry,
-  getBucketDef,
+  getLocalizedBucketDef,
   getIdentity,
+  resolveAddonRef,
 } from '@/constants/identity';
 import {
+  AmountSpec,
   AmountUnit,
   AttributeOption,
   Identity,
@@ -31,8 +31,9 @@ import {
 import { FoodLog, FoodLogAddon } from '@/types/nutrition';
 import type { AppLocale } from '@/types/locale';
 import { migrateAmountValueForUnit } from './amount-migration';
-import { getEffectiveAmountSpec } from './identity-attribute';
-import { UNIT_LABELS } from './unit-labels';
+import { toAltAmount } from './alt-amount';
+import { getCountedSpec, getEffectiveAltAmountSpec, getEffectiveAmountSpec } from './identity-attribute';
+import { getUnitLabel, joinAmount } from './unit-labels';
 
 export interface LogDisplayInfo {
   title: string;
@@ -59,10 +60,7 @@ export function getLogDisplayInfo(log: FoodLog, uiLanguage: AppLocale = 'ja'): L
     };
   }
 
-  const bucket = getBucketDef(identity.primaryHome.bucket);
-  const localizedBucketLabel = bucket
-    ? buildRegistry('ja', uiLanguage).buckets.find((b) => b.key === bucket.key)?.label ?? bucket.label
-    : undefined;
+  const localizedBucketLabel = getLocalizedBucketDef(identity.primaryHome.bucket, uiLanguage)?.label;
   const isShortTap = log.wasShortTap === true;
 
   // Title rule:
@@ -76,8 +74,28 @@ export function getLogDisplayInfo(log: FoodLog, uiLanguage: AppLocale = 'ja'): L
     subtitle: buildSubtitle(identity, log),
     bucketHint,
     amountText: buildAmountText(identity, log, uiLanguage),
-    addonsText: buildAddonsText(log.appliedAddons),
+    // 数えて入れる食品 (焼鳥・おでん) の中身はトッピングではないので「+」を付けず内訳として出す
+    addonsText: countedBreakdown(identity, log, uiLanguage) ?? buildAddonsText(log.appliedAddons),
   };
+}
+
+/**
+ * 数えて入れる食品 (焼鳥・おでん) の内訳。「あっさり 2、ふつう 3、脂多め 1」。
+ * 中身の名前に「・」が入る (さつま揚げ・ごぼう天) ため、区切りは日本語が読点、英語がカンマ。
+ * 中身を持たない旧ログ (量だけで記録した焼鳥5本) は undefined。
+ */
+function countedBreakdown(identity: Identity, log: FoodLog, uiLanguage: AppLocale): string | undefined {
+  const spec = getCountedSpec(identity, log.attrKey);
+  if (!spec) return undefined;
+  const parts = spec.addonIds
+    .map((id) => {
+      const a = log.appliedAddons?.find((x) => x.refId === id);
+      if (!a || a.units <= 0) return null;
+      const label = addonLabel({ ...a, units: 1 });
+      return label ? `${label} ${formatAmountValue(a.units)}` : null;
+    })
+    .filter((x): x is string => !!x);
+  return parts.length > 0 ? parts.join(uiLanguage === 'ja' ? '、' : ', ') : undefined; // i18n-ignore: 区切りの読点
 }
 
 // ---------------------------------------------------------------------------
@@ -106,19 +124,33 @@ function buildSubtitle(identity: Identity, log: FoodLog): string | undefined {
 // Amount text: number + Identity-specific unit suffix
 // ---------------------------------------------------------------------------
 
+/**
+ * 表示に使う量の spec と値。ふだん代替の単位で入れる種類 (唐揚げ=個、保存は g) は、
+ * 記録シートと同じく代替の単位に換算して見せる (「90g」ではなく「3個」)。
+ */
+function displayAmount(identity: Identity, log: FoodLog): { spec: AmountSpec; value: number } {
+  const spec = getEffectiveAmountSpec(identity, log.attrKey);
+  // Translate legacy 'serving' values into the Identity's current unit (e.g. percent).
+  const value = migrateAmountValueForUnit(log.amountValue ?? spec.default, log.amountUnit, spec.unit);
+  const alt = getEffectiveAltAmountSpec(identity, log.attrKey);
+  if (!alt?.preferred) return { spec, value };
+  return {
+    spec: { unit: alt.unit, default: alt.default, unitLabel: alt.unitLabel, chips: alt.chips },
+    // 記録シートと同じ丸め方
+    value: toAltAmount(alt, value),
+  };
+}
+
 function buildAmountText(identity: Identity, log: FoodLog, uiLanguage: AppLocale): string {
   // 種類 (Attribute) が量の単位を上書きしている場合はそちらで表示する
-  // (例: ベーコン=枚 / ソーセージ=本、唐揚げ=g)。
-  const spec = getEffectiveAmountSpec(identity, log.attrKey);
-  const rawValue = log.amountValue ?? spec.default;
-  // Translate legacy 'serving' values into the Identity's current unit (e.g. percent).
-  const value = migrateAmountValueForUnit(rawValue, log.amountUnit, spec.unit);
+  // (例: ベーコン=枚 / ソーセージ=本、唐揚げ=個)。
+  const { spec, value } = displayAmount(identity, log);
   // chip-aware: prefer human label ("1人前", "大盛") when the saved value
   // matches a defined chip exactly.
-  const suffix = spec.unitLabel ?? UNIT_LABELS[uiLanguage][spec.unit];
+  const suffix = spec.unitLabel ?? getUnitLabel(spec.unit, uiLanguage, value);
   const chipHit = spec.chips?.find((c) => c.value === value);
   // 数値だけのチップ ("100" / "150") は単位を補う (シートの chipDisplayLabel と同じ規則)。
-  if (chipHit) return /^\d+(\.\d+)?$/.test(chipHit.label.trim()) ? `${chipHit.label}${suffix}` : chipHit.label;
+  if (chipHit) return /^\d+(\.\d+)?$/.test(chipHit.label.trim()) ? joinAmount(chipHit.label, suffix, spec.unit, uiLanguage) : chipHit.label;
   return `${formatAmountValue(value)} ${suffix}`;
 }
 
@@ -145,14 +177,17 @@ export function getLogAmountSummary(log: FoodLog, uiLanguage: AppLocale = 'ja'):
   const identity = log.identityId ? getIdentity(log.identityId) : undefined;
   if (!identity) return legacyAmountText(log, uiLanguage) || undefined;
 
-  const spec = getEffectiveAmountSpec(identity, log.attrKey);
-  const value = migrateAmountValueForUnit(log.amountValue ?? spec.default, log.amountUnit, spec.unit);
-  const suffix = spec.unitLabel ?? UNIT_LABELS[uiLanguage][spec.unit];
+  const { spec, value } = displayAmount(identity, log);
+  const suffix = spec.unitLabel ?? getUnitLabel(spec.unit, uiLanguage, value);
   const numeric = formatAmountValue(value);
   // 日本語は「150g」と詰める。英語は単位の前に空白を置く
   const measured = uiLanguage === 'ja' ? `${numeric}${suffix}` : `${numeric} ${suffix}`;
   const chip = spec.chips?.find((c) => c.value === value);
   const chipLabel = chip?.label.trim();
+
+  // 数えて入れる食品は「6本（あっさり 2、ふつう 3、脂多め 1）」
+  const breakdown = countedBreakdown(identity, log, uiLanguage);
+  if (breakdown) return uiLanguage === 'ja' ? `${measured}（${breakdown}）` : `${measured} (${breakdown})`;
 
   if (spec.unit !== 'g' && spec.unit !== 'ml') {
     if (!chipLabel) return measured;
@@ -180,8 +215,9 @@ function addonLabel(a: FoodLogAddon): string | null {
     if (id) return prefixUnits(id.label, a.units);
     return null;
   }
-  const pure = PURE_ADDONS_BY_ID[a.refId];
-  if (pure) return prefixUnits(pure.label, a.units);
+  // 日本版・US版の両方の Add-on を引く (日本版の表だけを見ていて、US のトッピング名が一覧に出なかった)
+  const ref = resolveAddonRef(a.refId);
+  if (ref?.type === 'addon') return prefixUnits(ref.data.label, a.units);
   return null;
 }
 
@@ -197,7 +233,7 @@ function prefixUnits(label: string, units: number): string {
 function legacyAmountText(log: FoodLog, uiLanguage: AppLocale): string {
   if (log.amountLabel) return log.amountLabel;
   if (log.amountValue && log.amountUnit) {
-    const suffix = log.amountUnit === 'piece' ? UNIT_LABELS[uiLanguage].piece : log.amountUnit;
+    const suffix = log.amountUnit === 'piece' ? getUnitLabel('piece', uiLanguage, log.amountValue) : log.amountUnit;
     return `${log.amountValue} ${suffix}`;
   }
   if (log.portionLabel) return log.portionLabel;

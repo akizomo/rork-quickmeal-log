@@ -1,5 +1,6 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
 import { useTheme } from '@/design-system';

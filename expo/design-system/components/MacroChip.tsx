@@ -14,12 +14,12 @@
 
 import React from 'react';
 import {
-  Text,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { useTheme } from '../theme';
 
 export type MacroChipKind = 'protein' | 'fat' | 'carbs';

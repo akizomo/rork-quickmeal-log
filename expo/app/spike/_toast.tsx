@@ -5,7 +5,8 @@
  * routing 対象外 (`_` prefix)。移行完了時に spike ディレクトリごと削除する。
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import { FullWindowOverlay } from 'react-native-screens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

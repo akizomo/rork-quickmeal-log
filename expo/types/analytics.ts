@@ -25,6 +25,11 @@ export interface AnalyticsEventMap {
   // intro / onboarding / paywall / weekly-recap を開いたことは screen_viewed で足りるので別イベントにしない。
   onboarding_step_viewed: { step: number };
   onboarding_completed: undefined;
+  // 登録後の無料期間の案内 (PRD §5)。通知許可の結果は notification_permission_result
+  trial_intro_viewed: undefined;
+  trial_intro_cta_tapped: undefined;
+  trial_reminder_viewed: undefined;
+  trial_reminder_cta_tapped: undefined;
   trial_started: { plan: 'monthly' | 'annual' | 'unknown' };
   purchase_restored: undefined;
 

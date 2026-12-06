@@ -5,11 +5,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   type LayoutChangeEvent,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import Reanimated, {
   Easing as ReanimatedEasing,
   interpolateColor,
@@ -25,7 +25,7 @@ import { Icon } from './Icon';
 import { useTheme } from '@/design-system';
 import { duration, easing } from '@/design-system/tokens/primitives/motion';
 import { physicalSpring } from '@/design-system/tokens/primitives/motion-physics';
-import { fontSize as fs, fontWeight } from '@/design-system/tokens/primitives/typography';
+import { fontScale, fontSize as fs, fontWeight } from '@/design-system/tokens/primitives/typography';
 
 /**
  * Material 3 "Primary tabs" 風のタブ。
@@ -100,6 +100,12 @@ const HEADLINE_REST = fs.lg;
 const HEADLINE_EMOJI_WIDTH = 32;
 /** 一覧を開く矢印の幅 */
 const HEADLINE_CHEVRON_WIDTH = 24;
+
+/** 見出し型の見た目の高さ */
+const HEADLINE_HEIGHT = 44;
+/** 押せる高さ。見た目より高い分は上下の余白に重ねるので、配置は変わらない */
+const HEADLINE_TOUCH_HEIGHT = 56;
+const HEADLINE_TOUCH_OUTSET = (HEADLINE_TOUCH_HEIGHT - HEADLINE_HEIGHT) / 2;
 
 /** ループするときに並べる組の数 (前 / 中央 / 後ろ) */
 const HEADLINE_COPIES = 3;
@@ -230,8 +236,14 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, onPre
             .reduce((best, next) => (score(next) > score(best) ? next : best));
           layout[item.key] = { left, rest: restWidths.current[item.key] ?? 0 };
         }
+        // 一覧へ渡す枠は見た目の高さ (押せる範囲の広がりは含めない)
         wrapper.current?.measureInWindow((wx, wy, width, height) =>
-          done({ frame: { x: wx, y: wy, width, height }, selected, emojiWidth: HEADLINE_EMOJI_WIDTH, items: layout }));
+          done({
+            frame: { x: wx, y: wy + HEADLINE_TOUCH_OUTSET, width, height: height - HEADLINE_TOUCH_OUTSET * 2 },
+            selected,
+            emojiWidth: HEADLINE_EMOJI_WIDTH,
+            items: layout,
+          }));
       },
     };
     return () => {
@@ -240,7 +252,7 @@ function HeadlineTabs<T extends string = string>({ items, value, onChange, onPre
   });
 
   return (
-    <View ref={wrapper} collapsable={false} style={style}>
+    <View ref={wrapper} collapsable={false} style={[styles.headlineOutset, style]}>
     <ScrollView
       ref={scroll}
       horizontal
@@ -340,7 +352,7 @@ function HeadlineLabel({ label, emoji, selected, expandable }: { label: string; 
           <Text allowFontScaling={false} style={styles.headlineEmoji}>{emoji}</Text>
         </Reanimated.View>
       ) : null}
-      <Reanimated.Text maxFontSizeMultiplier={1.4} style={[styles.headlineLabel, animated]}>
+      <Reanimated.Text maxFontSizeMultiplier={fontScale.chrome} style={[styles.headlineLabel, animated]}>
         {label}
       </Reanimated.Text>
       {expandable ? (
@@ -402,7 +414,7 @@ function CompactTabs<T extends string = string>({ items, value, onChange, style,
             testID={`${testID ?? 'tabs'}-${item.key}`}
           >
             <Text
-              maxFontSizeMultiplier={1.4}
+              maxFontSizeMultiplier={fontScale.chrome}
               style={[
                 styles.compactLabel,
                 // 太さは変えない (切り替えで幅が変わると、ピルと隣の文字が揺れる)
@@ -574,11 +586,15 @@ const styles = StyleSheet.create({
   headlineScroll: {
     flexGrow: 0,
   },
+  // 'baseline' にしない。項目の位置はそろわず、行の下に余分な高さだけが付いて、右の × とずれる
   headlineRow: {
-    alignItems: 'baseline',
+    alignItems: 'flex-start',
+  },
+  headlineOutset: {
+    marginVertical: -HEADLINE_TOUCH_OUTSET,
   },
   headlineTab: {
-    minHeight: 44,
+    minHeight: HEADLINE_TOUCH_HEIGHT,
     justifyContent: 'center',
   },
   // 太さは選択で変えない (太さは徐々に変えられず、切り替えの瞬間に幅が跳ねる)

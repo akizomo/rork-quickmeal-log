@@ -9,14 +9,15 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
   type TextStyle,
 } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BodyTypeMatrix } from '@/components/BodyTypeMatrix';
+import { GoalPlan } from '@/components/GoalPlan';
 import { SourcesLink } from '@/components/SourcesLink';
 import {
   bodyType9ToStage,
@@ -42,7 +43,6 @@ import {
   Label,
   MacroCard,
   NumberField,
-  Overline,
   SelectCard,
   useTheme,
   type IconName,
@@ -60,7 +60,9 @@ import {
 } from '@/types/nutrition';
 import { track } from '@/utils/analytics';
 import { computePlanOutcome, recommendGoal, type GoalRecommendation } from '@/utils/goals';
+import { useLocale } from '@/hooks/useLocale';
 import { useUnitSystem } from '@/hooks/useUnitSystem';
+import { estimateBodyCell } from '@/utils/body-estimate';
 import { cmToFtIn, ftInToCm, kgToLbs, lbsToKg, weightSuffix, formatDisplayWeight, type UnitSystem } from '@/utils/units';
 
 // Step layout:
@@ -139,10 +141,24 @@ export default function OnboardingRoute() {
   const [activityLevel, setActivityLevel] = useState<ActivityLevel | null>(profile.activityLevel ?? null);
 
   // Body & goal
-  const [bodyFatPct, setBodyFatPct] = useState<string>(profile.currentBodyFatPct ? String(profile.currentBodyFatPct) : '');
+  // 本人が選んだ・入れた値。体型を選ぶ前は、下で身長と体重からの推定を使う
+  const [bodyFatInput, setBodyFatPct] = useState<string>(profile.currentBodyFatPct ? String(profile.currentBodyFatPct) : '');
   const [bodyFatEdited, setBodyFatEdited] = useState<boolean>(false);
-  const [currentStage, setCurrentStage] = useState<BodyStage | null>(profile.currentBodyStage ?? null);
-  const [currentBodyType9, setCurrentBodyType9] = useState<BodyType9 | null>(profile.currentBodyType9 ?? null);
+  const [pickedBodyType9, setCurrentBodyType9] = useState<BodyType9 | null>(profile.currentBodyType9 ?? null);
+  // 体型の画面に着くまでは推定しない (身長・体重の入力途中の値を保存しないため)。戻って体重を直すと推定し直す
+  const estimatedBodyType9 = useMemo<BodyType9 | null>(
+    () => (step >= 5 ? estimateBodyCell(basis, Number(heightCm) || null, Number(weightKg) || null) : null),
+    [step, basis, heightCm, weightKg],
+  );
+  const currentBodyType9 = pickedBodyType9 ?? estimatedBodyType9;
+  const currentStage = useMemo<BodyStage | null>(
+    () => (currentBodyType9 ? bodyType9ToStage(currentBodyType9) : profile.currentBodyStage ?? null),
+    [currentBodyType9, profile.currentBodyStage],
+  );
+  const bodyFatPct =
+    !pickedBodyType9 && estimatedBodyType9 && basis
+      ? String(getCellBodyFatTypical(getCellRef(basis, estimatedBodyType9)))
+      : bodyFatInput;
   const [direction, setDirection] = useState<GoalDirection | null>(profile.goalDirection ?? null);
   const [paceLevel, setPaceLevel] = useState<PaceLevel | null>(profile.paceLevel ?? null);
 
@@ -392,7 +408,6 @@ export default function OnboardingRoute() {
                   selected={currentBodyType9}
                   onSelect={(cell) => {
                     setCurrentBodyType9(cell);
-                    setCurrentStage(bodyType9ToStage(cell));
                     if (basis) {
                       const ref = getCellRef(basis, cell);
                       setBodyFatPct(String(getCellBodyFatTypical(ref)));
@@ -400,6 +415,8 @@ export default function OnboardingRoute() {
                     setBodyFatEdited(false);
                   }}
                   onBodyFatChange={(v) => {
+                    // 体脂肪率を直したら、いま出ている体型を本人の選択として固定する (推定で上書きしない)
+                    setCurrentBodyType9(currentBodyType9);
                     setBodyFatPct(v);
                     setBodyFatEdited(v.length > 0);
                   }}
@@ -421,7 +438,14 @@ export default function OnboardingRoute() {
               ) : null}
 
               {step === 8 ? (
-                <StepPreview recommendation={recommendation} direction={direction} paceLevel={paceLevel} />
+                <StepPreview
+                  recommendation={recommendation}
+                  direction={direction}
+                  paceLevel={paceLevel}
+                  currentWeightKg={Number(weightKg) || null}
+                  currentBodyFatPct={bodyFatPct ? Number(bodyFatPct) : null}
+                  activityLevel={activityLevel}
+                />
               ) : null}
             </ScrollView>
 
@@ -435,7 +459,7 @@ export default function OnboardingRoute() {
               }}
             >
               <Button
-                label={step === TOTAL_STEPS - 1 ? tr('onboarding.nav.start') : tr('onboarding.nav.next')}
+                label={step === TOTAL_STEPS - 1 ? tr('onboarding.preview.cta') : tr('onboarding.nav.next')}
                 variant="primary"
                 size="lg"
                 fullWidth
@@ -461,7 +485,7 @@ export default function OnboardingRoute() {
             }}
           >
             <Button
-              label={step === TOTAL_STEPS - 1 ? tr('onboarding.nav.start') : tr('onboarding.nav.next')}
+              label={step === TOTAL_STEPS - 1 ? tr('onboarding.preview.cta') : tr('onboarding.nav.next')}
               variant="primary"
               size="lg"
               fullWidth
@@ -610,6 +634,18 @@ function StepHeightImperial({
 
 const ACTIVITY_I18N_KEYS = ['Sedentary', 'LightlyActive', 'ModeratelyActive', 'VeryActive'] as const;
 
+/** 生活の4択の絵。職業ではなく動きの量が順に分かる並び (座る → 立つ → 動き回る → 重いものを扱う) */
+const ACTIVITY_ICONS: IconName[] = ['chair', 'standing', 'running', 'exercise'];
+
+function ActivityIcon({ name }: { name: IconName }) {
+  const t = useTheme();
+  return (
+    <View style={{ width: 44, height: 44, borderRadius: t.radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: t.colors.surface.default }}>
+      <Icon name={name} size={24} color={t.colors.action.primary.default} />
+    </View>
+  );
+}
+
 function StepActivity({
   activityLevel,
   onActivity,
@@ -629,6 +665,7 @@ function StepActivity({
             key={opt.level}
             label={t(`onboarding.activity.${ACTIVITY_I18N_KEYS[i]}.label`)}
             hint={t(`onboarding.activity.${ACTIVITY_I18N_KEYS[i]}.hint`)}
+            leading={<ActivityIcon name={ACTIVITY_ICONS[i]} />}
             selected={activityLevel === opt.level}
             onPress={() => onActivity(opt.level)}
             testID={`onboarding-activity-${opt.level}`}
@@ -961,16 +998,21 @@ function StepPreview({
   recommendation,
   direction,
   paceLevel,
+  currentWeightKg,
+  currentBodyFatPct,
+  activityLevel,
 }: {
   recommendation: GoalRecommendation | null;
   direction: GoalDirection | null;
   paceLevel: PaceLevel | null;
+  currentWeightKg: number | null;
+  currentBodyFatPct: number | null;
+  activityLevel: ActivityLevel | null;
 }) {
-  const theme = useTheme();
   const t = useT();
-  const { unitSystem: previewUnitSystem } = useUnitSystem();
-  const tipsByDir = t('onboarding.tips', { returnObjects: true }) as Record<GoalDirection, string[]>;
-  if (!recommendation) {
+  const { unitSystem } = useUnitSystem();
+  const { uiLanguage } = useLocale();
+  if (!recommendation || !direction || !currentWeightKg) {
     return (
       <View style={stepWrap}>
         <Heading size="2xl">{t('onboarding.preview.title')}</Heading>
@@ -978,66 +1020,19 @@ function StepPreview({
       </View>
     );
   }
-  const tips = direction ? (tipsByDir[direction] ?? []) : [];
-  const paceLabel = paceLevel ? t(`onboarding.plan.${paceLevel}.label`) : null;
-
+  const activityIndex = ACTIVITY_LEVEL_OPTIONS.findIndex((o) => o.level === activityLevel);
   return (
-    <View style={stepWrap}>
-      <Heading size="2xl">{t('onboarding.preview.title')}</Heading>
-      <Body tone="secondary">{t('onboarding.preview.subtitle')}</Body>
-
-      <Card variant="raised" style={{ gap: theme.spacing['3'] }}>
-        <Overline>{t('onboarding.preview.threeMonthLabel')}</Overline>
-        <SummaryRow label={t('onboarding.preview.targetWeight')} value={`${formatDisplayWeight(recommendation.targetWeightKg, previewUnitSystem)} ${weightSuffix(previewUnitSystem)}`} />
-        <SummaryRow label={t('onboarding.preview.targetBodyFat')} value={`${recommendation.targetBodyFatPct} %`} />
-        <View style={{ height: 1, backgroundColor: theme.colors.border.subtle }} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Label tone="secondary">{t('onboarding.preview.dailyGoal')}</Label>
-          <Numeric size="medium">{recommendation.targetKcal} kcal</Numeric>
-        </View>
-        <PfcRow
-          t={theme}
-          protein={recommendation.proteinG}
-          fat={recommendation.fatG}
-          carbs={recommendation.carbsG}
-        />
-        {paceLabel ? (
-          <Body size="sm" tone="link" weight="semibold">
-            {t('onboarding.preview.paceLabel', { pace: paceLabel })}
-          </Body>
-        ) : null}
-        {recommendation.note ? (
-          <Body size="sm" weight="semibold" style={{ color: theme.colors.status.warning.default }}>
-            {recommendation.note}
-          </Body>
-        ) : null}
-      </Card>
-      <SourcesLink testID="onboarding-preview-sources-link" />
-
-      {tips.length ? (
-        <Card variant="raised" style={{ gap: theme.spacing['2'] }}>
-          <Label>{t('onboarding.preview.tips')}</Label>
-          {tips.map((tip, i) => (
-            <View
-              key={i}
-              style={{ flexDirection: 'row', gap: theme.spacing['2'], alignItems: 'flex-start' }}
-            >
-              <View style={{ marginTop: 1 }}>
-                {/* アクション色(action.primary)はインタラクティブ要素専用。
-                    このチェックマークは「達成/良い」を示す状態表示なので
-                    status.successを使う (2026-08-07指摘)。
-                    checkCircleは円+白抜きチェックが1枚のグリフに含まれるため、
-                    View+Iconの手動2層合成をしない (2026-08-20指摘)。 */}
-                <Icon name="checkCircle" size={20} color={theme.colors.status.success.default} />
-              </View>
-              <Body size="sm" style={{ flex: 1 }}>
-                {tip}
-              </Body>
-            </View>
-          ))}
-        </Card>
-      ) : null}
-    </View>
+    <GoalPlan
+      recommendation={recommendation}
+      direction={direction}
+      currentWeightKg={currentWeightKg}
+      currentBodyFatPct={currentBodyFatPct}
+      activityLabel={activityIndex >= 0 ? t(`onboarding.activity.${ACTIVITY_I18N_KEYS[activityIndex]}.label`) : null}
+      // 維持はペースを選ばない
+      paceLabel={paceLevel && direction !== 'maintain' ? t(`onboarding.plan.${paceLevel}.label`) : null}
+      unitSystem={unitSystem}
+      locale={uiLanguage}
+    />
   );
 }
 

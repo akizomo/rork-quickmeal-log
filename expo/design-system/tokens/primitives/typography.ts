@@ -88,6 +88,24 @@ export const letterSpacing = {
   wider: 0.6,
 } as const;
 
+/**
+ * Dynamic Type (OS の文字サイズ設定) に対する拡大の上限。`maxFontSizeMultiplier` に渡す。
+ * 上限の値を画面ごとに直書きすると、同じ画面で「上限のある所」と「無い所」の大きさが
+ * 倍近く離れる (AX3 は標準の約 2.3 倍)。**直書きせず、必ずこの3段から選ぶ** (2026-12-03)。
+ *
+ *   dense   1.2  枠が固定の所。9ボタン・タブ・数値の大見出し・進捗バー
+ *   chrome  1.4  操作部品。ボタン・フッター・チップ・ヘッダー (Typography の既定)
+ *   reading 2.0  スクロールで読む文章 (Body の既定)
+ *
+ * 標準サイズでは効かない (拡大したときだけ上限になる)。
+ */
+export const fontScale = {
+  dense: 1.2,
+  chrome: 1.4,
+  reading: 2.0,
+} as const;
+
+export type FontScaleToken = keyof typeof fontScale;
 export type FontFamilyToken = keyof typeof fontFamily;
 export type FontWeightToken = keyof typeof fontWeight;
 export type FontSizeToken = keyof typeof fontSize;

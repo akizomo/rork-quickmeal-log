@@ -17,20 +17,23 @@ import {
   ScrollView,
   View,
   StyleSheet,
-  Text,
 } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import Reanimated, { FadeIn, FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 
 import {
+  Body,
   Caption,
   Chip,
   CountChip,
+  CountRow,
   IconButton,
   Label,
   TallSheetScreen,
   useTheme,
   Tabs,
   HeadlineMorph,
+  SegmentedControl,
 } from '@/design-system';
 import { openAmountEditor } from '@/components/AmountEditSheet';
 import { buildIdentityAmountEditConfig, decrementBy, incrementBy } from '@/utils/amount-edit';
@@ -60,15 +63,18 @@ import {
 } from '@/utils/identity-resolver';
 import { migrateAmountValueForUnit } from '@/utils/amount-migration';
 import { usualAmountForIdentity } from '@/utils/usual-amount';
+import { toAltAmount, toPrimaryAmount } from '@/utils/alt-amount';
 import {
+  getCountedSpec,
   getEffectiveAltAmountSpec,
+  prefersAltAmount,
   getEffectiveAmountSpec,
   getEffectiveAllowedAddonIds,
   getEffectiveDefaultAddonIds,
   getIncludedAddonIds,
 } from '@/utils/identity-attribute';
 import type { AppLocale } from '@/types/locale';
-import { UNIT_LABELS } from '@/utils/unit-labels';
+import { getUnitLabel, joinAmount, UNIT_LABELS } from '@/utils/unit-labels';
 import { IDENTITY_EMOJI } from '@/constants/identity/emoji';
 import { duration } from '@/design-system/tokens/primitives/motion';
 
@@ -78,8 +84,9 @@ import { duration } from '@/design-system/tokens/primitives/motion';
 
 const NUMERIC_RE = /^\d+(\.\d+)?$/;
 
-function chipDisplayLabel(label: string, unitLabel: string): string {
-  return NUMERIC_RE.test(label.trim()) ? `${label}${unitLabel}` : label;
+function chipDisplayLabel(label: string, unitLabel: string | undefined, unit: AmountUnit, locale: AppLocale): string {
+  if (!NUMERIC_RE.test(label.trim())) return label;
+  return joinAmount(label, unitLabel ?? getUnitLabel(unit, locale, Number(label)), unit, locale);
 }
 
 /**
@@ -98,6 +105,25 @@ function withUsualChip(
 
 /** 同じトッピングを重ねられる上限。 */
 const MAX_ADDON_UNITS = 4;
+
+/**
+ * 記録シートを開いたとき・種類を切り替えたときの量 (主単位)。いつもの量があればそれ (PRD §6.5.1)、
+ * 無ければ既定量。ふだん代替の単位で入れる種類 (唐揚げ=個、保存は g) は、代替の単位の既定 (3個) を使い、
+ * いつもの量も整数の個数にそろえる (旧ログの 100g をそのまま出すと「3.25個」になる)。
+ */
+function initialAmountFor(logs: Parameters<typeof usualAmountForIdentity>[0], identity: Identity, attrKey: string | undefined): number {
+  const usual = usualAmountForIdentity(logs, identity, attrKey);
+  const alt = prefersAltAmount(identity, attrKey) ? getEffectiveAltAmountSpec(identity, attrKey) : undefined;
+  if (alt) {
+    // 重さ・体積の換算 (oz) は、いつもの量を個数のように丸めない
+    if (alt.anchors) return usual ?? toPrimaryAmount(alt, alt.default);
+    if (usual !== undefined) return Math.max(1, Math.round(usual / alt.gramsPerUnit)) * alt.gramsPerUnit;
+    return alt.default * alt.gramsPerUnit;
+  }
+  return usual ?? getEffectiveAmountSpec(identity, attrKey).default;
+}
+/** 数えて入れる中身 (焼鳥の串・おでんの具) の上限。トッピングの重ね (4) より多く食べる */
+const MAX_COUNTED_UNITS = 20;
 
 function defaultAttributeKey(identity: Identity | undefined): string | undefined {
   if (!identity?.attributes?.length) return undefined;
@@ -232,14 +258,35 @@ export function IdentityLogSheet() {
         ? migrateAmountValueForUnit(rawAmount, editingLog.amountUnit, targetUnit)
         : rawAmount;
       setAmountValue(migrated);
-      setAmountModeAlt(false);
-      setAddons(
-        (editingLog.appliedAddons ?? []).map((a) => ({
-          refId: a.refId,
-          refType: a.refType,
-          units: a.units,
-        }))
-      );
+      setAmountModeAlt(prefersAltAmount(identity, restoreAttrKey));
+      const counted = identity ? getCountedSpec(identity, restoreAttrKey) : undefined;
+      // 数える形より前に個別の Add-on (ちくわ・卵…) で記録したものは、括った中身として開く
+      const restoredAddons: ResolveAddonInput[] = [];
+      for (const a of editingLog.appliedAddons ?? []) {
+        const mapped = counted?.legacyAddonMap?.[a.refId];
+        const refId = mapped ?? a.refId;
+        const refType = mapped ? (resolveAddonRef(mapped)?.type === 'identity' ? 'identity' : 'addon') : a.refType;
+        const same = restoredAddons.find((x) => x.refId === refId);
+        if (same) same.units += a.units;
+        else restoredAddons.push({ refId, refType, units: a.units });
+      }
+      // 中身を数えて入れる食品 (焼鳥・おでん) の、それより前の記録は「量だけ」(焼鳥5本・大根1切) で
+      // 中身を持たない。数えた中身の合計が量と合わないときは旧ログとみなし、量を legacyAddonId の数として開く。
+      if (counted?.legacyAddonId) {
+        const countedSum = restoredAddons
+          .filter((a) => counted.addonIds.includes(a.refId))
+          .reduce((sum, a) => sum + a.units, 0);
+        if (countedSum !== migrated && migrated > 0) {
+          const legacyId = counted.legacyAddonId;
+          const existing = restoredAddons.find((a) => a.refId === legacyId);
+          if (existing) existing.units += migrated;
+          else {
+            const ref = resolveAddonRef(legacyId);
+            restoredAddons.push({ refId: legacyId, refType: ref?.type === 'identity' ? 'identity' : 'addon', units: migrated });
+          }
+        }
+      }
+      setAddons(restoredAddons);
       return;
     }
     // Insert mode: default state
@@ -266,11 +313,10 @@ export function IdentityLogSheet() {
     setAmountValue(
       identityLogSheet.initialAmountValue ??
         (identity
-          ? usualAmountForIdentity(logsRef.current, identity, initAttrKey) ??
-            getEffectiveAmountSpec(identity, initAttrKey).default
+          ? initialAmountFor(logsRef.current, identity, initAttrKey)
           : 1),
     );
-    setAmountModeAlt(false);
+    setAmountModeAlt(prefersAltAmount(identity, initAttrKey));
     // Preset (例: ガーリックトースト = フランスパン + バター) の検索結果は、組み合わせを
     // 選択済みで開く。編集時の復元 (appliedAddons) と同じ形なので、以降の処理は変わらない。
     // 種類に織り込み済みの具 (チーズバーガーのチーズ等) も追加分として通す。
@@ -318,11 +364,8 @@ export function IdentityLogSheet() {
     setOriginIdentityId(identity.id);
     setAttributeKey(attrKey);
     setStyleKey(defaultStyleKey(identity));
-    setAmountValue(
-      usualAmountForIdentity(logsRef.current, identity, attrKey) ??
-        getEffectiveAmountSpec(identity, attrKey).default,
-    );
-    setAmountModeAlt(false);
+    setAmountValue(initialAmountFor(logsRef.current, identity, attrKey));
+    setAmountModeAlt(prefersAltAmount(identity, attrKey));
     setAddons([]);
   }, []);
 
@@ -350,7 +393,12 @@ export function IdentityLogSheet() {
   const handleSelectAttribute = useCallback((key: string) => {
     setAttributeKey((prev) => {
       if (prev === key || !origin) return prev;
-      setAmountModeAlt(false);
+      {
+        const b = resolveAmountBasis(key, styleKey);
+        setAmountModeAlt(prefersAltAmount(b?.identity, b?.attributeKey));
+      }
+      // 数えて入れる種類 (おでん) との行き来では、トッピングと数える中身が混ざらないよう空にする
+      if (!!getCountedSpec(origin, prev) !== !!getCountedSpec(origin, key)) setAddons([]);
       const nextBasis = resolveAmountBasis(key, styleKey);
       if (nextBasis?.identity) {
         const nextSpec = getEffectiveAmountSpec(nextBasis.identity, nextBasis.attributeKey);
@@ -368,10 +416,7 @@ export function IdentityLogSheet() {
           // unit が同じでも default が違う (春巻=2本 vs 餃子=5個 等) ため、
           // 種類切替 = 「1人前の基準が変わった」として常にリセットするのが正しい。
           // リセット先は その種類のいつもの量 があればそれ (PRD §6.5.1)。
-          setAmountValue(
-            usualAmountForIdentity(logsRef.current, nextBasis.identity, nextBasis.attributeKey) ??
-              nextSpec.default,
-          );
+          setAmountValue(initialAmountFor(logsRef.current, nextBasis.identity, nextBasis.attributeKey));
         }
       }
       return key;
@@ -392,8 +437,8 @@ export function IdentityLogSheet() {
     }
     setStyleKey((prev) => {
       if (prev === key || !origin) return prev;
-      setAmountModeAlt(false);
       const nextBasis = resolveAmountBasis(attributeKey, key);
+      setAmountModeAlt(prefersAltAmount(nextBasis?.identity, nextBasis?.attributeKey));
       if (nextBasis?.identity) {
         const prevBasis = resolveAmountBasis(attributeKey, prev);
         const nextSpec = getEffectiveAmountSpec(nextBasis.identity, nextBasis.attributeKey);
@@ -413,6 +458,14 @@ export function IdentityLogSheet() {
     [resolveAmountBasis, attributeKey, styleKey],
   );
 
+  // 中身を数えて入れる食品 (焼鳥・おでん)。量とトッピングの欄の代わりに「− n ＋」の行を出す
+  const countedSpec = amountBasis?.identity
+    ? getCountedSpec(amountBasis.identity, amountBasis.attributeKey)
+    : undefined;
+  const countedTotal = countedSpec
+    ? addons.filter((a) => countedSpec.addonIds.includes(a.refId)).reduce((sum, a) => sum + a.units, 0)
+    : 0;
+
   const effectiveAmount = useMemo(
     () => (amountBasis?.identity ? getEffectiveAmountSpec(amountBasis.identity, amountBasis.attributeKey) : undefined),
     [amountBasis],
@@ -430,6 +483,7 @@ export function IdentityLogSheet() {
   const activeAmountSpec: AmountSpec | undefined = isAltMode && altAmountSpec
     ? {
         unit: altAmountSpec.unit,
+        stateLabel: altAmountSpec.stateLabel,
         default: altAmountSpec.default,
         unitLabel: altAmountSpec.unitLabel,
         chips: altAmountSpec.chips,
@@ -438,10 +492,8 @@ export function IdentityLogSheet() {
         step: altAmountSpec.step,
       }
     : effectiveAmount;
-  // alt 単位の表示値。整数に丸めると 1.5個 (=45g) が 2個 と表示されて保存値と
-  // 食い違うため、入力グリッド (数え物は 0.25) まで残して丸める。
   const displayAmountValue = isAltMode && altAmountSpec
-    ? Math.round((amountValue / altAmountSpec.gramsPerUnit) * 4) / 4
+    ? toAltAmount(altAmountSpec, amountValue)
     : amountValue;
 
   // 量チップ「いつもの」(PRD §6.5.1)。主単位表示のときだけ出す (g⇔個 の表示切替中は
@@ -455,13 +507,8 @@ export function IdentityLogSheet() {
   );
 
   const handleSelectAmountChip = useCallback((value: number) => {
-    setAmountValue(isAltMode && altAmountSpec ? value * altAmountSpec.gramsPerUnit : value);
+    setAmountValue(isAltMode && altAmountSpec ? toPrimaryAmount(altAmountSpec, value) : value);
   }, [isAltMode, altAmountSpec]);
-
-  const handleToggleAmountMode = useCallback(() => {
-    if (!altAmountSpec) return;
-    setAmountModeAlt((prev) => !prev);
-  }, [altAmountSpec]);
 
   const amountConfig = useMemo(
     () => (activeAmountSpec ? buildIdentityAmountEditConfig(activeAmountSpec, uiLanguage) : null),
@@ -473,7 +520,8 @@ export function IdentityLogSheet() {
     const ref = resolveAddonRef(refId);
     if (!ref) return;
     const refType: 'identity' | 'addon' = ref.type === 'addon' ? 'addon' : 'identity';
-    const next = Math.min(Math.max(units, 0), MAX_ADDON_UNITS);
+    // 上限は各 UI (CountChip=4 / CountRow=20) が持つ。ここは大きい方で守るだけ
+    const next = Math.min(Math.max(units, 0), MAX_COUNTED_UNITS);
     setAddons((prev) => {
       const rest = prev.filter((a) => a.refId !== refId);
       if (next === 0) return rest;
@@ -491,14 +539,15 @@ export function IdentityLogSheet() {
         originIdentityId: origin.id,
         attributeKey,
         styleKey,
-        amountValue: amountValue > 0 ? amountValue : undefined,
+        // 数えて入れる食品は、量 = 中身の合計数 (保存・表示用。計算は中身の合計)
+        amountValue: countedSpec ? (countedTotal > 0 ? countedTotal : undefined) : amountValue > 0 ? amountValue : undefined,
         addons,
       });
     } catch (error) {
       console.log('[IdentityLogSheet] resolveLog failed', error);
       return null;
     }
-  }, [origin, attributeKey, styleKey, amountValue, addons]);
+  }, [origin, attributeKey, styleKey, amountValue, addons, countedSpec, countedTotal]);
 
   const handleSave = useCallback(async () => {
     if (!resolved) return;
@@ -532,7 +581,7 @@ export function IdentityLogSheet() {
       initialValue: displayAmountValue,
       testID: 'ils-amount-dialog',
       onDone: (next) => {
-        if (next !== null) setAmountValue(isAltMode && altAmountSpec ? next * altAmountSpec.gramsPerUnit : next);
+        if (next !== null) setAmountValue(isAltMode && altAmountSpec ? toPrimaryAmount(altAmountSpec, next) : next);
       },
     });
   }, [amountConfig, displayAmountValue, isAltMode, altAmountSpec]);
@@ -543,12 +592,12 @@ export function IdentityLogSheet() {
     const next = direction === 'up'
       ? incrementBy(displayAmountValue, amountConfig)
       : decrementBy(displayAmountValue, amountConfig);
-    setAmountValue(isAltMode && altAmountSpec ? next * altAmountSpec.gramsPerUnit : next);
+    setAmountValue(isAltMode && altAmountSpec ? toPrimaryAmount(altAmountSpec, next) : next);
   }, [amountConfig, displayAmountValue, isAltMode, altAmountSpec]);
   const atAmountMin = !amountConfig || displayAmountValue <= amountConfig.min;
   const atAmountMax = !amountConfig || displayAmountValue >= amountConfig.max;
 
-  const canSave = !!resolved && resolved.totalMacro.kcal > 0;
+  const canSave = !!resolved && resolved.totalMacro.kcal > 0 && (!countedSpec || countedTotal > 0);
 
   // 種類連動のトッピング既定リスト。振替が発生している場合は振替先 Identity の
   // トッピング (例: 唐揚げ=レモン/マヨ) を表示する。選択中の Add-on は (既定外でも)
@@ -714,21 +763,75 @@ export function IdentityLogSheet() {
             .duration(duration.medium)
             .reduceMotion(ReduceMotion.System)}
         >
-          {/* Attribute */}
+          {/* Attribute。種類が多い食品 (揚げもの単品・中華おかず) は、1段目にまとまり・2段目に中身の種類 */}
           {origin.attributes && origin.attributes.length > 0 ? (
             <Section title={tr('identityLog.sections.type')}>
-              <ChipRow>
-                {origin.attributes.map((opt) => (
-                  <Chip
-                    key={opt.key}
-                    label={opt.label}
-                    selected={attributeKey === opt.key}
-                    onPress={() => handleSelectAttribute(opt.key)}
-                    size="compact"
-                    testID={`ils-attr-${opt.key}`}
-                  />
-                ))}
-              </ChipRow>
+              {origin.attributeGroups ? (
+                (() => {
+                  const groups = origin.attributeGroups;
+                  const activeGroup = groups.find((g) => !!attributeKey && g.attributeKeys.includes(attributeKey)) ?? groups[0];
+                  const members = activeGroup.attributeKeys
+                    .map((k) => origin.attributes?.find((a) => a.key === k))
+                    .filter((a): a is NonNullable<typeof a> => !!a);
+                  return (
+                    <>
+                      <ChipRow>
+                        {groups.map((g) => (
+                          <Chip
+                            key={g.key}
+                            label={g.label}
+                            selected={g.key === activeGroup.key}
+                            // まとまりを選んだら、その先頭 (= そのまとまりの代表) の種類にする
+                            onPress={() => {
+                              if (g.key !== activeGroup.key) handleSelectAttribute(g.attributeKeys[0]);
+                            }}
+                            size="compact"
+                            testID={`ils-attr-group-${g.key}`}
+                          />
+                        ))}
+                      </ChipRow>
+                      {members.length > 1 ? (
+                        <View>
+                          {/* 1段目 (まとまり) と2段目 (中身) の境目。装飾の線なので border.subtle の hairline */}
+                          <View
+                            style={{
+                              height: StyleSheet.hairlineWidth,
+                              backgroundColor: t.colors.border.subtle,
+                              marginVertical: t.spacing['3'],
+                            }}
+                            testID="ils-attr-group-divider"
+                          />
+                          <ChipRow>
+                            {members.map((opt) => (
+                              <Chip
+                                key={opt.key}
+                                label={opt.label}
+                                selected={attributeKey === opt.key}
+                                onPress={() => handleSelectAttribute(opt.key)}
+                                size="compact"
+                                testID={`ils-attr-${opt.key}`}
+                              />
+                            ))}
+                          </ChipRow>
+                        </View>
+                      ) : null}
+                    </>
+                  );
+                })()
+              ) : (
+                <ChipRow>
+                  {origin.attributes.map((opt) => (
+                    <Chip
+                      key={opt.key}
+                      label={opt.label}
+                      selected={attributeKey === opt.key}
+                      onPress={() => handleSelectAttribute(opt.key)}
+                      size="compact"
+                      testID={`ils-attr-${opt.key}`}
+                    />
+                  ))}
+                </ChipRow>
+              )}
             </Section>
           ) : null}
 
@@ -757,13 +860,67 @@ export function IdentityLogSheet() {
             </Section>
           ) : null}
 
+          {/* 中身を数えて入れる食品 (焼鳥・おでん): 量・トッピングの代わりに「− n ＋」の行 */}
+          {countedSpec ? (
+            <Section title={countedSpec.label}>
+              {/* 案内は行より先に置く (行が多いと、下に置いた案内はスクロールしないと見えない) */}
+              {countedSpec.hint ? (
+                <Body size="sm" tone="secondary" style={{ marginBottom: t.spacing['3'] }} testID="ils-count-hint">
+                  {countedSpec.hint}
+                </Body>
+              ) : null}
+              <View style={{ gap: t.spacing['2'] }}>
+                {countedSpec.addonIds.map((aid) => {
+                  const ref = resolveAddonRef(aid);
+                  const units = addons.find((a) => a.refId === aid)?.units ?? 0;
+                  return (
+                    <CountRow
+                      key={aid}
+                      label={getAddonLabel(aid)}
+                      description={ref?.type === 'addon' ? ref.data.description : undefined}
+                      count={units}
+                      max={MAX_COUNTED_UNITS}
+                      onChange={(n) => setAddonUnits(aid, n)}
+                      decreaseA11yLabel={tr('amountEdit.decreaseA11y')}
+                      increaseA11yLabel={tr('amountEdit.increaseA11y')}
+                      testID={`ils-count-${aid}`}
+                    />
+                  );
+                })}
+              </View>
+            </Section>
+          ) : null}
+
           {/* Amount (振替先があればその実効 spec を使う) */}
-          {(() => {
+          {countedSpec ? null : (() => {
             const amt = activeAmountSpec ?? getEffectiveAmountSpec(origin, attributeKey);
-            const amtUnitLabel = amt.unitLabel ?? UNIT_LABELS[uiLanguage][amt.unit];
+            const amtUnitLabel = amt.unitLabel ?? getUnitLabel(amt.unit, uiLanguage, displayAmountValue);
             const amountRefIdentity = amountBasis?.identity ?? origin;
-            const toggleLabel = isAltMode ? tr('identityLog.switchToG') : tr('identityLog.switchToCount');
-            const visibleUsual = isAltMode ? undefined : usualAmount;
+            const primarySpec = effectiveAmount ?? getEffectiveAmountSpec(origin, attributeKey);
+            // 量の単位の切り替え (個⇔g・枚⇔g・ゆで前⇔ゆで後) は、どれも2つが並ぶ同じトグルで出す。
+            // 並び: 重さの状態は「ゆで前」が左 (代替の1が主単位の1より多い = 代替がゆで前)。単位は数える単位が左、g が右
+            const isStatePair = !!(altAmountSpec?.stateLabel && primarySpec.stateLabel);
+            const altFirst = altAmountSpec
+              ? altAmountSpec.anchors
+                ? true
+                : isStatePair
+                ? altAmountSpec.gramsPerUnit > 1
+                : altAmountSpec.unit !== 'g'
+              : false;
+            const unitToggle = altAmountSpec
+              ? (altFirst ? (['alt', 'primary'] as const) : (['primary', 'alt'] as const)).map((key) => {
+                  const spec = key === 'alt' ? altAmountSpec : primarySpec;
+                  return { key, label: (isStatePair ? spec.stateLabel : undefined) ?? spec.unitLabel ?? UNIT_LABELS[uiLanguage][spec.unit] };
+                })
+              : null;
+            // 重さの状態はトグルが示すので、数字の横の単位は g だけにする (記録の一覧は「80g ゆで前」のまま)
+            const stepperUnitLabel = isStatePair ? UNIT_LABELS[uiLanguage][amt.unit] : amtUnitLabel;
+            // 「いつもの」は主単位の量。oz 表示では換算して出し、押したら元の量をそのまま使う
+            const visibleUsual = !isAltMode
+              ? usualAmount
+              : altAmountSpec?.anchors && usualAmount !== undefined
+                ? toAltAmount(altAmountSpec, usualAmount)
+                : undefined;
             const hasChipRow = (amt.chips && amt.chips.length > 0) || visibleUsual !== undefined || !!altAmountSpec;
             return (
           <Section title={tr('identityLog.sections.amount')}>
@@ -775,14 +932,14 @@ export function IdentityLogSheet() {
                       key="usual"
                       label={tr('identityLog.usualAmount')}
                       selected={displayAmountValue === c.value}
-                      onPress={() => handleSelectAmountChip(c.value)}
+                      onPress={() => (isAltMode && usualAmount !== undefined ? setAmountValue(usualAmount) : handleSelectAmountChip(c.value))}
                       size="compact"
                       testID="ils-amount-usual"
                     />
                   ) : (
                     <Chip
                       key={`${c.label}-${c.value}`}
-                      label={chipDisplayLabel(c.label, amtUnitLabel)}
+                      label={chipDisplayLabel(c.label, amt.unitLabel, amt.unit, uiLanguage)}
                       selected={displayAmountValue === c.value}
                       onPress={() => handleSelectAmountChip(c.value)}
                       size="compact"
@@ -790,24 +947,25 @@ export function IdentityLogSheet() {
                     />
                   ),
                 )}
-                {altAmountSpec ? (
-                  <Pressable
-                    onPress={handleToggleAmountMode}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={toggleLabel}
+                {/* 単位の切り替えは量のチップと同じ行の右端 (行を増やさない) */}
+                {unitToggle ? (
+                  <SegmentedControl
+                    options={unitToggle}
+                    value={isAltMode ? 'alt' : 'primary'}
+                    onChange={(key) => setAmountModeAlt(key === 'alt')}
+                    height={32}
+                    padding={2}
+                    fontSize={t.typography.fontSize.sm}
+                    style={{ width: 128, marginLeft: 'auto', alignSelf: 'center' }}
                     testID="ils-amount-mode-toggle"
-                    style={{ justifyContent: 'center', paddingHorizontal: t.spacing['2'] }}
-                  >
-                    <Label size="sm" tone="link">{toggleLabel}</Label>
-                  </Pressable>
+                  />
                 ) : null}
               </ChipRow>
             ) : null}
             {/* [ 値 (タップでキーボード入力) ]  [−][＋] (My食品の記録シートと共通。components/AmountStepperRow.tsx) */}
             <AmountStepperRow
               value={displayAmountValue}
-              unitLabel={amtUnitLabel}
+              unitLabel={stepperUnitLabel}
               onPressValue={openAmountSheet}
               onStep={stepAmount}
               atMin={atAmountMin}
@@ -822,12 +980,18 @@ export function IdentityLogSheet() {
                 {tr('identityLog.amountRefPrefix')}: {amountRefIdentity.referenceDescription}
               </Caption>
             ) : null}
+            {/* 種類ごとの説明 (例: 青魚 → 鮭・サバ・ぶり…)。量の下、上の基準量の説明と同じ位置に出す */}
+            {origin.attributes?.find((a) => a.key === attributeKey)?.description ? (
+              <Body size="sm" tone="secondary" style={{ marginTop: t.spacing['2'] }} testID="ils-attr-description">
+                {origin.attributes.find((a) => a.key === attributeKey)?.description}
+              </Body>
+            ) : null}
           </Section>
             );
           })()}
 
           {/* Add-ons */}
-          {visibleAddonIds.length > 0 ? (
+          {!countedSpec && visibleAddonIds.length > 0 ? (
             <Section title={tr('identityLog.sections.topping')}>
               <ChipRow>
                 {visibleAddonIds.map((aid) => {

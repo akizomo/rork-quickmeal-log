@@ -1,7 +1,14 @@
 import type { AppSettings } from '@/types/nutrition';
-import { INTRO_VERSION } from '@/constants/onboarding';
+import { INTRO_VERSION, ONBOARDING_FLOW_VERSION } from '@/constants/onboarding';
 
-export type InitialRoute = 'home' | 'intro' | 'onboarding' | 'paywall' | 'health-connect';
+export type InitialRoute =
+  | 'home'
+  | 'intro'
+  | 'onboarding'
+  | 'health-connect'
+  | 'trial-intro'
+  | 'trial-reminder'
+  | 'paywall';
 
 /**
  * 起動直後のリダイレクト先を決定する純粋関数。
@@ -9,13 +16,14 @@ export type InitialRoute = 'home' | 'intro' | 'onboarding' | 'paywall' | 'health
  * 不変条件:
  *   - onboardingCompleted=true のユーザーは intro を二度と見ない
  *     (INTRO_VERSION が bump されても影響を受けない)
- *   - 新規ユーザーは intro → onboarding → paywall → health-connect → home の順で進む
- *   - **強制課金型** (PRD §6.1): 未課金/未トライアルのユーザーは毎回 paywall に戻される。
+ *   - 新規ユーザーは intro → onboarding → health-connect → trial-intro → trial-reminder
+ *     → paywall → home の順で進む (PRD §5)。途中でやめた人は、まだ通っていない最初の画面から再開する
+ *   - **強制課金型** (PRD §6.1): 未課金/未トライアルのユーザーは home に到達できない
  *   - RC が 'trialing'/'active' を返す = サブスク登録あり → ペイウォールへ蹴らない。
  *     ローカル時刻ベースで満了に見えても RC の判定を優先する
  *     (RC 遅延でも登録があるユーザーをロックアウトしない)。
- *   - **ヘルス連携誘導**: ペイウォール突破後、初回のみ /health-connect を表示。
- *     連携/スキップ後 `healthConnectSeenAtISO` が立ち、以後はホーム直行。
+ *   - **この流れになる前に登録を終えた人** (onboardingFlowVersion が未設定) の挙動は変えない:
+ *     未課金は paywall、課金済みで未表示なら health-connect を一度だけ、ほかは home。
  */
 export function decideInitialRoute(settings: AppSettings): InitialRoute {
   const onboardingDone = settings.onboardingCompleted === true;
@@ -27,13 +35,20 @@ export function decideInitialRoute(settings: AppSettings): InitialRoute {
     return 'onboarding';
   }
 
-  // 強制課金: trialing or active 以外は必ず paywall
   const paid =
     settings.subscriptionStatus === 'active' ||
     settings.subscriptionStatus === 'trialing';
-  if (!paid) return 'paywall';
+  const currentFlow = (settings.onboardingFlowVersion ?? 0) >= ONBOARDING_FLOW_VERSION;
 
-  // ペイウォール突破後の初回のみヘルス連携誘導を挟む
+  if (!paid) {
+    // 一度でも課金 (購入・復元) を通った人は、案内を繰り返さずペイウォールへ
+    if (!currentFlow || settings.paywallSeenAtISO) return 'paywall';
+    if (!settings.healthConnectSeenAtISO) return 'health-connect';
+    if (!settings.trialIntroSeenAtISO) return 'trial-intro';
+    if (!settings.trialReminderSeenAtISO) return 'trial-reminder';
+    return 'paywall';
+  }
+
   if (!settings.healthConnectSeenAtISO) return 'health-connect';
 
   return 'home';

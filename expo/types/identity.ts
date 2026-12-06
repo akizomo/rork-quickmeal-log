@@ -45,10 +45,10 @@ export type DishBucketKey =
   | 'misc_dish'         // おかず・単品
   | 'meal_soup'         // 定食・鍋・汁
   // ── US (locale: 'en-US') — Phase 2 data (docs/US-food-db-design.md §3) ──
-  | 'burger_sandwich'   // Burgers & Sandwiches
+  | 'burger_sandwich'   // Burgers & Subs
   | 'pizza_pasta'       // Pizza & Pasta
   | 'chicken'           // Chicken
-  | 'mexican'           // Mexican & Tex-Mex
+  | 'mexican'           // Mexican
   | 'american_plate'    // American Plates
   | 'soup_stew'         // Soups, Stews & Chili
   | 'bowl_salad'        // Bowls & Salads
@@ -129,6 +129,40 @@ export type MacroFactor = Partial<Record<keyof Macro, number>>;
  */
 export type MacroDelta = Macro;
 
+/**
+ * 中身を数えて入れる食品 (焼鳥の串・おでんの具)。指定があると記録シートは「量」と
+ * 「トッピング」の欄を出さず、`addonIds` の Add-on を「− n ＋」の行 (CountRow) で数える。
+ * 記録は数えた中身の合計で、本体 (Identity / 種類) のマクロは使わない (0 として扱う)。
+ * 量 (amountValue) には中身の合計数を入れ、単位は量の spec (本・個) をそのまま使う。
+ */
+export interface CountedSpec {
+  /** 行のまとまりの見出し (「串」「具」)。 */
+  label: string;
+  /** 数える中身 (Add-on ID)。並び順がそのまま行の順。 */
+  addonIds: string[];
+  /** 行の下に出す一言 (「迷ったら、脂の多さで近いほうへ」など)。 */
+  hint?: string;
+  /**
+   * この指定より前の記録 (中身を持たず、量だけで記録したもの) を編集で開いたとき、
+   * その量をどの中身の数として開くか。旧ログの既定値に一番近い中身を指す。
+   */
+  legacyAddonId?: string;
+  /**
+   * 数える形より前に、個別の Add-on (ちくわ・卵…) で記録したものを編集で開いたとき、
+   * どの中身として開くか (旧 Add-on ID → 中身の Add-on ID)。
+   */
+  legacyAddonMap?: Record<string, string>;
+}
+
+/** 種類のまとまり ({@link Identity.attributeGroups})。 */
+export interface AttributeGroup {
+  key: string;
+  /** 1段目のチップ名 (総称)。 */
+  label: string;
+  /** このまとまりに入る種類の key。並び順がそのまま2段目の順。 */
+  attributeKeys: string[];
+}
+
 export interface AttributeOption {
   key: string;
   label: string;
@@ -185,10 +219,20 @@ export interface AttributeOption {
    * 省略時は label のみが検索対象になる。
    */
   searchTags?: string[];
+  /** この種類は中身を数えて入れる ({@link CountedSpec})。Identity 側の指定より優先する。 */
+  counted?: CountedSpec;
+  /**
+   * この種類を選んだときに種類チップの下へ出す説明。「青魚」のように総称のラベルで、
+   * どんな食品を想定しているかを伝える (例: 鮭・サバ・ぶり・いわし・さんま)。
+   * ラベルに例を並べず、ここに書く。
+   */
+  description?: string;
 }
 
 export interface AltAmountSpec {
   unit: AmountUnit;
+  /** 重さの状態の名前 (ゆで前 / ゆで後)。主単位と両方にあると、記録シートはリンクではなくトグルを出す */
+  stateLabel?: string;
   /** Default amount in the alt unit (e.g. 3 個). */
   default: number;
   unitLabel?: string;
@@ -198,6 +242,16 @@ export interface AltAmountSpec {
   step?: number;
   /** How many of the primary AmountSpec's unit (typically g) one alt unit equals. */
   gramsPerUnit: number;
+  /**
+   * 記録シートを開いたとき、こちらの単位で表示する (例: 唐揚げは保存は g、ふだんは「個」で入れる)。
+   * 保存・計算は常に主単位のまま。履歴・トーストの量の表示もこちらの単位にする (utils/log-display.ts)。
+   */
+  preferred?: boolean;
+  /**
+   * 代替単位の値と主単位の量の対応 (4 oz = 113g)。換算が割り切れない単位で指定し、チップの量がずれないようにする
+   * (utils/alt-amount.ts)。指定があるものは、記録シートのトグルでこの単位を左に置く。
+   */
+  anchors?: readonly { value: number; primary: number }[];
 }
 
 export interface StyleOption {
@@ -247,6 +301,8 @@ export interface BrandChip {
 
 export interface AmountSpec {
   unit: AmountUnit;
+  /** 重さの状態の名前 (ゆで前 / ゆで後)。代替の単位と対でトグルに出す */
+  stateLabel?: string;
   /** Default amount used when the user taps without adjusting. */
   default: number;
   /**
@@ -385,6 +441,23 @@ export interface Identity {
    */
   quickTapDisabled?: boolean;
 
+  /** 中身を数えて入れる ({@link CountedSpec})。種類側に指定があればそちらを使う。 */
+  counted?: CountedSpec;
+
+  /**
+   * 種類を持たない食品の代替の量単位 (クッキーの「枚」)。種類があるときは AttributeOption.altAmount を使う。
+   * 種類が量を上書きしている (amount を持つ) ときは、その種類には効かない。
+   */
+  altAmount?: AltAmountSpec;
+
+  /**
+   * 種類が多い食品 (揚げもの単品) の、種類のまとまり。指定があると記録シートは
+   * 1段目にまとまり (鶏の揚げもの / カツ・コロッケ…)、その下の2段目に中身の種類を出す。
+   * 見せ方だけの層で、記録・計算・検索は従来どおり種類 (attrKey) 単位。
+   * すべての種類がちょうど1つのまとまりに入る (bucket-config.test.ts で検査)。
+   */
+  attributeGroups?: AttributeGroup[];
+
   /**
    * Human-readable hint shown near the amount input describing what the
    * default amount represents (e.g., "1人前 ≒ 麺250g + トマトソース").
@@ -464,6 +537,8 @@ export interface Addon {
   /** UI shorthand, e.g. "大さじ1", "5g". */
   unitLabel: string;
   addedMacro: Macro;
+  /** 数える行 (CountedSpec) で名前の下に出す例 (「もも・ねぎま・つくねなど」)。 */
+  description?: string;
   /** Whitelist of Identity IDs that allow this Addon. */
   allowedIdentityIds: string[];
 }

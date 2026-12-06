@@ -119,7 +119,10 @@ export default function SettingsRoute() {
 
             {/* §言語 / Language */}
             <View style={styles.section}>
-              <SettingsSectionLabel>{`${t('settings.language.title')} / Language`}</SettingsSectionLabel>
+              {/* 言語が分からなくても見つけられるよう英語を併記する。見出し自体が英語のときは重ねない */}
+              <SettingsSectionLabel>
+                {t('settings.language.title') === 'Language' ? 'Language' : `${t('settings.language.title')} / Language`}
+              </SettingsSectionLabel>
               <SettingsListCard>
                 {LANGUAGE_OPTIONS.map((option, i) => {
                   const selected = uiLanguage === option.key;

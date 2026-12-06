@@ -18,6 +18,47 @@ import { Addon } from '@/types/identity';
 // ---------------------------------------------------------------------------
 
 export const US_PURE_ADDONS: Addon[] = [
+  // add-ins for coffee and tea (IA spec §1.6.2)
+  {
+    id: 'us_drink_sugar',
+    label: 'Sugar',
+    unit: 'g',
+    unitAmount: 4,
+    unitLabel: '1 tsp',
+    description: '1 = 1 tsp (about 1 packet)',
+    addedMacro: { kcal: 16, protein: 0, fat: 0, carbs: 4 },
+    allowedIdentityIds: ['us_coffee_tea'],
+  },
+  {
+    id: 'us_drink_milk',
+    label: 'Milk',
+    unit: 'ml',
+    unitAmount: 15,
+    unitLabel: '1 tbsp',
+    description: '1 = 1 tbsp',
+    addedMacro: { kcal: 9, protein: 0.5, fat: 0.5, carbs: 0.7 },
+    allowedIdentityIds: ['us_coffee_tea'],
+  },
+  {
+    id: 'us_drink_half_half',
+    label: 'Half and Half',
+    unit: 'ml',
+    unitAmount: 15,
+    unitLabel: '1 tbsp',
+    description: '1 = 1 tbsp',
+    addedMacro: { kcal: 20, protein: 0.5, fat: 1.7, carbs: 0.6 },
+    allowedIdentityIds: ['us_coffee_tea'],
+  },
+  {
+    id: 'us_drink_creamer',
+    label: 'Flavored Creamer',
+    unit: 'ml',
+    unitAmount: 15,
+    unitLabel: '1 tbsp',
+    description: '1 = 1 tbsp',
+    addedMacro: { kcal: 38, protein: 0.1, fat: 2, carbs: 5.3 },
+    allowedIdentityIds: ['us_coffee_tea'],
+  },
   // ---- Sauces & dressings ----
   {
     id: 'us_ranch',

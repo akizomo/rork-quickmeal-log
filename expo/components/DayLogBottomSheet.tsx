@@ -4,13 +4,15 @@ import {
   Animated,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-// 一覧は gesture-handler の ScrollView を使う。標準の ScrollView だと横の指の動きも先に奪われ、行の左スワイプが始まらない
-import { Gesture, GestureDetector, ScrollView } from 'react-native-gesture-handler';
+import { Text } from '@/design-system/components/Text';
+// 一覧は標準の ScrollView を Gesture.Native で包む。gesture-handler の ScrollView は内側に別のスクロール操作を持ち、
+// 下の「引いて閉じる」と同時に動かせない (一覧が画面より長いと閉じられなくなる)
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, { Easing, FadeOutLeft, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +21,7 @@ import { SwipeToDelete } from '@/components/SwipeToDelete';
 import { Icon, IconButton, Label, MealLogCard, useTheme } from '@/design-system';
 import { useT } from '@/hooks/useT';
 import { duration, easing, spring } from '@/design-system/tokens/primitives/motion';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { fontScale, fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { radius } from '@/design-system/tokens/primitives/radius';
 import { useDayStatus } from '@/hooks/useDayStatus';
 import { useAppState } from '@/providers/app-state-provider';
@@ -343,7 +345,7 @@ export const DayLogBottomSheet = memo(
             >
               <Icon name={stage === 'peek' ? 'chevronUp' : 'chevronDown'} size={20} color={t.colors.content.secondary} />
               {stage === 'peek' ? (
-                <Label size="sm" tone="secondary" maxFontSizeMultiplier={1.3}>{tr('dayLog.cue', { count: dayLogs.length })}</Label>
+                <Label size="sm" tone="secondary" maxFontSizeMultiplier={fontScale.chrome}>{tr('dayLog.cue', { count: dayLogs.length })}</Label>
               ) : null}
             </Pressable>
           </Animated.View>

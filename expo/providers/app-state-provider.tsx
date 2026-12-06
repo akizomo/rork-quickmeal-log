@@ -13,7 +13,7 @@ import type { CustomerInfo } from 'react-native-purchases';
 import { AppSettings, BodyFatEntry, DailyActivitySummary, ExerciseLog, FoodLog, LogMode, SubscriptionStatus, UserProfile, WeightEntry } from '@/types/nutrition';
 import type { DiagnosticsData } from '@/types/diagnostics';
 import { ENTITLEMENT_ID } from '@/constants/iap';
-import { addCustomerInfoListener, getCustomerInfo, restorePurchases as iapRestore } from '@/utils/iap';
+import { addCustomerInfoListener, getCustomerInfo, refreshCustomerInfo, restorePurchases as iapRestore } from '@/utils/iap';
 import { QuickLogHistoryMap, QuickLogSelection, QuickLogTabKey } from '@/types/quick-log';
 import { formatDateKey, generateId, getDefaultModeByTime, getMealSlot, sumToday } from '@/utils/nutrition';
 import { adjustedTargetKcal, calcBaselineActiveKcal, calcExerciseGrossKcal, calcExerciseNetKcal, EXERCISE_TYPES, stepsToActiveKcal } from '@/utils/goals';
@@ -41,11 +41,16 @@ import { resolveLog, ResolveResult } from '@/utils/identity-resolver';
 import { logDraftToFoodLog } from '@/utils/identity-log-bridge';
 import { buildRegistry, getBucketDef, getIdentity } from '@/constants/identity';
 import { resolveWidgetEntryIdentityId } from '@/utils/widget-entry';
+import { ONBOARDING_FLOW_VERSION } from '@/constants/onboarding';
+import { planTrialReminder, syncTrialExpiryNotification } from '@/utils/trial-notifications';
 import { iosWidgetDrainPending, iosWidgetSyncState, toWidgetMacro } from '@/utils/ios-widget';
 import { parseWidgetLogLink } from '@/utils/widget-link';
 import { buildIosWidgetKeys } from '@/utils/ios-widget-keys';
 import { lookupLegacyIdentity } from '@/constants/identity/migration-map';
 import { applyDataMigrations, MIGRATIONS } from '@/utils/log-migrations';
+import { freshInstallSettings, resolveLocaleDefaults } from '@/utils/locale-defaults';
+import { loadPersistedState } from '@/utils/load-persisted-state';
+import { buildDemoState, demoSeedMode } from '@/utils/demo-mode';
 import type { BucketKey } from '@/types/identity';
 
 export const MAX_PAST_LOGGING_DAYS = 7;
@@ -115,32 +120,9 @@ const defaultPersistedState: PersistedState = {
   dailyActivities: [],
 };
 
-function resolveLocaleDefaults(raw: Partial<AppSettings> | undefined): {
-  uiLanguage: 'ja' | 'en-US';
-  foodRegion: 'ja' | 'en-US';
-  unitSystem: 'metric' | 'imperial';
-} {
-  // 既存ユーザー: uiLanguage/foodRegion が既に設定済み
-  if (raw?.uiLanguage && raw?.foodRegion) {
-    const unitSystem = raw.unitSystem ?? (raw.uiLanguage === 'en-US' ? 'imperial' : 'metric');
-    return { uiLanguage: raw.uiLanguage, foodRegion: raw.foodRegion, unitSystem };
-  }
-  // 旧 locale フィールドからの移行 (既存ユーザー)
-  if (raw?.locale) {
-    const unitSystem = raw.unitSystem ?? (raw.locale === 'en-US' ? 'imperial' : 'metric');
-    return { uiLanguage: raw.locale, foodRegion: raw.locale, unitSystem };
-  }
-  // 新規ユーザー: デバイスのロケールから初期値を決定
-  const [deviceLocale] = getLocales();
-  const uiLanguage = deviceLocale?.languageCode === 'ja' ? 'ja' : 'en-US';
-  const foodRegion = deviceLocale?.regionCode === 'JP' ? 'ja' : 'en-US';
-  const unitSystem = deviceLocale?.measurementSystem === 'us' ? 'imperial' : 'metric';
-  return { uiLanguage, foodRegion, unitSystem };
-}
-
 function migrateSettings(raw: Partial<AppSettings> | undefined): AppSettings {
   const base = { ...defaultSettings, ...(raw ?? {}) };
-  const { uiLanguage, foodRegion, unitSystem } = resolveLocaleDefaults(raw);
+  const { uiLanguage, foodRegion, unitSystem } = resolveLocaleDefaults(raw, getLocales()[0]);
   return {
     ...base,
     uiLanguage,
@@ -158,6 +140,9 @@ function migrateSettings(raw: Partial<AppSettings> | undefined): AppSettings {
     onboardingCompletedAtISO: raw?.onboardingCompletedAtISO ?? null,
     paywallSeenAtISO: raw?.paywallSeenAtISO ?? null,
     healthConnectSeenAtISO: raw?.healthConnectSeenAtISO ?? null,
+    onboardingFlowVersion: raw?.onboardingFlowVersion ?? null,
+    trialIntroSeenAtISO: raw?.trialIntroSeenAtISO ?? null,
+    trialReminderSeenAtISO: raw?.trialReminderSeenAtISO ?? null,
     homeTourPending: raw?.homeTourPending ?? false,
     lastHealthSyncAtISO: raw?.lastHealthSyncAtISO ?? null,
     quickLogHistory: castHistoryMap(raw?.quickLogHistory),
@@ -257,19 +242,24 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     queryKey: ['quiet-nutrition-state'],
     queryFn: async () => {
       console.log('[app-state] Loading persisted state');
-      const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        // 新規インストール: 保存済みの記録が無いので、これまでの移行は「適用済み」として始める。
-        // 印を付けないと、新しい DB 仕様で記録した値が、次回起動で旧仕様として二重に換算される。
-        return {
-          ...defaultPersistedState,
-          settings: { ...defaultPersistedState.settings, appliedMigrations: MIGRATIONS.map((m) => m.id) },
-        };
+      // 広告収録用のデモデータ。DEBUG ビルド + 起動引数 -hachibuDemoSeed のときだけ (utils/demo-mode.ts)。
+      if (__DEV__) {
+        const demoMode = demoSeedMode();
+        if (demoMode) {
+          const demo = buildDemoState(demoMode, migrateSettings(undefined));
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(demo));
+        }
       }
-
-      try {
-        const parsed = JSON.parse(raw) as Partial<PersistedState>;
-        const loaded: PersistedState = {
+      // 失敗しても保存済みの記録を失わない読み込み (utils/load-persisted-state.ts)。
+      return loadPersistedState<PersistedState>({
+        storage: AsyncStorage,
+        key: STORAGE_KEY,
+        // 新規インストール: 初回起動から端末のロケールで表示する (utils/locale-defaults.ts)。
+        fresh: () => ({
+          ...defaultPersistedState,
+          settings: freshInstallSettings(defaultSettings, getLocales()[0], MIGRATIONS.map((m) => m.id)),
+        }),
+        normalize: (parsed) => ({
           profile: migrateProfile(parsed.profile),
           logs: parsed.logs ?? [],
           settings: migrateSettings(parsed.settings),
@@ -277,31 +267,22 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
           bodyFatEntries: parsed.bodyFatEntries ?? defaultBodyFatEntries,
           exerciseLogs: parsed.exerciseLogs ?? [],
           dailyActivities: parsed.dailyActivities ?? [],
-        };
+        }),
         // 保存済みの記録・履歴の「量」を、DB の単位修正に合わせて換算する (utils/log-migrations.ts)。
-        // 換算は1回だけが前提なので、適用したら**ここで直ちに永続化**する。メモリ上だけで済ませると、
-        // 次の保存より前にアプリが落ちたとき、次回起動で同じ換算を二重に掛けてしまう。
-        const { state: migrated, changed } = applyDataMigrations(loaded);
-        if (changed) {
-          try {
-            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
-            console.log('[app-state] Applied data migrations', migrated.settings.appliedMigrations);
-          } catch (persistError) {
-            // 書けなかった場合も記録は失わない (旧データが未適用のまま残るので、次回起動でやり直せる。
-            // メモリ上の移行済み状態は、次の通常の保存で印つきで書き込まれる)。
-            console.log('[app-state] Failed to persist data migrations', persistError);
-          }
-        }
-        return migrated;
-      } catch (error) {
-        console.log('[app-state] Failed to parse persisted state', error);
-        return defaultPersistedState;
-      }
+        migrate: (loaded) => applyDataMigrations(loaded),
+      });
     },
   });
 
+  // 読み込みが終わる前 (失敗したままの場合を含む) は保存しない。初期値で記録を上書きしてしまう。
+  const canPersistRef = useRef(false);
+
   const persistMutation = useMutation({
     mutationFn: async (nextState: PersistedState) => {
+      if (!canPersistRef.current) {
+        console.log('[app-state] Skipped persisting before hydration');
+        return nextState;
+      }
       console.log('[app-state] Persisting state', {
         logs: nextState.logs.length,
         weights: nextState.weights.length,
@@ -317,6 +298,7 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     }
 
     console.log('[app-state] Hydrating state from storage');
+    canPersistRef.current = true;
     setProfile(persistedQuery.data.profile);
     setSettings(persistedQuery.data.settings);
     setWeights(persistedQuery.data.weights);
@@ -359,12 +341,16 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [persistedQuery.data]);
 
+  // ストアから最後に受け取った購入状態。終了前の通知の予約・取り消しに使う
+  const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
+
   // Subscribe to RevenueCat customer info updates and sync subscriptionStatus
   useEffect(() => {
     let mounted = true;
 
     const sync = (info: CustomerInfo | null) => {
       if (!mounted || !info) return;
+      setCustomerInfo(info);
       const next = mapCustomerInfoToStatus(info);
       const trialEndsAtISO = trialEndsAtFromCustomerInfo(info);
       setSettings((current) => {
@@ -408,11 +394,26 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
 
     getCustomerInfo().then(sync).catch(() => undefined);
     const unsub = addCustomerInfoListener((info) => sync(info));
+    // ストアの設定で解約して戻ってきた場合に備え、前面に出るたびに取り直す
+    const appState = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refreshCustomerInfo().then(sync).catch(() => undefined);
+    });
     return () => {
       mounted = false;
+      appState.remove();
       unsub();
     };
   }, []);
+
+  // 無料期間の終了前の通知を、ストアの状態に合わせる (終了日で予約し直す / 解約していたら取り消す)
+  useEffect(() => {
+    if (!isHydrated || !customerInfo) return;
+    const plan = planTrialReminder(
+      customerInfo.entitlements.active[ENTITLEMENT_ID] ?? null,
+      mapCustomerInfoToStatus(customerInfo) === 'expired',
+    );
+    void syncTrialExpiryNotification(plan, settings.uiLanguage ?? 'ja');
+  }, [isHydrated, customerInfo, settings.uiLanguage]);
 
   const persist = useCallback(
     (
@@ -993,6 +994,18 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     persist(profile, logs, next, weights, bodyFatEntries);
   }, [bodyFatEntries, logs, persist, profile, settings, weights]);
 
+  const markTrialIntroSeen = useCallback(() => {
+    const next: AppSettings = { ...settings, trialIntroSeenAtISO: new Date().toISOString() };
+    setSettings(next);
+    persist(profile, logs, next, weights, bodyFatEntries);
+  }, [bodyFatEntries, logs, persist, profile, settings, weights]);
+
+  const markTrialReminderSeen = useCallback(() => {
+    const next: AppSettings = { ...settings, trialReminderSeenAtISO: new Date().toISOString() };
+    setSettings(next);
+    persist(profile, logs, next, weights, bodyFatEntries);
+  }, [bodyFatEntries, logs, persist, profile, settings, weights]);
+
   const startTrial = useCallback(() => {
     const startedAtISO = new Date().toISOString();
     const next: AppSettings = {
@@ -1063,6 +1076,8 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
       onboardingCompletedAtISO: settings.onboardingCompletedAtISO ?? new Date().toISOString(),
       // 初めて登録を終えた人にだけ、ホームで操作の案内を1回出す
       homeTourPending: settings.onboardingCompleted ? settings.homeTourPending : true,
+      // この版で初めて登録を終えた人だけが、ペイウォール前の案内 (ヘルス連携 → 無料期間) を通る
+      onboardingFlowVersion: settings.onboardingCompleted ? settings.onboardingFlowVersion : ONBOARDING_FLOW_VERSION,
     };
     setSettings(next);
     persist(profile, logs, next, weights, bodyFatEntries);
@@ -1079,6 +1094,9 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
       paywallSeenAtISO: null,
       onboardingCompletedAtISO: null,
       healthConnectSeenAtISO: null,
+      onboardingFlowVersion: null,
+      trialIntroSeenAtISO: null,
+      trialReminderSeenAtISO: null,
       subscriptionStatus: 'none',
       trialStartedAtISO: null,
       trialEndsAtISO: null,
@@ -1571,6 +1589,7 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
   // 押した時刻の日に入れる (アプリを開いたのが翌日でも、ホームで過去の日を表示中でも、押した日の記録にする)。
   // ただし遡って記録できるのは7日前まで (PRD §6.7.2) なので、それより古いものは今に寄せる。
   const drainWidgetQueues = useCallback(() => {
+    if (!canPersistRef.current) return;
     const record = (entries: { categoryId: string; timestamp: number }[]) => {
       if (entries.length === 0) return;
       const { foodRegion, uiLanguage } = foodRegionRef.current;
@@ -1624,6 +1643,8 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
       refreshToday();
+      // 読み込み前に drain すると、保存できないままキューだけが空になる。次の復帰まで残す。
+      if (!canPersistRef.current) return;
       drainWidgetQueuesRef.current();
     });
     let timer: ReturnType<typeof setTimeout>;
@@ -1923,6 +1944,8 @@ export const [AppStateProvider, useAppState] = createContextHook(() => {
     markIntroSeen,
     markPaywallSeen,
     markHealthConnectSeen,
+    markTrialIntroSeen,
+    markTrialReminderSeen,
     completePurchase,
     startTrial,
     restorePurchase,

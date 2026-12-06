@@ -58,10 +58,10 @@ export const DISH_BUCKETS: BucketDef[] = [
 ];
 
 export const US_DISH_BUCKETS: BucketDef[] = [
-  { key: 'burger_sandwich', tab: 'dish', label: 'Burgers & Sandwiches', shortLabel: 'Burger', emoji: '🍔', locale: 'en-US' },
+  { key: 'burger_sandwich', tab: 'dish', label: 'Burgers & Subs',   shortLabel: 'Burger', emoji: '🍔', locale: 'en-US' },
   { key: 'pizza_pasta',     tab: 'dish', label: 'Pizza & Pasta',        shortLabel: 'Pizza',  emoji: '🍕', locale: 'en-US', quickTapDisabled: true },
   { key: 'chicken',         tab: 'dish', label: 'Chicken',              shortLabel: 'Chicken',emoji: '🍗', locale: 'en-US' },
-  { key: 'mexican',         tab: 'dish', label: 'Mexican & Tex-Mex',    shortLabel: 'Mexican',emoji: '🌮', locale: 'en-US' },
+  { key: 'mexican',         tab: 'dish', label: 'Mexican',          shortLabel: 'Mexican',emoji: '🌮', locale: 'en-US' },
   { key: 'american_plate',  tab: 'dish', label: 'American Plates',      shortLabel: 'Plates', emoji: '🥩', locale: 'en-US', quickTapDisabled: true },
   { key: 'soup_stew',       tab: 'dish', label: 'Soups & Stews',        shortLabel: 'Soups',  emoji: '🍲', locale: 'en-US' },
   { key: 'bowl_salad',      tab: 'dish', label: 'Bowls & Salads',       shortLabel: 'Bowls',  emoji: '🥗', locale: 'en-US' },
@@ -173,6 +173,16 @@ export function getIdentitiesInBucket(bucket: BucketKey): Identity[] {
 
 export function getBucketDef(bucket: BucketKey): BucketDef | undefined {
   return ALL_BUCKETS.find((b) => b.key === bucket);
+}
+
+/**
+ * 画面に出す分類。`getBucketDef` の label は食材と日本の料理では日本語なので、
+ * 名前や絵文字を見せるときはこちらを使う (英語UIで「肉魚(低脂肪)」が出ないように)。
+ */
+export function getLocalizedBucketDef(bucket: BucketKey, uiLanguage: AppLocale = 'ja'): BucketDef | undefined {
+  const def = getBucketDef(bucket);
+  if (!def || uiLanguage !== 'en-US' || !def.labelEn) return def;
+  return { ...def, label: def.labelEn, shortLabel: def.shortLabelEn ?? def.shortLabel, emoji: def.emojiEn ?? def.emoji };
 }
 
 export function isIngredientBucket(bucket: BucketKey): bucket is IngredientBucketKey {

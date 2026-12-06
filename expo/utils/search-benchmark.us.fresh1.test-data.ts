@@ -52,12 +52,12 @@ export const US_FRESH1_CORPUS: Item[] = [
     ['kefir', 'bucket:dairy_soy'], ['feta', 'bucket:dairy_soy'], ['protein powder', 'bucket:dairy_soy'], ['edamame', 'bucket:dairy_soy'],
   ]),
   ...C('produce', 'base', [
-    ['broccoli florets', 'us_broccoli'], ['romaine lettuce', 'us_salad_greens/romaine'], ['frozen veggies', 'us_mixed_veg/frozen'], ['raspberries', 'us_berries'], ['clementine', 'us_orange'], ['mixed berries', 'us_berries/mixed'], ['a banana', 'us_banana'], ]),
+    ['broccoli florets', 'us_broccoli'], ['romaine lettuce', 'us_salad_greens/romaine'], ['frozen veggies', 'us_mixed_veg'], ['raspberries', 'us_berries'], ['clementine', 'us_orange'], ['mixed berries', 'us_berries/mixed'], ['a banana', 'us_banana'], ]),
   ...C('produce', 'gap', [
     ['refried beans', 'bucket:veggies'], ['lemon', 'bucket:fruit'], ['dried fruit', 'bucket:fruit'], ['raisins', 'bucket:fruit'], ['coconut', 'bucket:fruit'],
   ]),
   ...C('fats', 'base', [
-    ['evoo', 'us_olive_oil'], ['salted butter', 'us_butter/regular'], ['mayonnaise', 'us_mayo_tbsp'], ['trail mix', 'us_nuts_mixed'], ['hummus', 'us_dip_spread/hummus'],
+    ['evoo', 'us_olive_oil'], ['salted butter', 'us_butter'], ['mayonnaise', 'us_mayo_tbsp'], ['trail mix', 'us_nuts_mixed'], ['hummus', 'us_dip_spread/hummus'],
     ['guac', 'us_dip_spread/guacamole'], ['creamy peanut butter', 'us_peanut_butter'],
   ]),
   ...C('fats', 'gap', [
@@ -81,13 +81,13 @@ export const US_FRESH1_CORPUS: Item[] = [
   ]),
   ...C('chicken', 'base', [
     ['chicken strips', 'us_tenders_nuggets'], ['popcorn chicken', 'us_tenders_nuggets'],
-    ['hot wings', 'us_wings/buffalo'], ['wings', 'us_wings'],
+    ['hot wings', 'us_wings'], ['wings', 'us_wings'],
     ['southern fried chicken', 'us_fried_chicken'],
   ]),
   ...C('chicken', 'gap', [['chicken drumstick', 'bucket:chicken'], ['chicken thighs', 'bucket:chicken']]),
   ...C('mexican', 'base', [
     ['burito', 'us_burrito'],
-    ['crunchy taco', 'us_tacos/crunchy'], ['quesadillas', 'us_quesadilla'], ['cheese quesadilla', 'us_quesadilla'], ['loaded nachos', 'us_nachos'], ['enchilada', 'us_enchiladas'],
+    ['crunchy taco', 'us_tacos'], ['quesadillas', 'us_quesadilla'], ['cheese quesadilla', 'us_quesadilla'], ['loaded nachos', 'us_nachos'], ['enchilada', 'us_enchiladas'],
     ['chicken fajitas', 'us_fajitas'], ]),
   ...C('mexican', 'gap', [['tamales', 'bucket:mexican'], ['chimichanga', 'bucket:mexican'], ['taco salad', 'bucket:mexican'], ['queso', 'bucket:mexican'], ['tostada', 'bucket:mexican']]),
   ...C('plates', 'base', [
@@ -116,7 +116,7 @@ export const US_FRESH1_CORPUS: Item[] = [
     ['chocolate chip cookies', 'us_cookies/chocolate_chip'], ['oreos', 'us_cookies/oreo'], ['vanilla ice cream', 'us_ice_cream'], ['diet coke', 'us_soda/diet'], ['sprite', 'us_soda'], ['pepsi', 'us_soda'], ['saltines', 'us_crackers_snack'], ['monster', 'us_energy_drink'], ['protein shake', 'us_smoothie/protein'],
     ['unsweetened tea', 'us_sweet_tea/unsweet'], ['white claw', 'us_hard_seltzer'], ['muffin', 'us_pastry/muffin'],
     ['croissant', 'us_pastry/croissant'], ['cinnamon roll', 'us_pastry'], ['cheesecake', 'us_dessert/cheesecake'], ['apple pie', 'us_dessert/pie'],
-    ['chocolate cake', 'us_dessert/cake'], ['glass of orange juice', 'us_juice/orange'], ['cup of coffee', 'us_coffee_drink'],
+    ['chocolate cake', 'us_dessert/cake'], ['glass of orange juice', 'us_juice/orange'], ['cup of coffee', 'us_coffee_tea'],
   ]),
   ...C('snack-drink', 'gap', [['gatorade', 'bucket:snack_drink'], ['candy', 'bucket:snack_drink'], ['chocolate bar', 'bucket:snack_drink'], ['gummy bears', 'bucket:snack_drink'],
     ['lemonade', 'bucket:snack_drink'], ['vodka soda', 'bucket:snack_drink'], ['fruit snacks', 'bucket:snack_drink'],

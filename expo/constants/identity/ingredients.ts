@@ -244,9 +244,16 @@ const BUCKET_STAPLE: Identity[] = [
   {
     id: 'okayu',
     label: 'おかゆ・雑炊',
-    searchTags: ['おかゆ', 'ぞうすい', 'かゆ'],
+    searchTags: ['おかゆ', 'かゆ'],
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 140, protein: 2.4, fat: 0.3, carbs: 33 },
+    // 種類 (2026-12-02): お茶漬けがここに着地していたが、ご飯150g+素で約260kcal とおかゆの倍近い。
+    // 雑炊は卵・具入りで約200kcal。いずれも目安で照合未実施。既定 (kayu) は旧ログ互換で従来値のまま。
+    attributes: [
+      { key: 'kayu', label: 'おかゆ', isDefault: true },
+      { key: 'zosui', label: '雑炊', searchTags: ['ぞうすい', 'おじや'], description: '卵や具の入ったもの', factor: { kcal: 1.43, protein: 2.9, fat: 10, carbs: 1.06 } },
+      { key: 'chazuke', label: 'お茶漬け', searchTags: ['おちゃづけ', '茶漬け'], description: 'ごはん1杯 + お茶漬けの素', factor: { kcal: 1.86, protein: 1.9, fat: 1.7, carbs: 1.73 } },
+    ],
     nutritionNotes: [
       { text: 'おかゆは水分が多い分、同じ一杯でもごはんより糖質は控えめになります。', source: SRC_SEIBUN },
     ],
@@ -285,9 +292,11 @@ const BUCKET_STAPLE: Identity[] = [
     amount: {
       unit: 'g',
       default: 60, step: 10,
+      // 1枚の重さは厚さで違う (8枚切45g / 6枚切60g / 4枚切90g)
       chips: [
-        { label: '1枚', value: 60 },
-        { label: '2枚', value: 120 },
+        { label: '8枚切1枚', value: 45 },
+        { label: '6枚切1枚', value: 60 },
+        { label: '4枚切1枚', value: 90 },
       ], // ナンは attribute amount override で piece 単位に切り替えるため chip 不要
     },
     attributes: [
@@ -299,6 +308,15 @@ const BUCKET_STAPLE: Identity[] = [
         key: 'bagel',
         label: 'ベーグル',
         factor: { kcal: 1.5, protein: 1.7, carbs: 1.6 },
+        amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }] },
+      },
+      // ロールパン 1個 (約30g)。八訂増補2023 01034 ロールパン 309kcal/P10.1/F9.0/C48.6 per 100g (2026-12-04 照合)。
+      // factor は食パン 60g 基準のスケール済み値。
+      {
+        key: 'roll',
+        label: 'ロールパン',
+        factor: { kcal: 0.59, protein: 0.57, fat: 1.08, carbs: 0.52 },
+        searchTags: ['バターロール', 'コッペパン'],
         amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }] },
       },
       // ナンも1枚単位。factor は食パン 60g 基準のスケール済み値。
@@ -365,9 +383,9 @@ const BUCKET_STAPLE: Identity[] = [
     ],
     amount: { unit: 'g', default: 40, step: 10, chips: [{ label: '30', value: 30 }, { label: '40', value: 40 }, { label: '50', value: 50 }] },
     attributes: [
-      { key: 'plain', label: 'プレーン', isDefault: true },
+      { key: 'plain', label: 'プレーン', isDefault: true, description: 'コーンフレーク・オールブランなど、甘くないもの' },
       { key: 'granola', label: 'グラノーラ', factor: { kcal: 1.7, fat: 5.3, carbs: 1.2 } },
-      { key: 'sweet', label: '加糖', factor: { kcal: 1.05, carbs: 1.1 } },
+      { key: 'sweet', label: '加糖', factor: { kcal: 1.05, carbs: 1.1 }, description: 'フロスト・チョコ味など、甘いもの' },
     ],
     defaultAddonIds: ['milk', 'berry_top', 'banana_slice', 'honey'],
     allowedAddonIds: ['milk', 'berry_top', 'banana_slice', 'honey', 'granola_top'],
@@ -382,7 +400,7 @@ const BUCKET_STAPLE: Identity[] = [
     nutritionNotes: [
       { text: '餅は水分が少ない分、同じ重さのごはんよりエネルギーが高くなります。見た目の量より多めに入ります。', source: SRC_SEIBUN },
     ],
-    referenceDescription: '切り餅1個≒50g / 団子は串1本(3個)が目安。たれ・あんこはトッピングで追加',
+    referenceDescription: '切り餅1個≒50g。たれ・あんこはトッピングで追加',
     amount: { unit: 'piece', default: 1 },
     attributes: [
       // 餅は Identity 既定 (きなこ/はちみつ/海苔) をそのまま使う
@@ -395,6 +413,8 @@ const BUCKET_STAPLE: Identity[] = [
         searchTags: ['だんご', 'みたらし', '串団子'],
         factor: { kcal: 0.85, carbs: 0.86 },
         defaultAddonIds: ['mitarashi_tare', 'anko', 'kinako'],
+        // 団子は「本」(串1本=3個) で数える。値は元から1本ぶん (単位の表示だけ直す)
+        amount: { unit: 'piece', default: 1, unitLabel: '本', chips: [{ label: '1本', value: 1 }, { label: '2本', value: 2 }, { label: '3本', value: 3 }] },
       },
     ],
     defaultAddonIds: ['kinako', 'honey', 'nori_furikake'],
@@ -468,8 +488,11 @@ const BUCKET_STAPLE: Identity[] = [
     searchTags: ['そば'],
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 210, protein: 5.2, fat: 0.8, carbs: 43 }, // 茹でうどん 200g
+    // 重さの状態 (IA spec §1.6.4): うどん・蕎麦は玉で買うことが多いのでゆでで開き、乾麺にも切り替えられる。
+    // そうめんは乾麺の束で量るので乾麺で開く。ゆでた後の倍率は、乾麺の重さ × 重量変化率 (うどん 2.4 / 蕎麦 2.6 / そうめん 2.7。成分表(八訂) 表12 の 01042 240% / 01130 260% / 01044 270% と照合済み 2026-12-04。noodle-weight.test.ts) × 成分表(八訂)の乾麺ゆで (01042 117 / 01130 113 / 01044 114 kcal) の熱量が、
+    // DB のゆで 200g (うどん 210 / 蕎麦 265kcal) と一致する乾麺の重さ (75g / 90g) から決めた (2026-12-03)。そうめんは乾麺 100g = ゆで 270g = 308kcal
     amount: {
-      unit: 'g',
+      unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後',
       default: 200, step: 10,
       chips: [
         { label: '1玉', value: 200 },
@@ -477,14 +500,21 @@ const BUCKET_STAPLE: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'udon', label: 'うどん', isDefault: true },
-      { key: 'soba', label: '蕎麦', factor: { kcal: 1.26, protein: 1.85, fat: 1.25, carbs: 1.21 } },
+      {
+        key: 'udon', label: 'うどん', isDefault: true,
+        altAmount: { unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前', default: 75, step: 5, gramsPerUnit: 200 / 75, chips: [{ label: '75g', value: 75 }, { label: '100g', value: 100 }] },
+      },
+      {
+        key: 'soba', label: '蕎麦', factor: { kcal: 1.26, protein: 1.85, fat: 1.25, carbs: 1.21 },
+        altAmount: { unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前', default: 90, step: 5, gramsPerUnit: 200 / 90, chips: [{ label: '90g', value: 90 }, { label: '110g', value: 110 }] },
+      },
       // 成分表(八訂)増補2023年 01044 そうめん・ひやむぎ ゆで 100g: 114kcal/P3.5/F0.4/C25.8。
       // 既定は2束 (乾麺100g ≒ ゆで270g) = 308kcal。つゆは含まない。2026-11-27 に一皿料理から移した。
       {
         key: 'somen', label: 'そうめん', searchTags: ['素麺', 'ひやむぎ', '冷やしそうめん'],
         factor: { kcal: 1.466, protein: 1.817, fat: 1.35, carbs: 1.62 },
-        amount: { unit: 'g', default: 270, step: 10, chips: [{ label: '1束', value: 135 }, { label: '2束', value: 270 }, { label: '3束', value: 405 }] },
+        amount: { unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後', default: 270, step: 10, chips: [{ label: '1束', value: 135 }, { label: '2束', value: 270 }, { label: '3束', value: 405 }] },
+        altAmount: { unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前', default: 100, step: 10, gramsPerUnit: 2.7, preferred: true, chips: [{ label: '1束', value: 50 }, { label: '2束', value: 100 }, { label: '3束', value: 150 }] },
       },
     ],
   },
@@ -494,8 +524,11 @@ const BUCKET_STAPLE: Identity[] = [
     searchTags: ['パスタ', 'スパゲティ', 'すぱげてぃ', 'マカロニ'],
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 284, protein: 10.2, fat: 1.4, carbs: 59 }, // 乾燥パスタ 80g
+    // 重さの状態 (IA spec §1.6.4): 家で量るのは乾麺なので乾麺で開き、ゆでた後の重さにも切り替えられる。
+    // ゆでると約 2.25 倍 (成分表(八訂) 表12 の 01064 重量変化率は 220%、01063 乾 347 / 01064 ゆで 150kcal の比は 2.31。その間を取る。2026-12-04 照合)。乾麺 60/80/100g がゆで 135/180/225g の切りのよい値になるようにした
+    altAmount: { unit: 'g', unitLabel: 'g ゆで後', stateLabel: 'ゆで後', default: 180, step: 10, gramsPerUnit: 80 / 180, chips: [{ label: '135g', value: 135 }, { label: '180g', value: 180 }, { label: '225g', value: 225 }] },
     amount: {
-      unit: 'g',
+      unit: 'g', unitLabel: 'g ゆで前', stateLabel: 'ゆで前',
       default: 80, step: 10,
       chips: [
         { label: '60g', value: 60 },
@@ -517,7 +550,7 @@ const BUCKET_STAPLE: Identity[] = [
     // 生めん 249kcal/100g と茹でめんの中間の値で、どちらの重さにも合っていなかった (成分表との照合で検出)。
     defaultMacro: { kcal: 160, protein: 5.9, fat: 0.7, carbs: 35 },
     amount: {
-      unit: 'g',
+      unit: 'g', unitLabel: 'g ゆで後',
       default: 120, step: 10,
       chips: [
         { label: '1玉', value: 120 },
@@ -588,7 +621,7 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
   {
     id: 'white_fish',
     label: '白身魚・赤身魚',
-    searchTags: ['しろみざかな', '白身魚', '赤身魚'],
+    searchTags: ['しろみざかな', '白身魚'],
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
     // v1.2: default 80g→100g 化 (modal-set 1食量を chicken_lean/red_meat と揃える)
     // base = タラ・カレイ・ヒラメ等の白身魚。マグロ赤身は attribute で分岐。
@@ -605,9 +638,9 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     ],
     amount: { unit: 'g', default: 100, step: 10, chips: [{ label: '1切', value: 80 }, { label: '1食', value: 100 }, { label: '2切', value: 160 }] },
     attributes: [
-      { key: 'white', label: '白身魚（タラ・カレイ等）', searchTags: ['たら', '鱈', 'かれい', '鰈', 'ひらめ', '鮃', 'たい', '鯛'], isDefault: true },
+      { key: 'white', label: '白身魚', description: 'タラ・カレイ・鯛・ひらめ・さわら・ほっけなど', searchTags: ['たら', '鱈', 'かれい', '鰈', 'ひらめ', '鮃', 'たい', '鯛'], isDefault: true },
       // ラベルに代表例を並べる (白身魚側と同じ形)。「マグロ赤身」だけだとカツオがここだと分からなかった。
-      { key: 'tuna_red', label: '赤身魚（マグロ・カツオ等）', searchTags: ['まぐろあかみ', 'マグロ赤身', 'あかみざかな', 'まぐろ', '鮪'], factor: { kcal: 1.67, protein: 1.65, fat: 2.0 } },
+      { key: 'tuna_red', label: '赤身魚', description: 'マグロ赤身・カツオなど', searchTags: ['まぐろあかみ', 'マグロ赤身', 'あかみざかな', 'まぐろ', '鮪'], factor: { kcal: 1.67, protein: 1.65, fat: 2.0 } },
     ],
     styles: [
       { key: 'raw', label: '生・刺身', isDefault: true },
@@ -877,7 +910,7 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
   {
     id: 'chicken_thigh',
     label: '鶏もも・手羽',
-    searchTags: ['とりもも', '鶏もも', '鶏もも肉', 'ももにく', 'てば', '手羽', 'てばさき', '手羽先', 'てばもと', '手羽元', 'とりかわ', '鶏皮'],
+    searchTags: ['とりもも', '鶏もも', '鶏もも肉', 'ももにく', 'とりかわ', '鶏皮'],
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
     defaultMacro: { kcal: 200, protein: 17, fat: 14, carbs: 0 },
     nutritionNotes: [
@@ -899,6 +932,14 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
       },
       // 鶏ひき肉 (八訂 11230: 171/17.5/12.0/0)。もも皮つきより脂が少ない。
       { key: 'minced', label: '鶏ひき肉', factor: { kcal: 0.855, protein: 1.029, fat: 0.857 } },
+      // 手羽は「本」で数える (2026-12-02)。2本 ≒ 可食80g、手羽先 皮つき 207kcal/100g → 約166kcal。照合未実施。
+      {
+        key: 'wing',
+        label: '手羽',
+        searchTags: ['てば', '手羽', 'てばさき', '手羽先', 'てばもと', '手羽元'],
+        factor: { kcal: 0.83, protein: 0.82, fat: 0.84 },
+        amount: { unit: 'piece', default: 2, unitLabel: '本', chips: [{ label: '1本', value: 1 }, { label: '2本', value: 2 }, { label: '3本', value: 3 }, { label: '5本', value: 5 }] },
+      },
     ],
     styles: [
       { key: 'light', label: 'あっさり', isDefault: true },
@@ -931,8 +972,8 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     ],
     amount: { unit: 'g', default: 100, step: 10, chips: [{ label: '100', value: 100 }, { label: '150', value: 150 }, { label: '200', value: 200 }] },
     attributes: [
-      { key: 'beef', label: '牛（ロース・もも等）', isDefault: true },
-      { key: 'pork', label: '豚（ロース・肩ロース等）', factor: { kcal: 0.96, protein: 1.03, fat: 0.91 } },
+      { key: 'beef', label: '牛', isDefault: true, description: 'ロース・もも・肩など' },
+      { key: 'pork', label: '豚', description: 'ロース・肩ロース・ももなど', factor: { kcal: 0.96, protein: 1.03, fat: 0.91 } },
       // ひき肉。検索の別名で牛（ロース）に着地していて、9ボタンからは選べず、記録にも名前が残らなかった。
       // 基準は豚ひき肉 (八訂 11163: 209/17.7/17.2/0.1)。牛ひき肉 (11089: 251) ・合いびきも同じ群として扱う。
       // kcal は成分表の 209 ではなく P/F/C からの逆算 225 に合わせる。209 のままだと「油あり」
@@ -997,9 +1038,9 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     id: 'fatty_fish',
     label: '脂魚',
     // 既定の種類 (鮭) を指す語は Identity に置いてよい (着地しても既定=鮭で記録される)。
-    searchTags: ['あぶらざかな', '脂魚', 'さけ', '鮭', 'しゃけ', 'あじ', '鯵'],
+    searchTags: ['あぶらざかな', '脂魚', '青魚', 'あおざかな', 'さけ', '鮭', 'しゃけ', 'あじ', '鯵', 'さば', 'サバ', '鯖', 'ぶり', '鰤', 'さんま', '秋刀魚', 'いわし', '鰯'],
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
-    quickTapDisabled: true, // Attribute 鮭/サバ/ぶり/さんま/いわし/うなぎ: kcal 130-290, F 9-24
+    quickTapDisabled: true, // Attribute 鮭・サバ等/うなぎ: kcal 200-290
     defaultMacro: { kcal: 200, protein: 20, fat: 12, carbs: 0 },
     nutritionNotes: [
       { text: '鮭などの脂がのった魚に含まれる不飽和脂肪酸は、常温でも固まりにくく、肉の脂(飽和脂肪酸)とは性質が違います。', source: SRC_SEIBUN },
@@ -1026,13 +1067,10 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     ],
     amount: { unit: 'g', default: 80, step: 10, chips: [{ label: '1切', value: 80 }, { label: '100', value: 100 }, { label: '2切', value: 160 }] },
     attributes: [
-      { key: 'salmon', label: '鮭', isDefault: true },
-      { key: 'saba', label: 'サバ', searchTags: ['さば', '鯖'], factor: { kcal: 1.0, fat: 1.17 } },
-      { key: 'buri', label: 'ぶり', searchTags: ['ぶり', '鰤'], factor: { kcal: 1.1, fat: 1.25 } },
-      // さんま (皮つき焼き) 80g ≒ 225kcal/P18.6/F18.2 (成分表(八訂) 10174: 281kcal/P23.3/F22.8 per 100g)。
-      // 以前の 290kcal (363/100g) は焼きでも生でも成分表のどの形より多かった (成分表との照合で検出)。
-      { key: 'sanma', label: 'さんま', searchTags: ['さんま', '秋刀魚'], factor: { kcal: 1.125, protein: 0.93, fat: 1.52 } },
-      { key: 'iwashi', label: 'いわし', searchTags: ['いわし', '鰯'], factor: { kcal: 0.81, fat: 0.83 } },
+      // 鮭・サバ・ぶり・いわし・さんまは 80g あたり kcal 162〜225 / F10〜18 で、種類を分けるほどの
+      // マクロの段差が無い (IA spec §1.5)。名前は searchTags / referenceDescription で探せる。
+      // 旧 saba / buri / sanma / iwashi の保存済みログは attrKey が無視され、kcal は記録時の値のまま。
+      { key: 'salmon', label: '青魚・鮭', isDefault: true, searchTags: ['鮭', 'さけ', 'しゃけ'], description: '鮭・サバ・ぶり・いわし・さんま・あじなど' },
       // 蒲焼のたれの糖質は macroDelta で足す。旧実装は `carbs: 999` を factor に
       // 置いていたが、factor は乗算なのでベース carbs: 0 に対して 0×999=0 となり
       // **C が丸ごと欠落していた** (コメントの "C handled separately" は実在せず、
@@ -1224,9 +1262,9 @@ const BUCKET_DAIRY_SOY: Identity[] = [
     id: 'cheese',
     label: 'チーズ',
     primaryHome: { tab: 'ingredient', bucket: 'dairy_soy' },
-    // プロセスチーズ 20g (スライス1枚 18g) = 63kcal/P4.5/F5.2/C0.3 (成分表(八訂) 13040: 313kcal/P22.7/F26.0/C1.3 per 100g)。
-    // 以前の 80kcal は約27%多かった。種類の値は成分表の各ナチュラルチーズ (13056/13035/13038) の20gぶんに合わせた。
-    defaultMacro: { kcal: 63, protein: 4.5, fat: 5.2, carbs: 0.3 },
+    // プロセスチーズ スライス1枚 18g = 56kcal/P4.1/F4.7/C0.2 (成分表(八訂) 13040: 313kcal/P22.7/F26.0/C1.3 per 100g)。
+    // 既定量はチップ「スライス・6P1個」にそろえた (2026-12-04、旧 20g)。種類の値は成分表の各ナチュラルチーズ (13056/13035/13038) に合わせた。
+    defaultMacro: { kcal: 56.3, protein: 4.09, fat: 4.68, carbs: 0.23 },
     nutritionNotes: [
       {
         text: 'チーズは、少しの量でもカルシウムが多い食品です。プロセスチーズには、同じ重さの牛乳の約6倍のカルシウムがあります。',
@@ -1234,12 +1272,12 @@ const BUCKET_DAIRY_SOY: Identity[] = [
         alsoSources: [H_CALCIUM],
       },
     ],
-    amount: { unit: 'g', default: 20, chips: [{ label: 'スライス1枚', value: 18 }, { label: '30', value: 30 }, { label: '50', value: 50 }] }, // スライス1枚=18g (実測値。step整合を優先せず精度維持)
+    amount: { unit: 'g', default: 18, chips: [{ label: 'スライス・6P1個', value: 18 }, { label: '30', value: 30 }, { label: '50', value: 50 }] }, // スライス1枚=18g (実測値。step整合を優先せず精度維持)
     attributes: [
       { key: 'slice', label: 'スライス・6P', isDefault: true },
-      { key: 'mozza', label: 'モッツァレラ', factor: { kcal: 0.854, protein: 0.818, fat: 0.765, carbs: 2.8 } }, // 20g ≒ 54kcal
-      { key: 'cream', label: 'クリーム', factor: { kcal: 0.994, protein: 0.364, fat: 1.269, carbs: 1.53 } }, // 20g ≒ 63kcal (旧 111kcal は約1.8倍)
-      { key: 'parmesan', label: 'パルメザン', factor: { kcal: 1.413, protein: 1.956, fat: 1.185, carbs: 1.27 } }, // 20g ≒ 89kcal
+      { key: 'mozza', label: 'モッツァレラ', factor: { kcal: 0.854, protein: 0.818, fat: 0.765, carbs: 2.8 } }, // 18g ≒ 48kcal
+      { key: 'cream', label: 'クリーム', factor: { kcal: 0.994, protein: 0.364, fat: 1.269, carbs: 1.53 } }, // 18g ≒ 56kcal
+      { key: 'parmesan', label: 'パルメザン', factor: { kcal: 1.413, protein: 1.956, fat: 1.185, carbs: 1.27 } }, // 18g ≒ 80kcal
     ],
     asAddon: {
       unit: 'g',
@@ -1322,7 +1360,8 @@ const BUCKET_DAIRY_SOY: Identity[] = [
       // C はベースが 0 なので factor では足せない (旧 `carbs: 999` は 0×999=0 で
       // 無効だった / うなぎ蒲焼と同型)。macroDelta で 1g を加算する。
       { key: 'thick', label: '厚揚げ', factor: { kcal: 2.33, protein: 3, fat: 1.86 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 1 } },
-      { key: 'ganmodoki', label: 'がんもどき', factor: { kcal: 1.6, protein: 2.0, fat: 1.5 } },
+      // がんもどきは「個」で数える (値は1個ぶん。単位の表示だけ直す)
+      { key: 'ganmodoki', label: 'がんもどき', factor: { kcal: 1.6, protein: 2.0, fat: 1.5 }, amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }] } },
     ],
     searchTags: ['油揚げ'],
   },
@@ -1500,7 +1539,7 @@ const BUCKET_VEGGIES: Identity[] = [
       { key: 'cauliflower', label: 'カリフラワー', factor: { kcal: 0.71, protein: 0.70, fat: 0.25, carbs: 1.0 } },
       { key: 'asparagus', label: 'アスパラガス', factor: { kcal: 0.63, protein: 0.60, fat: 0.50, carbs: 0.74 } },
       { key: 'brussels_sprouts', label: '芽キャベツ', factor: { kcal: 1.43, protein: 1.14, fat: 0.50, carbs: 1.80 }, searchTags: ['めきゃべつ'] },
-      { key: 'spinach', label: '青菜', factor: { kcal: 0.57, protein: 0.67, fat: 0.75, carbs: 0.62 }, searchTags: ['あおな', 'ほうれんそう', 'ほうれん草'] },
+      { key: 'spinach', label: '青菜', description: 'ほうれん草・小松菜・春菊・チンゲン菜など', factor: { kcal: 0.57, protein: 0.67, fat: 0.75, carbs: 0.62 }, searchTags: ['あおな', 'ほうれんそう', 'ほうれん草'] },
       // きのこ類 — 主要6種の平均値 (生/100g: kcal 20, P 2.5, F 0.4, C 3.4)。ブロッコリー比 factor
       { key: 'mushroom', label: 'きのこ', factor: { kcal: 0.57, protein: 0.58, fat: 1.00, carbs: 0.68 }, searchTags: ['きのこ', 'えのき', 'しいたけ', 'しめじ', 'エリンギ', 'まいたけ', 'なめこ'] },
     ],
@@ -1607,7 +1646,15 @@ const BUCKET_VEGGIES: Identity[] = [
     attributes: [
       { key: 'kimchi', label: 'キムチ', isDefault: true },
       { key: 'asazuke', label: '浅漬け', factor: { kcal: 0.86 }, searchTags: ['あさづけ'] },
-      { key: 'ume', label: '梅干し', factor: { kcal: 0.21, carbs: 0.3 }, searchTags: ['うめぼし'] },
+      // 梅干しは「個」で数える (2026-12-02)。1個 可食10g、塩漬29〜調味漬90kcal/100g の中ほどで 約6kcal。
+      // 旧ログの g は log-migrations.ts で個に換算 (10g = 1個)。
+      {
+        key: 'ume',
+        label: '梅干し',
+        factor: { kcal: 0.43, protein: 0.2, fat: 0, carbs: 0.75 },
+        searchTags: ['うめぼし'],
+        amount: { unit: 'piece', default: 1, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }, { label: '3個', value: 3 }] },
+      },
     ],
     asAddon: {
       unit: 'g',
@@ -1680,7 +1727,7 @@ const BUCKET_FRUIT: Identity[] = [
         topics: ['carbs'],
       },
     ],
-    amount: { unit: 'piece', default: 1 },
+    amount: { unit: 'piece', default: 1, step: 0.25, chips: [{ label: '1/4個', value: 0.25 }, { label: '半分', value: 0.5 }, { label: '1個', value: 1 }] },
     asAddon: {
       unit: 'g',
       unitAmount: 50,
@@ -1691,7 +1738,7 @@ const BUCKET_FRUIT: Identity[] = [
   {
     id: 'citrus',
     label: '柑橘',
-    searchTags: ['かんきつ', '柑橘', 'みかん', '蜜柑', 'オレンジ', 'グレープフルーツ', 'レモン', '檸檬'],
+    searchTags: ['かんきつ', '柑橘', 'みかん', '蜜柑', 'レモン', '檸檬'],
     primaryHome: { tab: 'ingredient', bucket: 'fruit' },
     defaultMacro: { kcal: 50, protein: 0.8, fat: 0.1, carbs: 13 },
     nutritionNotes: [
@@ -1702,6 +1749,20 @@ const BUCKET_FRUIT: Identity[] = [
       },
     ],
     amount: { unit: 'piece', default: 1 },
+    // 1個のカロリー差が大きい (みかん約35 / オレンジ約60 / グレープフルーツ半分約55) ため種類に分ける (2026-12-02)。
+    // 成分表(八訂) 100g: うんしゅうみかん 49 (可食70g) / ネーブル 48 (可食130g) / グレープフルーツ 40 (半分 可食140g)。照合未実施。
+    // 既定 (みかん) は旧ログの「柑橘1個 50kcal」より小さい。保存済みの kcal は変わらない。
+    attributes: [
+      { key: 'mikan', label: 'みかん', isDefault: true, factor: { kcal: 0.68, protein: 0.63, fat: 1, carbs: 0.65 } },
+      { key: 'orange', label: 'オレンジ', searchTags: ['おれんじ', 'ネーブル'], factor: { kcal: 1.24, protein: 1.5, fat: 1, carbs: 1.2 } },
+      {
+        key: 'grapefruit',
+        label: 'グレープフルーツ',
+        searchTags: ['ぐれーぷふるーつ', 'グレフル'],
+        factor: { kcal: 1.12, protein: 1.6, fat: 1, carbs: 1.03 },
+        amount: { unit: 'piece', default: 0.5, step: 0.5, chips: [{ label: '半分', value: 0.5 }, { label: '1個', value: 1 }] },
+      },
+    ],
   },
   {
     id: 'ichigo',
@@ -1749,9 +1810,12 @@ const BUCKET_FRUIT: Identity[] = [
     id: 'fruit_other',
     label: 'その他の果物',
     primaryHome: { tab: 'ingredient', bucket: 'fruit' },
-    referenceDescription: 'キウイ・桃・パイナップル・マンゴー・柿・すいかなど',
-    defaultMacro: { kcal: 60, protein: 0.7, fat: 0.2, carbs: 15 },
-    amount: { unit: 'piece', default: 1 },
+    // 1個で数えると、すいか・メロン・パイナップル (切って食べる) と キウイ (小さい) の大きさが合わないため、
+    // g で入れる (2026-12-02)。値は 100g あたり: キウイ51・桃38・パイン54・マンゴー68・柿63・すいか41・メロン45 の中ほど。
+    // 旧ログの「1個」は log-migrations.ts で 100g に換算する。
+    referenceDescription: 'キウイ1個≒85g・桃1個≒170g・すいか1切れ≒150g',
+    defaultMacro: { kcal: 55, protein: 0.7, fat: 0.2, carbs: 13.5 },
+    amount: { unit: 'g', default: 100, step: 10, chips: [{ label: '小1個', value: 80 }, { label: '100', value: 100 }, { label: '1切れ', value: 150 }, { label: '大1個', value: 250 }] },
     searchTags: ['キウイ', '桃', 'パイナップル', 'マンゴー', '柿', 'すいか', '西瓜', 'キウイフルーツ', 'パイン', 'いちじく', '無花果'],
   },
 ];
@@ -1828,7 +1892,7 @@ const BUCKET_ADDED_FAT: Identity[] = [
     defaultMacro: { kcal: 60, protein: 0.1, fat: 5, carbs: 2 },
     amount: { unit: 'ml', default: 15, step: 5, chips: [{ label: '小さじ', value: 5 }, { label: '大さじ', value: 15 }] },
     attributes: [
-      { key: 'oily', label: '油あり', isDefault: true },
+      { key: 'oily', label: '油あり', isDefault: true, description: 'ごま・シーザー・フレンチ・和風など、油の入ったもの' },
       { key: 'no_oil', label: 'ノンオイル', factor: { kcal: 0.25, fat: 0, carbs: 1.5 } },
     ],
     asAddon: {
@@ -1883,11 +1947,8 @@ const BUCKET_ADDED_FAT: Identity[] = [
       },
     ],
     amount: { unit: 'g', default: 30, step: 5, chips: [{ label: '一掴み', value: 15 }, { label: '30', value: 30 }, { label: '50', value: 50 }] },
-    attributes: [
-      { key: 'plain', label: '素焼', isDefault: true },
-      { key: 'salted', label: '塩入' },
-      { key: 'roasted', label: 'ロースト' },
-    ],
+    // 種類 (素焼 / 塩入 / ロースト) は 2026-12-04 に廃止。数字が3つとも同じで、選んでも何も変わらない (IA spec §1.6.1)。
+    // 名前は searchTags で探せる
     asAddon: {
       unit: 'g',
       unitAmount: 15,
@@ -1895,7 +1956,7 @@ const BUCKET_ADDED_FAT: Identity[] = [
       defaultLabel: 'ナッツ',
     },
     searchableFrom: ['snack_drink'],
-    searchTags: ['ナッツ', 'アーモンド', 'カシュー', 'ピーナッツ', 'くるみ', 'ミックスナッツ'],
+    searchTags: ['ナッツ', 'アーモンド', 'カシュー', 'ピーナッツ', 'くるみ', 'ミックスナッツ', '素焼きナッツ', '塩ナッツ', 'ローストナッツ'],
   },
 ];
 
@@ -1930,7 +1991,23 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       { text: '和菓子は洋菓子と比べて油脂の使用が少なく、糖質が中心です。同じ甘いものでも脂質の入り方が違います。', source: SRC_SEIBUN },
     ],
     amount: { unit: 'piece', default: 1, chips: [{ label: '小', value: 0.5 }, { label: '1個', value: 1 }, { label: '大', value: 1.5 }] },
-    searchTags: ['大福', 'どら焼き', '羊羹', 'せんべい', '煎餅', 'まんじゅう', '饅頭', '大学いも', '焼き芋', 'もなか', '最中'],
+    searchTags: ['大福', '羊羹', 'まんじゅう', '饅頭', '大学いも', '焼き芋', 'もなか', '最中'],
+    // 種類 (2026-12-02): どら焼き1個 (約80g) ≒ 230kcal、せんべい1枚 (約20g) ≒ 75kcal で、
+    // 既定の 145kcal (大福・まんじゅう相当) と段差がある。組成は八訂の 大福もち 15023 / どら焼 15027 と照合済み (2026-12-04。1個の重さは目安)。
+    attributes: [
+      { key: 'anko', label: 'あん菓子', isDefault: true, description: '大福・まんじゅう・羊羹・おはぎ・もなかなど' },
+      { key: 'dorayaki', label: 'どら焼き', searchTags: ['どらやき', 'どら焼', '今川焼き', 'たい焼き', 'たいやき'], description: 'たい焼き・今川焼きもここで', factor: { kcal: 1.59, protein: 2.1, fat: 12.5, carbs: 1.42 } },
+      // 米菓は個包装・袋菓子が多く、枚数より重さ (袋) で数える。クッキー・焼菓子と同じく g + チップ。
+      // しょうゆせんべい (八訂 15060) 100g 368kcal/P7.3/F1.0/C83.9 → 30g ≒ 110kcal (2026-12-04 照合)。
+      {
+        key: 'senbei',
+        label: 'せんべい・米菓',
+        searchTags: ['せんべい', '煎餅', 'おかき', 'あられ', 'べいか', '柿の種'],
+        description: 'しょうゆせんべい・おかき・あられ・柿の種など',
+        factor: { kcal: 0.76, protein: 0.92, fat: 1.5, carbs: 0.76 },
+        amount: { unit: 'g', default: 30, step: 5, chips: [{ label: '1枚', value: 15 }, { label: '小袋', value: 30 }, { label: '1袋', value: 100 }] },
+      },
+    ],
   },
   {
     id: 'cake',
@@ -1938,7 +2015,25 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
     defaultMacro: { kcal: 230, protein: 4, fat: 12, carbs: 28 },
     amount: { unit: 'piece', default: 1, chips: [{ label: '小', value: 0.5 }, { label: '1切', value: 1 }] },
-    searchTags: ['ショート', 'チーズケーキ', 'シュー', 'ティラミス', 'モンブラン', 'ガトーショコラ', 'タルト'],
+    searchTags: ['ティラミス', 'モンブラン', 'ガトーショコラ', 'タルト'],
+    // 種類 (2026-12-02)。成分表(八訂増補2023) 100g: ショートケーキ果実なし 318/P6.9/F15.2/C42.3 (15075)、
+    // シュークリーム 211/P6.0/F11.4 (15073)、ベイクドチーズケーキ 299/P8.5/F21.2/C23.3 (15134)。
+    // ホットケーキ 253/P7.7/F5.4/C45.3 (15083、2026-12-04 照合)。
+    // 1切・1個・1枚の重さ (ショート110g / シュー90g / チーズ90g / ホットケーキ75g) は目安。
+    attributes: [
+      { key: 'assorted', label: '洋菓子全般', isDefault: true, description: 'ティラミス・モンブラン・タルト・ロールケーキなど' },
+      { key: 'shortcake', label: 'ショートケーキ', searchTags: ['ショート'], factor: { kcal: 1.52, protein: 1.9, fat: 1.39, carbs: 1.66 } },
+      { key: 'choux', label: 'シュークリーム', searchTags: ['シュー', 'エクレア'], description: 'エクレアもここで', factor: { kcal: 0.83, protein: 1.35, fat: 0.86, carbs: 0.82 } },
+      { key: 'cheesecake', label: 'チーズケーキ', searchTags: ['ベイクドチーズケーキ', 'レアチーズケーキ'], factor: { kcal: 1.17, protein: 1.93, fat: 1.59, carbs: 0.75 } },
+      {
+        key: 'pancake',
+        label: 'ホットケーキ',
+        searchTags: ['パンケーキ', 'ほっとけーき'],
+        description: 'バター・シロップはトッピングで追加',
+        factor: { kcal: 1.65, protein: 2.9, fat: 0.68, carbs: 2.43 },
+        amount: { unit: 'piece', default: 2, unitLabel: '枚', chips: [{ label: '1枚', value: 1 }, { label: '2枚', value: 2 }, { label: '3枚', value: 3 }] },
+      },
+    ],
   },
   {
     id: 'pudding',
@@ -1959,7 +2054,14 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
     defaultMacro: { kcal: 215, protein: 4, fat: 10, carbs: 27 },
     amount: { unit: 'piece', default: 1, chips: [{ label: '小', value: 0.5 }, { label: '1個', value: 1 }] },
-    searchTags: ['アイスクリーム', 'ソフトクリーム', 'シャーベット', 'ジェラート'],
+    searchTags: ['アイスクリーム', 'ジェラート'],
+    // 種類 (2026-12-02)。成分表 100g: ソフトクリーム 146kcal (1個120g ≒ 175)。
+    // 氷菓・かき氷は脂質がほぼ0で1個 ≒ 90kcal の目安 (八訂の シャーベット 13049 と組成を照合 2026-12-04。かき氷の項目は無い)。
+    attributes: [
+      { key: 'cup', label: 'カップ・コーン', isDefault: true, description: 'アイスクリーム・ラクトアイスのカップやコーン、モナカ' },
+      { key: 'soft', label: 'ソフトクリーム', searchTags: ['そふとくりーむ'], factor: { kcal: 0.81, protein: 1.0, fat: 0.67, carbs: 0.89 } },
+      { key: 'ice_candy', label: '氷菓・かき氷', searchTags: ['かき氷', 'シャーベット', 'アイスバー', 'ひょうか'], description: 'アイスバー・シャーベットもここで', factor: { kcal: 0.42, protein: 0, fat: 0, carbs: 0.81 } },
+    ],
   },
   {
     id: 'cookie',
@@ -1968,7 +2070,9 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
     defaultMacro: { kcal: 130, protein: 1.8, fat: 5.5, carbs: 17 },
     referenceDescription: 'クッキー・ビスケット・マフィン等。1枚≈10g',
-    amount: { unit: 'g', default: 30, step: 10, chips: [{ label: '3枚', value: 30 }, { label: '大袋', value: 60 }] },
+    amount: { unit: 'g', default: 30, step: 10, chips: [{ label: '30', value: 30 }, { label: '大袋', value: 60 }] },
+    // ふだんは「枚」で入れる (唐揚げの「個」と同じ。保存は g)
+    altAmount: { unit: 'piece', default: 3, unitLabel: '枚', gramsPerUnit: 10, preferred: true, chips: [{ label: '2枚', value: 2 }, { label: '3枚', value: 3 }, { label: '5枚', value: 5 }] },
   },
   {
     id: 'snack',
@@ -2012,10 +2116,22 @@ const BUCKET_SNACK_DRINK: Identity[] = [
   {
     id: 'sweet_bread',
     label: '菓子パン',
-    searchTags: ['かしぱん', 'めろんぱん', 'あんぱん', 'クリームパン', 'チョココロネ', 'カレーパン'],
+    searchTags: ['かしぱん', '菓子パン', '惣菜パン', '焼きそばパン'],
     primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
     defaultMacro: { kcal: 305, protein: 6, fat: 8, carbs: 51 },
     amount: { unit: 'piece', default: 1, chips: [{ label: '半分', value: 0.5 }, { label: '1個', value: 1 }] },
+    // 種類は「名前で探せて記録に正しく残る」ための分割。組成は八訂増補2023 の あんパン 15069 (267) / メロンパン 15132 (349) /
+    // クリームパン 15070 (286) / チョココロネ 15072 (320) / カレーパン 15127 (302 kcal per 100g) と照合 (2026-12-04)。
+    // 1個の重さ (90〜110g) は目安。「菓子パン全般」は混ざった型で、対応する1つの食品が無い。
+    // 既定の key は旧ログ互換のため従来の平均値 (305kcal) のまま。
+    attributes: [
+      { key: 'assorted', label: '菓子パン全般', isDefault: true, description: 'ジャムパン・チョコパン・ドーナツ・惣菜パンなど' },
+      { key: 'anpan', label: 'あんぱん', searchTags: ['あんぱん', 'あんパン', '餡パン'], factor: { kcal: 0.79, protein: 1.02, fat: 0.4, carbs: 0.945 } },
+      { key: 'melon', label: 'メロンパン', searchTags: ['めろんぱん'], factor: { kcal: 1.15, protein: 1.25, fat: 1.38, carbs: 1.14 } },
+      { key: 'cream', label: 'クリームパン', searchTags: ['クリームぱん', 'ジャムパン'], factor: { kcal: 1.0, protein: 1.42, fat: 0.99, carbs: 1.01 } },
+      { key: 'choco_cornet', label: 'チョココロネ', searchTags: ['ちょここるね', 'コロネ'], factor: { kcal: 0.945, protein: 0.87, fat: 1.72, carbs: 0.784 } },
+      { key: 'curry_bread', label: 'カレーパン', searchTags: ['かれーぱん'], factor: { kcal: 1.08, protein: 1.2, fat: 2.49, carbs: 0.69 } },
+    ],
   },
   {
     id: 'dried_fruit',
@@ -2029,6 +2145,23 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     amount: { unit: 'g', default: 30, step: 10, chips: [{ label: 'ひとつかみ', value: 30 }, { label: '小袋', value: 50 }] },
     searchableFrom: ['fruit'],
     searchTags: ['ドライフルーツ', 'ドライ'],
+  },
+  // ブラックやストレートは記録しないまま、砂糖やミルクを足した人が足した分だけを残す (IA spec §1.6.2)。
+  // 本体は 0kcal で、記録は数えた中身の合計 (CountedSpec)。値は成分表(八訂) 上白糖 03003 / 普通牛乳 13003 / はちみつ 03022 / コーヒーホワイトナー液状 13022 と照合 (2026-12-03。重さは小さじ・大さじの通例値)
+  {
+    id: 'coffee_tea',
+    label: 'コーヒー・お茶',
+    primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
+    defaultMacro: { kcal: 0, protein: 0, fat: 0, carbs: 0 },
+    amount: { unit: 'piece', default: 1, unitLabel: 'つ' },
+    quickTapDisabled: true,
+    counted: {
+      label: '足したもの',
+      addonIds: ['drink_sugar', 'drink_milk', 'drink_cream', 'drink_honey'],
+      hint: 'ブラックやストレートは、記録しなくて大丈夫です。',
+    },
+    allowedAddonIds: ['drink_sugar', 'drink_milk', 'drink_cream', 'drink_honey'],
+    searchTags: ['コーヒー', '珈琲', 'こーひー', '紅茶', 'こうちゃ', 'お茶', '緑茶', 'ほうじ茶', '抹茶', 'ブラックコーヒー', 'アイスコーヒー', 'ホットコーヒー', 'エスプレッソ', '砂糖入りコーヒー', 'ミルクティー自作'],
   },
   {
     id: 'sweet_drink',
@@ -2088,7 +2221,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       unit: 'ml',
       default: 350,
       step: 10,
-      chips: [{ label: '中瓶/缶(350)', value: 350 }, { label: 'ジョッキ(500)', value: 500 }],
+      chips: [{ label: '缶(350)', value: 350 }, { label: '中瓶・ジョッキ(500)', value: 500 }],
     },
     attributes: [
       { key: 'beer', label: 'ビール', isDefault: true, searchTags: ['びーる', '発泡酒', 'はっぽうしゅ', '生ビール'] },
@@ -2096,6 +2229,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       {
         key: 'sake',
         label: '日本酒',
+        description: '梅酒・マッコリ・紹興酒もここで',
         searchTags: ['にほんしゅ', '清酒', 'せいしゅ', '冷酒', '熱燗'],
         factor: { kcal: 1.379, protein: 0.655, carbs: 0.809 }, // 1合180ml ≒ 193kcal/P0.7/C8.8
         amount: { unit: 'ml', default: 180, step: 10, chips: [{ label: '1合(180)', value: 180 }, { label: '半合(90)', value: 90 }] },
@@ -2118,6 +2252,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       {
         key: 'chuhai',
         label: 'チューハイ・ハイボール',
+        description: 'レモンサワー・カクテルもここで',
         searchTags: ['ちゅーはい', 'はいぼーる', '酎ハイ', 'サワー', 'レモンサワー', 'カクテル', 'カシスオレンジ'],
         factor: { kcal: 1.279, protein: 0, carbs: 1.009 }, // 350ml ≒ 179kcal/C11
       },

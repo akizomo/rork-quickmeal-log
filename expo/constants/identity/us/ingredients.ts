@@ -23,12 +23,12 @@ const BUCKET_STAPLE: Identity[] = [
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 160, protein: 5, fat: 2, carbs: 30 },
     amount: {
-      unit: 'piece',
+      unit: 'slice',
       default: 2,
       chips: [
-        { label: '1 slice', value: 1 },
-        { label: '2 slices', value: 2 },
-        { label: '4 slices', value: 4 },
+        { label: '1', value: 1 },
+        { label: '2', value: 2 },
+        { label: '4', value: 4 },
       ],
     },
     attributes: [
@@ -62,11 +62,15 @@ const BUCKET_STAPLE: Identity[] = [
   },
   {
     id: 'us_pasta_plain',
-    label: 'Cooked Pasta',
+    label: 'Pasta (plain)',
     primaryHome: { tab: 'ingredient', bucket: 'staple' },
     defaultMacro: { kcal: 220, protein: 8, fat: 1, carbs: 43 },
+    // 重さの状態 (IA spec §1.6.4): 家で量るのは乾麺 (パッケージの1食分も乾麺 2 oz) なので乾麺で開く。
+    // 保存はゆでた後の重さのまま。ゆでた後 ≒ 乾麺 × 2.33 (USDA 169736 乾 371kcal / 169737 ゆで 158kcal の比は 2.35)。
+    // 既定のゆで 140g がちょうど乾麺 60g になる値にした (そろえないと 1 タップの記録が「59.25g」と出る)。チップの 2 oz は 60g に丸め
+    altAmount: { unit: 'g', unitLabel: 'g dry', stateLabel: 'Dry', default: 60, step: 15, gramsPerUnit: 140 / 60, preferred: true, chips: [{ label: '2 oz', value: 60 }, { label: '3 oz', value: 90 }, { label: '4 oz', value: 120 }] },
     amount: {
-      unit: 'g',
+      unit: 'g', unitLabel: 'g cooked', stateLabel: 'Cooked',
       default: 140,
       step: 30,
       chips: [
@@ -98,8 +102,15 @@ const BUCKET_STAPLE: Identity[] = [
     },
     attributes: [
       { key: 'baked', label: 'Baked', isDefault: true },
-      { key: 'mashed', label: 'Mashed', factor: { kcal: 1.2, fat: 4.0, carbs: 0.95 } },
-      { key: 'fries', label: 'Fries', factor: { kcal: 1.5, fat: 8.0, carbs: 1.1 } },
+      // 値は USDA SR Legacy (2026-12-03 照合)。マッシュ = 168555 (家庭調理・牛乳とバター入り) 173g ぶん。
+      // 脂質は元の値 (0.2g) が小さく倍率だと不自然なので、加算 (macroDelta) で足す
+      { key: 'mashed', label: 'Mashed', factor: { kcal: 1.214, protein: 0.8, carbs: 0.787 }, macroDelta: { kcal: 0, protein: 0, fat: 7.1, carbs: 0 } },
+      // フライは 170698 (fast food french fried)。ゆでる・焼く前のじゃがいも 173g とは重さが違うので、
+      // 種類ごとに量を上書きする (S 71g / M 117g / L 154g は USDA の portion)。値は M の 117g ぶん
+      {
+        key: 'fries', label: 'Fries', factor: { kcal: 2.267, carbs: 1.311 }, macroDelta: { kcal: 0, protein: 0, fat: 17.0, carbs: 0 },
+        amount: { unit: 'g', default: 117, step: 20, chips: [{ label: 'Small', value: 71 }, { label: 'Medium', value: 117 }, { label: 'Large', value: 154 }] },
+      },
     ],
     searchTags: ['potato', 'sweet potato', 'fries'],
   },
@@ -119,7 +130,7 @@ const BUCKET_STAPLE: Identity[] = [
     },
     attributes: [
       { key: 'plain', label: 'Plain', isDefault: true },
-      { key: 'overnight', label: 'Overnight oats', factor: { kcal: 1.0, fat: 1.5 } },
+      { key: 'overnight', label: 'Overnight Oats', factor: { kcal: 1.0, fat: 1.5 } },
     ],
     defaultAddonIds: ['us_berry_top', 'us_banana_slice', 'us_maple_syrup', 'us_honey'],
     allowedAddonIds: ['us_berry_top', 'us_banana_slice', 'us_maple_syrup', 'us_honey',
@@ -184,9 +195,9 @@ const BUCKET_STAPLE: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'regular', label: 'Regular', isDefault: true },
-      { key: 'granola', label: 'Granola', factor: { kcal: 1.8, fat: 3.0, carbs: 1.2 } },
-      { key: 'high_fiber', label: 'High-fiber', factor: { kcal: 0.8, carbs: 0.7 } },
+      { key: 'regular', label: 'Regular', description: 'Flakes, oat rings, puffed rice and similar', isDefault: true },
+      { key: 'granola', label: 'Granola', factor: { kcal: 1.158, protein: 1.16, fat: 3.2, carbs: 0.94 } }, // USDA 173892 (100% Natural Granola) 55g ぶん
+      { key: 'high_fiber', label: 'High-fiber', description: 'Bran flakes and other bran cereals', factor: { kcal: 0.8, carbs: 0.7 } },
     ],
     searchTags: ['cereal', 'cornflakes', 'granola', 'muesli', 'breakfast cereal'],
   },
@@ -201,10 +212,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_chicken_breast',
     label: 'Chicken Breast',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 165, protein: 31, fat: 3.6, carbs: 0 },
+    defaultMacro: { kcal: 186, protein: 35, fat: 4.1, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -217,8 +228,8 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
       // Breading carbs must be *added*, not multiplied: the base is carbs: 0, so the
       // old `carbs: 15` factor evaluated to 0 × 15 = 0 and **the breading carbs were
       // silently dropped**. Same bug class as JP うなぎ蒲焼 / 厚揚げ (IA spec §3.4).
-      // 15g per the 100g default serving.
-      { key: 'fried', label: 'Breaded & Fried', factor: { kcal: 1.7, protein: 0.8, fat: 5.0 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 15 } },
+      // 15g per 100g (17g per the 113g default serving).
+      { key: 'fried', label: 'Breaded & Fried', factor: { kcal: 1.7, protein: 0.8, fat: 4.5 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 17 } },
     ],
     asAddon: { unit: 'g', unitAmount: 85, addedMacro: { kcal: 140, protein: 26, fat: 3, carbs: 0 }, defaultLabel: 'Grilled Chicken' },
     searchTags: ['chicken breast', 'grilled chicken', 'chicken', 'lean chicken'],
@@ -227,10 +238,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_turkey_breast',
     label: 'Turkey Breast',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 135, protein: 30, fat: 1.5, carbs: 0 },
+    defaultMacro: { kcal: 153, protein: 33.9, fat: 1.7, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -248,10 +259,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_white_fish',
     label: 'White Fish',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 105, protein: 23, fat: 1, carbs: 0 },
+    defaultMacro: { kcal: 119, protein: 26, fat: 1.1, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -263,8 +274,8 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
       { key: 'cod', label: 'Cod', isDefault: true },
       { key: 'tilapia', label: 'Tilapia', factor: { kcal: 1.0, protein: 1.0 } },
       // Same zero-base issue as us_chicken_breast.fried above: `carbs: 10` on a
-      // carbs: 0 base evaluated to 0 and lost the breading. 10g per 100g serving.
-      { key: 'fried', label: 'Fried', factor: { kcal: 2.0, fat: 8.0 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 10 } },
+      // carbs: 0 base evaluated to 0 and lost the breading. 10g per 100g.
+      { key: 'fried', label: 'Fried', factor: { kcal: 2.0, fat: 8.0 }, macroDelta: { kcal: 0, protein: 0, fat: 0, carbs: 11.3 } },
     ],
     searchTags: ['white fish', 'cod', 'tilapia', 'fish fillet', 'baked fish'],
   },
@@ -272,10 +283,10 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     id: 'us_shrimp',
     label: 'Shrimp',
     primaryHome: { tab: 'ingredient', bucket: 'lean_protein' },
-    defaultMacro: { kcal: 99, protein: 24, fat: 0.3, carbs: 0.2 },
+    defaultMacro: { kcal: 112, protein: 27.1, fat: 0.3, carbs: 0.2 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -285,7 +296,8 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     },
     attributes: [
       { key: 'steamed', label: 'Steamed / Grilled', isDefault: true },
-      { key: 'fried', label: 'Fried / Breaded', factor: { kcal: 1.8, fat: 6.0, carbs: 8 } },
+      // USDA 171970 (breaded and fried) 100g を既定量 113g に換算。脂質・糖質は元が 0.3 / 0.2g なので加算で足す
+      { key: 'fried', label: 'Fried / Breaded', factor: { kcal: 2.444, protein: 0.89 }, macroDelta: { kcal: 0, protein: 0, fat: 13.6, carbs: 12.8 } },
     ],
     searchTags: ['shrimp', 'prawn', 'grilled shrimp', 'fried shrimp'],
   },
@@ -304,7 +316,8 @@ const BUCKET_LEAN_PROTEIN: Identity[] = [
     },
     attributes: [
       { key: 'in_water', label: 'In Water', isDefault: true },
-      { key: 'in_oil', label: 'In Oil', factor: { kcal: 1.6, fat: 5.0 } },
+      // USDA 173708 (light, canned in oil, drained) 113g ぶん
+      { key: 'in_oil', label: 'In Oil', factor: { kcal: 2.05, protein: 1.316 }, macroDelta: { kcal: 0, protein: 0, fat: 8.3, carbs: 0 } },
     ],
     searchTags: ['tuna', 'canned tuna', 'tuna fish', 'albacore'],
   },
@@ -347,19 +360,16 @@ const BUCKET_EGG: Identity[] = [
     id: 'us_egg_whites',
     label: 'Egg Whites',
     primaryHome: { tab: 'ingredient', bucket: 'egg' },
-    defaultMacro: { kcal: 62, protein: 13, fat: 0.2, carbs: 0.9 },
+    defaultMacro: { kcal: 68, protein: 14.3, fat: 0.2, carbs: 1 },
     amount: {
       unit: 'g',
-      default: 120,
+      default: 132,
       chips: [
         { label: '3 whites (~¼c liquid)', value: 99 },
         { label: '4 whites', value: 132 },
       ],
     },
-    attributes: [
-      { key: 'liquid', label: 'Liquid / Carton', isDefault: true },
-      { key: 'fresh', label: 'Fresh separated', factor: { kcal: 1.0 } },
-    ],
+    // 種類は置かない (IA spec §1.6.1): 値が同じか差がごく小さく、選ぶ手がかりが無い。名前は検索の別名に残す
     searchTags: ['egg whites', 'egg white', 'liquid eggs', 'whites only'],
   },
 ];
@@ -373,10 +383,10 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     id: 'us_ground_beef',
     label: 'Ground Beef',
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
-    defaultMacro: { kcal: 250, protein: 22, fat: 17, carbs: 0 },
+    defaultMacro: { kcal: 283, protein: 24.9, fat: 19.2, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 113,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -386,8 +396,9 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     },
     attributes: [
       { key: 'regular', label: '80/20', isDefault: true },
-      { key: 'lean', label: '90/10', factor: { kcal: 0.75, fat: 0.5 } },
-      { key: 'extra_lean', label: '95/5', factor: { kcal: 0.62, fat: 0.25 } },
+      // USDA の patty, cooked, pan-broiled (80/20=171798, 90/10=171793, 95/5=171792) 100g ぶん
+      { key: 'lean', label: '90/10', factor: { kcal: 0.816, protein: 1.146, fat: 0.627 } },
+      { key: 'extra_lean', label: '95/5', factor: { kcal: 0.656, protein: 1.173, fat: 0.35 } },
     ],
     searchTags: ['ground beef', 'beef', 'hamburger meat', 'mince'],
   },
@@ -417,10 +428,10 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     id: 'us_pork_chop',
     label: 'Pork',
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
-    defaultMacro: { kcal: 314, protein: 38, fat: 16.6, carbs: 0 },
+    defaultMacro: { kcal: 297, protein: 36, fat: 15.7, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 150,
+      default: 142,
       step: 25,
       chips: [
         { label: '4 oz', value: 113 },
@@ -486,10 +497,10 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     id: 'us_salmon',
     label: 'Salmon',
     primaryHome: { tab: 'ingredient', bucket: 'fatty_protein' },
-    defaultMacro: { kcal: 309, protein: 33, fat: 18.5, carbs: 0 },
+    defaultMacro: { kcal: 350, protein: 37.4, fat: 21, carbs: 0 },
     amount: {
       unit: 'g',
-      default: 150,
+      default: 170,
       step: 25,
       chips: [
         { label: '3 oz', value: 85 },
@@ -500,7 +511,7 @@ const BUCKET_FATTY_PROTEIN: Identity[] = [
     attributes: [
       { key: 'atlantic', label: 'Atlantic', isDefault: true },
       { key: 'wild', label: 'Wild-caught', factor: { kcal: 0.85, fat: 0.65 } },
-      { key: 'smoked', label: 'Smoked (lox)', factor: { kcal: 0.6, fat: 0.5 } },
+      { key: 'smoked', label: 'Smoked (lox)', factor: { kcal: 0.568, protein: 0.83, fat: 0.35 } }, // USDA 171985
     ],
     searchTags: ['salmon', 'wild salmon'], // smoked salmon / lox は種類 (smoked) の別名 (search-aliases.us.ts)
   },
@@ -649,10 +660,10 @@ const BUCKET_VEGGIES: Identity[] = [
     id: 'us_salad_greens',
     label: 'Salad Greens',
     primaryHome: { tab: 'ingredient', bucket: 'veggies' },
-    defaultMacro: { kcal: 20, protein: 2, fat: 0.3, carbs: 3 },
+    defaultMacro: { kcal: 21, protein: 2.1, fat: 0.3, carbs: 3.2 },
     amount: {
       unit: 'g',
-      default: 85,
+      default: 90,
       step: 20,
       chips: [
         { label: '2 cups', value: 60 },
@@ -671,10 +682,10 @@ const BUCKET_VEGGIES: Identity[] = [
     id: 'us_broccoli',
     label: 'Broccoli',
     primaryHome: { tab: 'ingredient', bucket: 'veggies' },
-    defaultMacro: { kcal: 31, protein: 3, fat: 0.3, carbs: 6 },
+    defaultMacro: { kcal: 28, protein: 2.7, fat: 0.3, carbs: 5.5 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 91,
       step: 25,
       chips: [
         { label: '1 cup', value: 91 },
@@ -713,7 +724,7 @@ const BUCKET_VEGGIES: Identity[] = [
     id: 'us_corn',
     label: 'Corn',
     primaryHome: { tab: 'ingredient', bucket: 'veggies' },
-    defaultMacro: { kcal: 132, protein: 5, fat: 1.8, carbs: 29 },
+    defaultMacro: { kcal: 148, protein: 5.2, fat: 2.3, carbs: 32.3 }, // USDA 169999 (boiled, drained) 154g ぶん
     amount: {
       unit: 'g',
       default: 154,
@@ -724,7 +735,7 @@ const BUCKET_VEGGIES: Identity[] = [
     },
     attributes: [
       { key: 'cooked', label: 'Cooked', isDefault: true },
-      { key: 'on_cob', label: 'On the Cob', factor: { kcal: 0.58, protein: 0.6, carbs: 0.58 } },
+      { key: 'on_cob', label: 'On the Cob', factor: { kcal: 0.518, protein: 0.577, fat: 0.78, carbs: 0.52 } }, // 芯つきの重さを含む。値は以前のまま (基準を USDA に直したぶん倍率を取り直した)
     ],
     searchTags: ['corn', 'sweet corn', 'kernel corn'],
   },
@@ -741,10 +752,7 @@ const BUCKET_VEGGIES: Identity[] = [
         { label: '1½ cup', value: 273 },
       ],
     },
-    attributes: [
-      { key: 'frozen', label: 'Frozen Mixed', isDefault: true },
-      { key: 'stir_fry', label: 'Stir-fry Blend', factor: { kcal: 1.0, fat: 1.5 } },
-    ],
+    // 種類は置かない (IA spec §1.6.1): 値が同じか差がごく小さく、選ぶ手がかりが無い。名前は検索の別名に残す
     searchTags: ['mixed vegetables', 'mixed veg', 'frozen vegetables', 'stir fry veg'],
   },
 ];
@@ -790,10 +798,10 @@ const BUCKET_FRUIT: Identity[] = [
     id: 'us_berries',
     label: 'Berries',
     primaryHome: { tab: 'ingredient', bucket: 'fruit' },
-    defaultMacro: { kcal: 50, protein: 0.7, fat: 0.3, carbs: 12 },
+    defaultMacro: { kcal: 38, protein: 0.5, fat: 0.2, carbs: 9 },
     amount: {
       unit: 'g',
-      default: 100,
+      default: 75,
       step: 25,
       chips: [
         { label: '½ cup', value: 75 },
@@ -907,11 +915,7 @@ const BUCKET_ADDED_FAT: Identity[] = [
         { label: '2 tbsp', value: 28 },
       ],
     },
-    attributes: [
-      { key: 'regular', label: 'Regular', isDefault: true },
-      { key: 'unsalted', label: 'Unsalted', factor: { kcal: 1.0 } },
-      { key: 'kerrygold', label: 'Grass-fed', factor: { kcal: 1.0 } },
-    ],
+    // 種類は置かない (IA spec §1.6.1): 値が同じか差がごく小さく、選ぶ手がかりが無い。名前は検索の別名に残す
     asAddon: { unit: 'g', unitAmount: 14, addedMacro: { kcal: 100, protein: 0, fat: 11, carbs: 0 }, defaultLabel: 'Butter (1 tbsp)' },
     searchTags: ['butter'],
   },
@@ -1012,7 +1016,7 @@ const BUCKET_ADDED_FAT: Identity[] = [
     attributes: [
       { key: 'mixed', label: 'Mixed Nuts', isDefault: true },
       { key: 'almonds', label: 'Almonds', factor: { kcal: 1.0, protein: 1.2, fat: 1.0 } },
-      { key: 'cashews', label: 'Cashews', factor: { kcal: 0.95, protein: 0.95, carbs: 1.5 } },
+      { key: 'cashews', label: 'Cashews', factor: { kcal: 0.9, protein: 1.02, fat: 0.82, carbs: 1.41 } }, // USDA 170162 (raw) 28g ぶん
       { key: 'walnuts', label: 'Walnuts', factor: { kcal: 1.1, fat: 1.1, carbs: 0.65 } },
     ],
     asAddon: { unit: 'g', unitAmount: 28, addedMacro: { kcal: 90, protein: 3, fat: 8, carbs: 3 }, defaultLabel: 'Nuts (1 oz)' },
@@ -1036,7 +1040,7 @@ const BUCKET_ADDED_FAT: Identity[] = [
     attributes: [
       { key: 'hummus', label: 'Hummus', isDefault: true }, // USDA SR 174289 Hummus, commercial, 2 tbsp 30g
       { key: 'guacamole', label: 'Guacamole', factor: { kcal: 0.56, protein: 0.2, fat: 0.69, carbs: 0.59 } }, // avocado (USDA SR 171706) 80% + 玉ねぎ・ライム等 20% の仮定。USDA SR に guacamole が無い
-      { key: 'cream_cheese', label: 'Cream cheese', factor: { kcal: 1.43, protein: 0.76, fat: 1.87, carbs: 0.36 } }, // USDA SR 173418 Cheese, cream, 2 tbsp 29g
+      { key: 'cream_cheese', label: 'Cream Cheese', factor: { kcal: 1.43, protein: 0.76, fat: 1.87, carbs: 0.36 } }, // USDA SR 173418 Cheese, cream, 2 tbsp 29g
     ],
     searchTags: ['hummus', 'guacamole', 'cream cheese', 'dip', 'spread'],
   },
@@ -1086,7 +1090,11 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     },
     attributes: [
       { key: 'chocolate_chip', label: 'Chocolate Chip', isDefault: true },
-      { key: 'oreo', label: 'Sandwich Cookie', factor: { kcal: 0.85, fat: 0.85, carbs: 1.0 } },
+      // USDA 172718 (chocolate sandwich, regular)。1枚 12g なので 3枚 (36g = USDA の portion) を既定にする
+      {
+        key: 'oreo', label: 'Sandwich Cookie', factor: { kcal: 0.795, protein: 0.75, fat: 0.69, carbs: 0.853 },
+        amount: { unit: 'piece', default: 3, chips: [{ label: '1', value: 1 }, { label: '3', value: 3 }, { label: '5', value: 5 }] },
+      },
     ],
     searchTags: ['cookies', 'biscuit'], // Oreos は種類 (oreo) の別名
   },
@@ -1144,7 +1152,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     },
     attributes: [
       { key: 'regular', label: 'Standard', isDefault: true },
-      { key: 'quest', label: 'Quest-style (high fiber)', factor: { kcal: 0.88, protein: 1.0, carbs: 0.67 } },
+      { key: 'quest', label: 'Fiber-rich', description: 'High-fiber, lower-sugar bars', factor: { kcal: 0.88, protein: 1.0, carbs: 0.67 } },
     ],
     searchTags: ['protein bar', 'Quest bar', 'Kind bar', 'RXBAR', 'energy bar'],
   },
@@ -1168,6 +1176,23 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     ],
     searchTags: ['crackers', 'Ritz', 'saltines', 'graham crackers', 'Wheat Thins'],
   },
+  // Black coffee and plain tea are not logged; this one records only what you add (IA spec §1.6.2).
+  // The base is 0 kcal and the log is the sum of the counted items. Values are approximate (not yet checked against USDA).
+  {
+    id: 'us_coffee_tea',
+    label: 'Coffee / Tea',
+    primaryHome: { tab: 'ingredient', bucket: 'snack_drink' },
+    defaultMacro: { kcal: 0, protein: 0, fat: 0, carbs: 0 },
+    amount: { unit: 'piece', default: 1, unitLabel: 'add-ins' },
+    quickTapDisabled: true,
+    counted: {
+      label: 'Add-ins',
+      addonIds: ['us_drink_sugar', 'us_drink_milk', 'us_drink_half_half', 'us_drink_creamer'],
+      hint: 'Black coffee or plain tea? No need to log it.',
+    },
+    allowedAddonIds: ['us_drink_sugar', 'us_drink_milk', 'us_drink_half_half', 'us_drink_creamer'],
+    searchTags: ['coffee', 'tea', 'hot tea', 'green tea', 'black tea', 'herbal tea', 'coffee with cream', 'coffee with sugar'],
+  },
   {
     id: 'us_coffee_drink',
     label: 'Specialty Coffee',
@@ -1183,10 +1208,9 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     },
     attributes: [
       { key: 'latte', label: 'Latte', isDefault: true },
-      { key: 'frappuccino', label: 'Frozen Blended', factor: { kcal: 1.3, fat: 1.6, carbs: 1.4 } },
+      { key: 'frappuccino', label: 'Frozen Blended', description: 'Coffee drinks blended with ice', factor: { kcal: 1.3, fat: 1.6, carbs: 1.4 } },
       { key: 'iced_coffee', label: 'Iced Coffee', factor: { kcal: 0.3, protein: 0.4, fat: 0.35, carbs: 0.35 } },
       // ブラックコーヒー (砂糖・ミルクなし)。ラテの 2% の 5 kcal。飲み物のログで「ほぼ 0 kcal」を選べる
-      { key: 'black', label: 'Black Coffee', factor: { kcal: 0.02, protein: 0.1, fat: 0, carbs: 0.02 } },
     ],
     // frappuccino は種類 (Frozen Blended) の別名に置く — ここに置くと種類より先に着地する
     searchTags: ['coffee', 'latte', 'iced latte', 'specialty coffee', 'Starbucks'],
@@ -1224,9 +1248,10 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'fruit_blend', label: 'Fruit Blend', isDefault: true },
-      { key: 'protein', label: 'Protein Smoothie', factor: { kcal: 1.1, protein: 2.5, fat: 1.2 } },
-      { key: 'green', label: 'Green Smoothie', factor: { kcal: 0.7, protein: 1.1, carbs: 0.75 } },
+      { key: 'fruit_blend', label: 'Fruit Blend', description: 'Mostly fruit and juice', isDefault: true },
+      { key: 'protein', label: 'Protein Smoothie', description: 'Blended with protein powder or yogurt', factor: { kcal: 1.1, protein: 2.5, fat: 1.2 } },
+      // USDA に該当が無い。果物 + 葉物の構成から P/F/C を見積もり、kcal は P/F/C からの計算値にそろえた (照合は未実施)
+      { key: 'green', label: 'Green Smoothie', description: 'Greens blended with fruit', factor: { kcal: 0.82, protein: 1.1, carbs: 0.75 } },
     ],
     searchTags: ['smoothie', 'fruit smoothie', 'Jamba Juice'],
   },
@@ -1246,7 +1271,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
     },
     attributes: [
       { key: 'sweet', label: 'Sweet', isDefault: true },
-      { key: 'half_half', label: 'Half & Half (Arnold Palmer)', factor: { kcal: 0.5, carbs: 0.5 } },
+      { key: 'half_half', label: 'Half & Half', factor: { kcal: 0.5, carbs: 0.5 } },
       { key: 'unsweet', label: 'Unsweetened', factor: { kcal: 0.02, carbs: 0.0 } },
     ],
     searchTags: ['iced tea', 'Southern sweet tea', 'unsweet tea'],
@@ -1290,7 +1315,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       { key: 'red', label: 'Red Wine', isDefault: true },
       { key: 'white', label: 'White Wine', factor: { kcal: 0.99, carbs: 0.975 } },
       { key: 'rosé', label: 'Rosé', factor: { kcal: 0.96, carbs: 0.875 } },
-      { key: 'sweet', label: 'Sweet / Dessert', factor: { kcal: 1.5, carbs: 4.5 } },
+      { key: 'sweet', label: 'Sweet / Dessert', description: 'Moscato, port, sherry and similar', factor: { kcal: 1.5, carbs: 4.5 } },
     ],
     searchTags: ['wine', 'rosé', 'pinot', 'cabernet'],
   },
@@ -1311,7 +1336,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       { key: 'margarita', label: 'Margarita', isDefault: true },
       { key: 'gin_tonic', label: 'Gin & Tonic', factor: { kcal: 0.59, carbs: 0.36 } },
       { key: 'whiskey_soda', label: 'Whiskey & Soda', factor: { kcal: 0.5, carbs: 0.0 } },
-      { key: 'shot', label: 'Shot (1.5oz spirits)', factor: { kcal: 0.44, carbs: 0.0 } },
+      { key: 'shot', label: 'Shot (1.5 oz spirits)', factor: { kcal: 0.44, carbs: 0.0 } },
     ],
     searchTags: ['cocktail', 'margarita', 'gin tonic', 'whiskey', 'vodka', 'mojito', 'shot'],
   },
@@ -1328,10 +1353,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
         { label: '16 oz', value: 473 },
       ],
     },
-    attributes: [
-      { key: 'regular', label: 'Regular (~5% ABV)', isDefault: true },
-      { key: 'flavored', label: 'Flavored', factor: { kcal: 1.0, carbs: 1.5 } },
-    ],
+    // 種類は置かない (IA spec §1.6.1): 値が同じか差がごく小さく、選ぶ手がかりが無い。名前は検索の別名に残す
     searchTags: ['hard seltzer', 'White Claw', 'Truly', 'Bud Light seltzer', 'seltzer'],
   },
   {
@@ -1352,7 +1374,7 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       { key: 'croissant', label: 'Croissant', isDefault: true }, // USDA SR 174987 Croissants, butter, medium 57g
       { key: 'donut', label: 'Donut (glazed)', factor: { kcal: 1.04, protein: 0.82, fat: 1.14, carbs: 1.02 } }, // USDA SR 175062 Doughnuts, yeast-leavened, glazed, medium 60g
       { key: 'muffin', label: 'Muffin', factor: { kcal: 1.83, protein: 1.09, fat: 1.52, carbs: 2.29 } }, // USDA SR 172765 Muffins, blueberry, commercially prepared, medium 113g
-      { key: 'danish', label: 'Danish / Cinnamon roll', factor: { kcal: 1.13, protein: 0.97, fat: 1.22, carbs: 1.11 } }, // USDA SR 172753 Danish pastry, cinnamon, 65g
+      { key: 'danish', label: 'Danish / Cinnamon Roll', factor: { kcal: 1.13, protein: 0.97, fat: 1.22, carbs: 1.11 } }, // USDA SR 172753 Danish pastry, cinnamon, 65g
     ],
     searchTags: ['pastry', 'croissant', 'donut', 'doughnut', 'muffin', 'danish', 'cinnamon roll', 'scone', 'bakery'],
   },
@@ -1371,9 +1393,9 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'cake', label: 'Cake slice', isDefault: true }, // USDA SR 174944 Cake, yellow, with chocolate frosting, 100g slice
+      { key: 'cake', label: 'Cake Slice', isDefault: true }, // USDA SR 174944 Cake, yellow, with chocolate frosting, 100g slice
       { key: 'cheesecake', label: 'Cheesecake', factor: { kcal: 1.06, protein: 2.18, fat: 1.58, carbs: 0.58 } }, // USDA SR 172711 Cake, cheesecake, 1 NLEA piece 125g
-      { key: 'pie', label: 'Pie slice', factor: { kcal: 0.78, protein: 0.75, fat: 0.77, carbs: 0.77 } }, // USDA SR 175011 Pie, apple, commercially prepared, 1/8 of 9" 125g
+      { key: 'pie', label: 'Pie Slice', factor: { kcal: 0.78, protein: 0.75, fat: 0.77, carbs: 0.77 } }, // USDA SR 175011 Pie, apple, commercially prepared, 1/8 of 9" 125g
       { key: 'brownie', label: 'Brownie', factor: { kcal: 0.6, protein: 0.85, fat: 0.51, carbs: 0.65 } }, // USDA SR 172713 Cookies, brownies, commercially prepared, large square 56g
     ],
     searchTags: ['cake', 'cheesecake', 'pie', 'brownie', 'cupcake', 'dessert', 'sweets'],
@@ -1395,9 +1417,9 @@ const BUCKET_SNACK_DRINK: Identity[] = [
       ],
     },
     attributes: [
-      { key: 'orange', label: 'Orange juice', isDefault: true }, // USDA SR 169098 Orange juice, raw, 1 cup 248g
-      { key: 'apple', label: 'Apple juice', factor: { kcal: 1.02, protein: 0.14, fat: 0.65, carbs: 1.09 } }, // USDA SR 173933 Apple juice, canned or bottled, unsweetened, 1 cup 248g
-      { key: 'cranberry', label: 'Cranberry juice cocktail', factor: { kcal: 1.22, protein: 0.0, fat: 0.51, carbs: 1.33 } }, // USDA SR 171903 Cranberry juice cocktail, bottled, 1 cup 253g
+      { key: 'orange', label: 'Orange Juice', isDefault: true }, // USDA SR 169098 Orange juice, raw, 1 cup 248g
+      { key: 'apple', label: 'Apple Juice', factor: { kcal: 1.02, protein: 0.14, fat: 0.65, carbs: 1.09 } }, // USDA SR 173933 Apple juice, canned or bottled, unsweetened, 1 cup 248g
+      { key: 'cranberry', label: 'Cranberry Juice Cocktail', factor: { kcal: 1.22, protein: 0.0, fat: 0.51, carbs: 1.33 } }, // USDA SR 171903 Cranberry juice cocktail, bottled, 1 cup 253g
     ],
     searchTags: ['juice', 'cranberry juice', 'OJ'],
   },
@@ -1406,6 +1428,32 @@ const BUCKET_SNACK_DRINK: Identity[] = [
 // ---------------------------------------------------------------------------
 // Exports
 // ---------------------------------------------------------------------------
+
+/**
+ * 量のチップがすべてオンス表記の食材は、オンスで入れられるようにする (g / ml はトグルで切り替える)。
+ * 保存と計算は g / ml のまま。チップの量は書いてある値をそのまま使う (anchors)。
+ */
+function withOunces(identity: Identity): Identity {
+  const { unit, chips, default: amountDefault } = identity.amount;
+  if (identity.altAmount || (unit !== 'g' && unit !== 'ml') || !chips?.length) return identity;
+  const ounces = chips.map((c) => ({ label: c.label, value: Number(/([\d.]+)\s*(?:fl )?oz/.exec(c.label)?.[1]), primary: c.value }));
+  const base = ounces.find((o) => o.primary === amountDefault);
+  if (!base || ounces.some((o) => Number.isNaN(o.value))) return identity;
+  const fluid = unit === 'ml';
+  return {
+    ...identity,
+    altAmount: {
+      unit,
+      unitLabel: fluid ? 'fl oz' : 'oz',
+      default: base.value,
+      step: fluid ? 1 : 0.5,
+      gramsPerUnit: fluid ? 29.5735 : 28.3495,
+      preferred: true,
+      chips: ounces.map(({ label, value }) => ({ label, value })),
+      anchors: ounces.map(({ value, primary }) => ({ value, primary })),
+    },
+  };
+}
 
 export const US_INGREDIENT_IDENTITIES: Identity[] = [
   ...BUCKET_STAPLE,
@@ -1417,7 +1465,7 @@ export const US_INGREDIENT_IDENTITIES: Identity[] = [
   ...BUCKET_FRUIT,
   ...BUCKET_ADDED_FAT,
   ...BUCKET_SNACK_DRINK,
-];
+].map(withOunces);
 
 export const US_INGREDIENT_IDENTITIES_BY_BUCKET = Object.fromEntries(
   US_INGREDIENT_IDENTITIES.reduce<Map<string, Identity[]>>((map, id) => {

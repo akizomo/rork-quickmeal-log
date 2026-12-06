@@ -6,10 +6,11 @@
  * - −/＋ は呼び出し側が、量入力シートのステッパーと同じ刻み (utils/amount-edit.ts の stepperTiers) で動かす
  */
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
 import { IconButton, useTheme } from '@/design-system';
-import { fontWeight, numeric } from '@/design-system/tokens/primitives/typography';
+import { fontScale, fontWeight, numeric } from '@/design-system/tokens/primitives/typography';
 import { useT } from '@/hooks/useT';
 
 export function AmountStepperRow({
@@ -57,7 +58,7 @@ export function AmountStepperRow({
         testID={`${testIDPrefix}-row`}
       >
         {/* 主役の数字はホームと同じ細字 (numeric.large) */}
-        <Text style={[numeric.large, { color: t.colors.content.primary }]} maxFontSizeMultiplier={1.2} numberOfLines={1}>
+        <Text style={[numeric.large, { color: t.colors.content.primary }]} maxFontSizeMultiplier={fontScale.dense} numberOfLines={1}>
           {value}
           <Text style={{ color: t.colors.content.secondary, fontSize: t.typography.fontSize.md, fontWeight: fontWeight.regular, letterSpacing: 0 }}>
             {' '}{unitLabel}

@@ -17,7 +17,7 @@ import type {
 import { migrateAmountValueForUnit } from './amount-migration';
 import { getEffectiveAmountSpec } from './identity-attribute';
 import { getLogDisplayInfo } from './log-display';
-import { UNIT_LABELS } from './unit-labels';
+import { getUnitLabel } from './unit-labels';
 
 export type ExportFormat = 'food' | 'daily';
 /** 日数 / すべて / 日付を指定した範囲 (YYYY-MM-DD、両端を含む。週次ふり返りの「この週」で使う) */
@@ -133,7 +133,7 @@ function standardServing(log: FoodLog, uiLanguage: AppLocale): string {
   if (!attrOverridesAmount && identity.referenceDescription) return identity.referenceDescription;
   const spec = getEffectiveAmountSpec(identity, log.attrKey);
   if (spec.unit === 'percent') return '';
-  const suffix = spec.unitLabel ?? UNIT_LABELS[uiLanguage][spec.unit];
+  const suffix = spec.unitLabel ?? getUnitLabel(spec.unit, uiLanguage, spec.default);
   return `${spec.default} ${suffix}`;
 }
 

@@ -14,6 +14,7 @@ import React, { memo, useMemo } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Body, Icon, IconButton, Label, useTheme, type Theme } from '@/design-system';
+import { fontScale } from '@/design-system/tokens/primitives/typography';
 import { useT } from '@/hooks/useT';
 import { useAppState } from '@/providers/app-state-provider';
 import { FREQUENT_TAB_MIN_LOGS } from '@/utils/quick-log-history';
@@ -95,11 +96,11 @@ export const HomeNoticeSlot = memo(function HomeNoticeSlot() {
   return (
     <View style={styles.row} accessibilityRole="alert" testID={`home-notice-${notice.key}`}>
       <Pressable onPress={notice.onPress} style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-        <Body size="sm" tone="primary" numberOfLines={1} style={styles.title}>{notice.title}</Body>
-        {notice.cta ? <Label size="sm" tone="link">{notice.cta}</Label> : null}
-        <Icon name="chevronRight" size={14} color={t.colors.action.text.default} />
+        <Body size="sm" tone="primary" numberOfLines={1} maxFontSizeMultiplier={fontScale.chrome} style={styles.title}>{notice.title}</Body>
+        {/* 右は文字リンクか › のどちらか1つ (両方出すと同じ「押せる」が2回並ぶ) */}
+        {notice.cta ? <Label size="sm" tone="link">{notice.cta}</Label> : <Icon name="chevronRight" size={14} color={t.colors.action.text.default} />}
       </Pressable>
-      <IconButton icon="close" size="sm" tone="tertiary" onPress={notice.onDismiss} accessibilityLabel={tr('common.close')} />
+      <IconButton icon="close" size="md" hitSlop={4} tone="tertiary" onPress={notice.onDismiss} accessibilityLabel={tr('common.close')} />
     </View>
   );
 });
@@ -112,8 +113,9 @@ const makeStyles = (t: Theme) => StyleSheet.create({
     borderRadius: t.radius.md,
     paddingLeft: t.spacing['3'],
     paddingRight: t.spacing['1'],
-    minHeight: 40,
+    minHeight: 44,
   },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: t.spacing['2'], minWidth: 0 },
+  // 本体は行の高さいっぱいを押せるようにし、右の × とは間を空ける (押し間違えないように)
+  main: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: t.spacing['2'], paddingRight: t.spacing['3'], minWidth: 0 },
   title: { flex: 1 },
 });

@@ -68,6 +68,8 @@ PostHog の設定は「自動収集 (autocapture)・画面録画 (session replay
 |---|---|
 | ★ `onboarding_step_viewed` | `step` (番号)。1 つの画面 `/onboarding` の中の段階なので `screen_viewed` では見えない |
 | ★ `onboarding_completed` | — |
+| `trial_intro_viewed` / `trial_intro_cta_tapped` | — (登録後の無料期間の案内。2026-12-03) |
+| `trial_reminder_viewed` / `trial_reminder_cta_tapped` | — (終了前のお知らせの案内。通知許可の結果は `notification_permission_result`) |
 | ★ `trial_started` | `plan` (monthly / annual)。購入の正本は RevenueCat。トライアルを使い切った人の再購入でも出る (トライアル有無は区別しない) |
 | `purchase_restored` | — |
 

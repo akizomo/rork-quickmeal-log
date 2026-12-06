@@ -18,7 +18,7 @@ import { UndoToast } from '@/components/UndoToast';
 import { IconButton, Label, useTheme, type Theme } from '@/design-system';
 import { duration, spring } from '@/design-system/tokens/primitives/motion';
 import { radius } from '@/design-system/tokens/primitives/radius';
-import { fontSize as fs } from '@/design-system/tokens/primitives/typography';
+import { fontScale, fontSize as fs } from '@/design-system/tokens/primitives/typography';
 import { useDayStatus } from '@/hooks/useDayStatus';
 import { useAppState } from '@/providers/app-state-provider';
 import { useHealthSyncContext } from '@/providers/health-sync-provider';
@@ -31,7 +31,8 @@ import { diffInDays, formatShortDay, isSameDay, sumForDate } from '@/utils/histo
 const SUMMARY_TOP = 40;
 const SUMMARY_HERO_SCALE = 0.62;
 
-const Header = memo(function Header({
+/** ホーム上部 (プロフィール・日付と週のバー・実績)。無料期間の案内の記録デモ (TrialDemo) でも使う。 */
+export const HomeHeader = memo(function Header({
   viewedDate,
   today,
   logs,
@@ -100,7 +101,7 @@ const Header = memo(function Header({
             key={dateLabel}
             entering={FadeIn.duration(duration.short).reduceMotion(ReduceMotion.System)}
             style={[styles.headerDate, !isToday && styles.headerDatePast]}
-            maxFontSizeMultiplier={1.4}
+            maxFontSizeMultiplier={fontScale.chrome}
             testID="header-date-label"
           >
             {dateLabel}
@@ -108,7 +109,7 @@ const Header = memo(function Header({
           {!isToday ? (
             <Reanimated.View entering={FadeIn.duration(duration.short).reduceMotion(ReduceMotion.System)}>
               <Pressable onPress={() => onDayPress(formatDateKey(today))} hitSlop={8} accessibilityRole="button" testID="header-back-to-today">
-                <Label size="sm" tone="link" maxFontSizeMultiplier={1.4}>{tr('home.backToToday')}</Label>
+                <Label size="sm" tone="link" maxFontSizeMultiplier={fontScale.chrome}>{tr('home.backToToday')}</Label>
               </Pressable>
             </Reanimated.View>
           ) : null}
@@ -411,7 +412,7 @@ export function HomeScreen() {
       <View style={styles.safeArea} collapsable={false} {...swipeGuard.handlers}>
       <SafeAreaView edges={['top']} style={styles.safeArea}>
         <View style={styles.headerWrap}>
-          <Header
+          <HomeHeader
             viewedDate={viewedDate}
             today={today}
             logs={logs}
@@ -493,7 +494,7 @@ const makeStyles = (t: Theme) => StyleSheet.create({
   headerCenter: { flex: 1, alignItems: 'center', gap: 8 },
   // 「今日へ ›」が出る過去日でも高さが変わらないよう固定する (変わると週のバーが上下に跳ねる)
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
-  headerDate: { fontSize: fs.xs, fontWeight: '500', color: t.colors.content.secondary },
+  headerDate: { fontSize: fs.sm, fontWeight: '500', color: t.colors.content.secondary },
   headerDatePast: { fontWeight: '700', color: t.colors.content.primary },
   avatarBadge: {
     position: 'absolute',

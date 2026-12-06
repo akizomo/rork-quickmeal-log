@@ -1,10 +1,10 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 
 import { BodyTypeSilhouette } from '@/components/BodyTypeSilhouette';
 import {
   bodyType9Equal,
-  bodyType9ToStage,
   formatBodyFatRange,
   formatWeightRange,
   getCellReferenceWeightRange,
@@ -83,7 +83,6 @@ export function BodyTypeMatrix({
               const cell: BodyType9 = { fat, muscle };
               const isSelected = bodyType9Equal(selected, cell);
               const isCurrent = bodyType9Equal(currentMarker, cell);
-              const stage = bodyType9ToStage(cell);
               const ref = matrix[muscle][fat];
               const weightText = heightCm
                 ? formatWeightRange(getCellReferenceWeightRange(basis, cell, heightCm))
@@ -115,7 +114,7 @@ export function BodyTypeMatrix({
                   testID={`body-matrix-cell-${muscle}-${fat}`}
                 >
                   {isCurrent ? <Text style={[styles.currentDot, { color: t.colors.action.text.default }]}>●{tr('onboarding.currentBody.matrix.currentMark')}</Text> : null}
-                  <BodyTypeSilhouette basis={basis} stage={stage} active={isSelected} size={42} />
+                  <BodyTypeSilhouette basis={basis} cell={cell} active={isSelected} height={80} />
                   {mode === 'target' ? (
                     <>
                       <Text style={[styles.refText, { color: t.colors.content.primary }]}>{weightText}</Text>

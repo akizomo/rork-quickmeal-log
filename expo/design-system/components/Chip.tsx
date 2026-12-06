@@ -13,12 +13,12 @@
 import React from 'react';
 import {
   Pressable,
-  Text,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
 

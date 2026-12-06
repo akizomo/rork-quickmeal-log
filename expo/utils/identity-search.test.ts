@@ -12,7 +12,7 @@
  *   - 層1 (confident): `searchTags` による直接ヒット。頻出の派生名を昇格させる
  *   - 層2 (もしかして): `head-nouns.ts` の主辞「サラダ」による一般形の受け皿
  */
-import { IDENTITY_REGISTRY } from '@/constants/identity';
+import { ALL_IDENTITIES, ALL_US_IDENTITIES, IDENTITY_REGISTRY } from '@/constants/identity';
 import { describeSearchEntry, getVocabularyMatches, searchEntriesFuzzy } from './identity-search';
 
 const search = (q: string) => searchEntriesFuzzy(q, { locale: 'ja' });
@@ -180,5 +180,17 @@ describe('ひき肉 (牛・豚 / 鶏もも の種類 minced)', () => {
   ])('「%s」は層1の1位が %s', (query, expected) => {
     const top = search(query).confident[0];
     expect(`${top.entry.identity.id}/${top.entry.attribute?.key}`).toBe(expected);
+  });
+});
+
+describe('英語UIの検索結果に日本語の分類名を出さない', () => {
+  it.each([
+    ['米国の食事データ', ALL_US_IDENTITIES],
+    ['日本の食事データ', ALL_IDENTITIES],
+  ])('%s: どの食品の分類名も英語になる', (_name, identities) => {
+    const leaked = identities.filter((identity) =>
+      /[\u3040-\u30ff\u4e00-\u9fff]/.test(describeSearchEntry({ identity } as never, 'en-US').bucketLabel ?? '')
+    );
+    expect(leaked.map((i) => i.id)).toEqual([]);
   });
 });

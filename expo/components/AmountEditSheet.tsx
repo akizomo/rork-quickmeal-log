@@ -20,10 +20,10 @@ import {
   AccessibilityInfo,
   Pressable,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import type { TextInputInstance } from 'react-native';
 import { create } from 'zustand';
 
@@ -40,8 +40,7 @@ import {
   matchesPreset,
   parseAmountInput,
   snapToStep,
-  wouldKeystrokeProduceOutOfRange,
-} from '@/utils/amount-edit';
+  wouldKeystrokeProduceOutOfRange, amountText, unitLabelFor } from '@/utils/amount-edit';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -296,7 +295,7 @@ function AmountEditSheet({
             testID={testID ? `${testID}-input` : undefined}
           />
           <Text style={[styles.unitText, { color: t.colors.content.secondary }]}>
-            {config.unitLabel}
+            {unitLabelFor(config, draft)}
           </Text>
         </Pressable>
 
@@ -327,7 +326,7 @@ function AmountEditSheet({
           {config.presets.map((p) => (
             <Chip
               key={String(p)}
-              label={`${formatValue(p, config.decimals)}${config.unitLabel}`}
+              label={amountText(config, p, formatValue(p, config.decimals))}
               selected={matchesPreset(draft, config) === p}
               onPress={() => handlePreset(p)}
               size="sm"

@@ -14,14 +14,15 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   View,
   type StyleProp,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { useTheme } from '../theme';
 import type { ButtonSize, ButtonVariant } from '../tokens/components';
+import { fontScale } from '../tokens/primitives/typography';
 
 export type ButtonProps = {
   label: string;
@@ -81,7 +82,7 @@ export function Button({
           borderColor,
           borderWidth: variant === 'secondary' ? 1 : 0,
           borderRadius: s.radius,
-          height: s.height,
+          minHeight: s.height,
           paddingHorizontal: s.paddingH,
           gap: s.gap,
           width: fullWidth ? '100%' : undefined,
@@ -127,6 +128,7 @@ export function Button({
               labelStyle,
             ]}
             numberOfLines={1}
+            maxFontSizeMultiplier={fontScale.chrome}
           >
             {label}
           </Text>

@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { deriveTargetCellFromDirection } from '@/constants/body-matrix';

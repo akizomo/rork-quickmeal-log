@@ -7,7 +7,8 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '@/design-system/components/Text';
 import type { TextInputInstance } from 'react-native';
 
 import { Caption, SheetScreen, useTheme } from '@/design-system';

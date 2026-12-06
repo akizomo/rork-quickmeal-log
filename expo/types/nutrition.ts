@@ -221,11 +221,20 @@ export interface AppSettings {
   onboardingCompletedAtISO?: string | null;
   paywallSeenAtISO?: string | null;
   /**
-   * v1.7+: ペイウォール突破後に表示するヘルス連携ステップを既に出したかどうか。
-   * `null` のとき次回ホーム遷移前に `/health-connect` を表示する。
+   * v1.7+: ヘルス連携ステップを既に出したかどうか (v1.26 から登録の直後。それ以前はペイウォール突破後)。
+   * `null` のとき `/health-connect` を表示する。
    * 連携・スキップどちらでも ISO 時刻が入る (二度と表示しない)。
    */
   healthConnectSeenAtISO?: string | null;
+  /**
+   * 登録を終えたときのオンボーディングの流れの版。2 = 登録 → ヘルス連携 → 無料期間の案内 2画面 → ペイウォール。
+   * 未設定 = それより前に登録を終えた人 (流れを変えない。utils/initial-route.ts)。
+   */
+  onboardingFlowVersion?: number | null;
+  /** 無料期間の案内 (/trial-intro) を通った時刻 */
+  trialIntroSeenAtISO?: string | null;
+  /** 終了前のお知らせの案内 (/trial-reminder) を通った時刻 */
+  trialReminderSeenAtISO?: string | null;
   /**
    * PRD §6.5.2: ホームの操作の案内 (タップ / 長押し) をこれから出す。初めて登録を終えたときに true になり、
    * 最後まで進むと false。未設定の既存ユーザーには出さない。

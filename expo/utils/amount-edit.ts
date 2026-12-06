@@ -10,7 +10,7 @@
 import { SushiModeDef, PizzaConfig } from '@/constants/dish-master';
 import { AmountSpec, AmountUnit } from '@/types/identity';
 import type { AppLocale } from '@/types/locale';
-import { UNIT_LABELS } from './unit-labels';
+import { getUnitLabel, joinAmount, UNIT_LABELS } from './unit-labels';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -37,6 +37,8 @@ export interface AmountEditConfig {
   decimals: 0 | 1 | 2;
   /** Unit suffix to display next to the value (e.g. "貫", "切", "g"). */
   unitLabel: string;
+  /** 単位が辞書の名前 (上書きでない) のとき、値に応じた単数・複数を出すための手がかり */
+  countUnit?: { unit: AmountUnit; locale: AppLocale };
   /** Preset shortcut values, all guaranteed to be valid (in range and step-aligned). */
   presets: readonly number[];
   /** Default value when the dialog opens or when input is cleared. */
@@ -364,7 +366,20 @@ export function buildIdentityAmountEditConfig(
       : [{ upTo: Infinity, step: stepperStep }],
     decimals: decimalsFromStep(step),
     unitLabel,
+    countUnit: spec.unitLabel ? undefined : { unit: spec.unit, locale: uiLanguage },
     presets,
     defaultValue: spec.default,
   };
+}
+
+/** 数値入力シートの単位。英語の数える単位は値に応じて単数・複数にする (1 piece / 2 pieces)。 */
+export function unitLabelFor(config: AmountEditConfig, value: number): string {
+  return config.countUnit ? getUnitLabel(config.countUnit.unit, config.countUnit.locale, value) : config.unitLabel;
+}
+
+/** プリセットのチップの文言 (「2 pieces」「150g」)。 */
+export function amountText(config: AmountEditConfig, value: number, formatted: string): string {
+  return config.countUnit
+    ? joinAmount(formatted, unitLabelFor(config, value), config.countUnit.unit, config.countUnit.locale)
+    : `${formatted}${config.unitLabel}`;
 }

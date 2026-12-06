@@ -16,12 +16,12 @@
 import React from 'react';
 import {
   Pressable,
-  Text,
   View,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Text } from './Text';
 import { Icon } from './Icon';
 import { useTheme } from '../theme';
 import { Badge } from './Badge';

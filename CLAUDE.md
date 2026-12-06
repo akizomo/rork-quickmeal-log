@@ -80,6 +80,10 @@ UI の実装・修正を行う際は**必ず以下の順序**で参照するこ�
      - `Overline` と `Label size="sm"` は同じ13px/semiboldで差は letterSpacing のみ。**複数要素をまとめているか**で決める (まとめる=Overline / 単一要素の名前=Label)。
      - 「軸ラベル」の"ラベル"は `Label` ロールではない (添え物なので `Caption`)。
      - よくある誤り: 説明文に`Caption`を使う / セクション見出しに`Caption`を使う / ラベルを`Body weight="semibold"`で書く / ラベル用に生の`Text`+独自styleを作る → すべて上記の役割に差し替える
+   - **Dynamic Type (OS の文字サイズ) の上限は `fontScale` の3段から選ぶ** (2026-12-03、`tokens/primitives/typography.ts`)。`maxFontSizeMultiplier` に数値を直書きしない。AX3 は標準の約2.3倍で、上限のある文字とない文字が同じ画面に並ぶと倍近く差が出るため。
+     - `dense` 1.2 = 枠が固定の所 (9ボタン・タブ・数値の大見出し・進捗バー。`Numeric` の既定) / `chrome` 1.4 = 操作部品 (ボタン・フッター・チップ・ヘッダー。`Heading`/`Label`/`Caption`/`Overline` の既定) / `reading` 2.0 = スクロールで読む文章 (`Body` の既定)
+     - **生の文字は `react-native` の `Text` ではなく `design-system/components/Text` を使う** (上限 chrome が既定で付く)。RN の Text を直接 import すると上限なしで膨らむ。絵文字など拡大したくないものは `allowFontScaling={false}`
+     - 新しい画面・部品を作ったら、設定の文字サイズを「アクセシビリティ最大」にしたスクショを1枚撮って崩れを確認する (`xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`、戻すときは `large`)
    - **本文域のフォントサイズスケールは 11 / 13 / 15 / 17 の4段のみ** (2026-07-29決定)。かつてあった `fontSize.caption1`(12) と `fontSize.callout`(16) は隣接段と1px差で「12と13のどちらか」を判断する基準を持てずドリフトの温床だったため、全参照を役割ベースで寄せた上で**削除済み**。中間サイズを足したくなったら、まず役割 (Body/Label/Caption) が足りているかを疑うこと。
    - 11pxの`Body`は存在しない (`size="xs"`は2026-07-29に廃止、`Caption`と同値で区別不能だったため)。文章を11pxにしたくなったら文量か階層を疑う。
    - `fontSize.display`(44px) を超える生の巨大数値 (例: `nutrition-ui.tsx` の `balanceHeroValue` 52px) が既に1箇所存在する。これはトークンへスナップせず「意図的なヒーロー例外」として現場でコメント明記する運用とした。同種の巨大数値が複数箇所に増えたら、その時点で primitive に `hero` 段を追加するかを検討する。

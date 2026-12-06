@@ -11,7 +11,7 @@
 import { Identity } from '@/types/identity';
 
 // ---------------------------------------------------------------------------
-// Bucket 1: Burgers & Sandwiches  `burger_sandwich` — 9 Identities
+// Bucket 1: Burgers & Subs  `burger_sandwich` — 9 Identities
 // ---------------------------------------------------------------------------
 
 const BUCKET_BURGER_SANDWICH: Identity[] = [
@@ -36,13 +36,14 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
       { key: 'bacon', label: 'Bacon', factor: { kcal: 1.17, protein: 1.1, fat: 1.32, carbs: 1.05 } },
     ],
     defaultAddonIds: ['us_ketchup', 'us_mustard'],
-    allowedAddonIds: ['us_ketchup', 'us_mustard', 'us_mayo_packet', 'us_extra_cheese', 'us_avocado_slice'],
+    allowedAddonIds: ['us_ketchup', 'us_mustard', 'us_mayo_packet', 'us_extra_cheese', 'us_avocado_slice', 'us_bbq_sauce'],
     searchTags: ['burger', 'cheeseburger', 'hamburger', 'mcdonalds', 'fast food'],
   },
   {
     id: 'us_hamburger',
     label: 'Hamburger',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_ketchup', 'us_mustard', 'us_mayo_packet', 'us_extra_cheese', 'us_bbq_sauce'],
     defaultMacro: { kcal: 430, protein: 25, fat: 19, carbs: 42 },
     referenceDescription: '1 plain burger with bun',
     amount: { unit: 'piece', default: 1, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }] },
@@ -52,13 +53,16 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     id: 'us_chicken_sandwich',
     label: 'Chicken Sandwich',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_mayo_packet', 'us_honey_mustard', 'us_buffalo_sauce', 'us_avocado_slice', 'us_guacamole'],
     defaultMacro: { kcal: 540, protein: 30, fat: 25, carbs: 46 },
     // 数値の基準 (画面には出さない): 1 sandwich (Chick-fil-A / Popeyes basis)
     referenceDescription: '1 chicken sandwich with bun',
     amount: { unit: 'piece', default: 1, chips: [{ label: 'Half', value: 0.5 }, { label: 'Whole', value: 1 }] },
     attributes: [
       { key: 'crispy', label: 'Crispy', isDefault: true },
-      { key: 'grilled', label: 'Grilled', factor: { kcal: 0.70, protein: 1.07, fat: 0.44, carbs: 0.91 } },
+      // kcal は FNDDS 2342457 (grilled) / 2342453 (fried) の比 0.80。脂質は kcal が P/F/C の計算とそろうように 0.60 (FNDDS の脂質比 0.41 は
+      // たんぱく質比 1.75 とセットで、チェーンの値と合わないので採らない)。2026-12-03 に kcal 0.70 から直した
+      { key: 'grilled', label: 'Grilled', factor: { kcal: 0.80, protein: 1.07, fat: 0.60, carbs: 0.91 } },
     ],
     searchTags: ['chicken sandwich', 'chick fil a', 'popeyes', 'crispy chicken'],
   },
@@ -66,6 +70,7 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     id: 'us_deli_sub',
     label: 'Deli Sub / Hoagie',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_mayo_packet', 'us_mustard', 'us_honey_mustard', 'us_avocado_slice'],
     defaultMacro: { kcal: 400, protein: 22, fat: 14, carbs: 46 },
     // 数値の基準 (画面には出さない): 1 6-inch sub (Subway basis)
     referenceDescription: '1 6-inch sub',
@@ -73,7 +78,7 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     attributes: [
       { key: 'turkey', label: 'Turkey', isDefault: true },
       { key: 'ham', label: 'Ham', factor: { kcal: 0.98, protein: 1.0, fat: 1.0, carbs: 1.0 } },
-      { key: 'italian', label: 'Italian / Meatball', factor: { kcal: 1.25, protein: 1.14, fat: 1.5, carbs: 1.17 } },
+      { key: 'italian', label: 'Italian / Meatball', description: 'Italian cold cuts, or meatballs in marinara', factor: { kcal: 1.25, protein: 1.14, fat: 1.5, carbs: 1.17 } },
       { key: 'veggie', label: 'Veggie', factor: { kcal: 0.75, protein: 0.68, fat: 0.71, carbs: 0.89 } },
     ],
     searchTags: ['sub', 'hoagie', 'hero', 'subway', 'deli sandwich'],
@@ -114,6 +119,7 @@ const BUCKET_BURGER_SANDWICH: Identity[] = [
     id: 'us_wrap',
     label: 'Wrap',
     primaryHome: { tab: 'dish', bucket: 'burger_sandwich' },
+    allowedAddonIds: ['us_ranch', 'us_mayo_packet', 'us_honey_mustard', 'us_buffalo_sauce', 'us_avocado_slice'],
     defaultMacro: { kcal: 510, protein: 28, fat: 24, carbs: 45 },
     referenceDescription: '1 wrap (chicken caesar / buffalo basis)',
     amount: { unit: 'piece', default: 1 },
@@ -156,7 +162,8 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
     attributes: [
       { key: 'pepperoni', label: 'Pepperoni', isDefault: true },
       { key: 'cheese', label: 'Cheese', factor: { kcal: 0.90, protein: 0.90, fat: 0.77, carbs: 1.0 } },
-      { key: 'supreme', label: 'Supreme / Meat', factor: { kcal: 1.12, protein: 1.15, fat: 1.23, carbs: 1.0 } },
+      // FNDDS 2344134 (pepperoni 以外の肉入り) / 2344123 (pepperoni) の比。2026-12-03 に 1.12 から直した
+      { key: 'supreme', label: 'Supreme / Meat', description: 'Supreme, meat lovers, sausage and similar', factor: { kcal: 0.97, protein: 0.95, fat: 1.0, carbs: 0.93 } },
       { key: 'veggie', label: 'Veggie', factor: { kcal: 0.85, protein: 0.85, fat: 0.73, carbs: 1.04 } },
     ],
     searchTags: ['pizza', 'dominos', 'papa johns'],
@@ -254,28 +261,47 @@ const BUCKET_CHICKEN: Identity[] = [
     id: 'us_fried_chicken',
     label: 'Fried Chicken',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
-    defaultMacro: { kcal: 550, protein: 45, fat: 35, carbs: 18 },
-    // 数値の基準 (画面には出さない): 2 pieces (breast + thigh, Popeyes basis)
-    referenceDescription: '2 pieces (breast + thigh)',
+    allowedAddonIds: ['us_bbq_sauce', 'us_gravy', 'us_ketchup'],
+    // 値は USDA FNDDS の外食フライドチキン (皮と衣を食べる): 胸 1/4 (155g, 2341384) + もも 1枚 (110g, 2341456)。
+    // 2026-12-04 に 550kcal (出典の記録なし) から置き換えた
+    defaultMacro: { kcal: 747, protein: 48, fat: 48, carbs: 31 },
+    // 部位で 1ピースが 100kcal 以上違う。倍率は部位ごとの既定量 (胸 1 / もも 1 / ドラム 2) の FNDDS の値。
+    // ドラムは 85g (2341429)。手羽は Chicken Wings で入れる
+    attributes: [
+      { key: 'mixed', label: 'Mixed', isDefault: true, description: '2 pieces = 1 breast + 1 thigh' },
+      {
+        key: 'breast', label: 'Breast',
+        factor: { kcal: 0.5663, protein: 0.625, fat: 0.5417, carbs: 0.5484 },
+        amount: { unit: 'piece', default: 1, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }] },
+      },
+      {
+        key: 'thigh', label: 'Thigh',
+        factor: { kcal: 0.4324, protein: 0.375, fat: 0.4583, carbs: 0.4516 },
+        amount: { unit: 'piece', default: 1, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }] },
+      },
+      {
+        key: 'drumstick', label: 'Drumstick',
+        factor: { kcal: 0.656, protein: 0.625, fat: 0.6667, carbs: 0.6774 },
+        amount: { unit: 'piece', default: 2, chips: [{ label: '1', value: 1 }, { label: '2', value: 2 }, { label: '3', value: 3 }] },
+      },
+    ],
     amount: {
       unit: 'piece',
       default: 2,
       chips: [
-        { label: '1 pc', value: 1 },
-        { label: '2 pc', value: 2 },
-        { label: '3 pc', value: 3 },
+        { label: '1', value: 1 },
+        { label: '2', value: 2 },
+        { label: '3', value: 3 },
       ],
     },
-    attributes: [
-      { key: 'original', label: 'Original', isDefault: true },
-      { key: 'spicy', label: 'Spicy', factor: { kcal: 1.04, protein: 1.0, fat: 1.06, carbs: 1.11 } },
-    ],
+    // Original / Spicy の種類は置かない (IA spec §1.6.1): 1ピースあたり 11kcal 差の味の違い。検索の別名で着地する
     searchTags: ['fried chicken', 'kfc', 'popeyes', 'church\'s chicken', 'southern fried'],
   },
   {
     id: 'us_tenders_nuggets',
     label: 'Chicken Tenders / Nuggets',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
+    allowedAddonIds: ['us_honey_mustard', 'us_bbq_sauce', 'us_ranch', 'us_buffalo_sauce', 'us_ketchup', 'us_honey'],
     defaultMacro: { kcal: 400, protein: 30, fat: 20, carbs: 22 },
     // 数値の基準 (画面には出さない): 4 tenders / 8 nuggets (Chick-fil-A basis)
     referenceDescription: '4 tenders / 8 nuggets',
@@ -307,19 +333,23 @@ const BUCKET_CHICKEN: Identity[] = [
         { label: '15', value: 15 },
       ],
     },
+    // 骨なしは衣の分だけ糖質が多い。値は USDA FNDDS の外食の骨なし手羽 (ホットソース和え、1本 35g, 2341485)。6本 = 592kcal
     attributes: [
-      { key: 'buffalo', label: 'Buffalo', isDefault: true },
-      { key: 'bbq', label: 'BBQ', factor: { kcal: 1.12, protein: 1.0, fat: 0.97, carbs: 2.17 } },
-      { key: 'plain', label: 'Plain / Dry Rub', factor: { kcal: 0.90, protein: 1.0, fat: 0.94, carbs: 0.33 } },
+      { key: 'bone_in', label: 'Bone-in', isDefault: true },
+      { key: 'boneless', label: 'Boneless', factor: { kcal: 1.184, protein: 0.65, fat: 1.0, carbs: 7.0 } },
     ],
+    // 味 (Buffalo / BBQ / Dry Rub) の種類は置かない (IA spec §1.6.1): 1本あたり最大 18kcal の差で、倍率 (1.12 / 0.90) も
+    // 出典が無かった。食べ方で kcal が動くのはディップ (ランチ 2oz で約 260kcal) で、そちらは Add-on。
+    // 「bbq wings」「buffalo wings」は検索の別名で、この食品に着地する (search-aliases.us.ts)
     defaultAddonIds: ['us_ranch', 'us_blue_cheese'],
-    allowedAddonIds: ['us_ranch', 'us_blue_cheese', 'us_buffalo_sauce'],
+    allowedAddonIds: ['us_ranch', 'us_blue_cheese', 'us_buffalo_sauce', 'us_bbq_sauce'],
     searchTags: ['wings', 'chicken wings', 'buffalo wings', 'bww', 'wingstop'],
   },
   {
     id: 'us_rotisserie_grilled',
     label: 'Rotisserie / Grilled Chicken',
     primaryHome: { tab: 'dish', bucket: 'chicken' },
+    allowedAddonIds: ['us_bbq_sauce'],
     defaultMacro: { kcal: 350, protein: 40, fat: 20, carbs: 2 },
     referenceDescription: '¼ rotisserie chicken',
     amount: {
@@ -345,7 +375,7 @@ const BUCKET_CHICKEN: Identity[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Bucket 4: Mexican & Tex-Mex  `mexican` — 7 Identities  (quickTapDisabled)
+// Bucket 4: Mexican  `mexican` — 7 Identities  (quickTapDisabled)
 // ---------------------------------------------------------------------------
 
 const BUCKET_MEXICAN: Identity[] = [
@@ -371,6 +401,7 @@ const BUCKET_MEXICAN: Identity[] = [
     id: 'us_tacos',
     label: 'Tacos',
     primaryHome: { tab: 'dish', bucket: 'mexican' },
+    allowedAddonIds: ['us_salsa', 'us_sour_cream', 'us_guacamole', 'us_queso', 'us_extra_meat_scoop'],
     defaultMacro: { kcal: 510, protein: 24, fat: 30, carbs: 36 },
     // 数値の基準 (画面には出さない): 3 tacos (Taco Bell / street taco basis)
     referenceDescription: '3 tacos',
@@ -384,10 +415,7 @@ const BUCKET_MEXICAN: Identity[] = [
         { label: '4', value: 4 },
       ],
     },
-    attributes: [
-      { key: 'crunchy', label: 'Crunchy / Hard Shell', isDefault: true },
-      { key: 'street', label: 'Street / Soft', factor: { kcal: 0.92, protein: 1.0, fat: 0.87, carbs: 0.97 } },
-    ],
+    // Hard shell / Soft の種類は置かない (IA spec §1.6.1): 1個あたり 14kcal 差の皮の違い。検索の別名で着地する
     searchTags: ['tacos', 'taco bell', 'street tacos', 'fish tacos'],
   },
   {
@@ -413,7 +441,7 @@ const BUCKET_MEXICAN: Identity[] = [
       chips: [{ label: 'Half', value: 50 }, { label: 'Full', value: 100 }],
     },
     defaultAddonIds: ['us_sour_cream', 'us_guacamole', 'us_salsa'],
-    allowedAddonIds: ['us_sour_cream', 'us_guacamole', 'us_salsa', 'us_queso'],
+    allowedAddonIds: ['us_sour_cream', 'us_guacamole', 'us_salsa', 'us_queso', 'us_extra_meat_scoop'],
     searchTags: ['nachos', 'loaded nachos', 'tortilla chips'],
   },
   {
@@ -429,7 +457,7 @@ const BUCKET_MEXICAN: Identity[] = [
       chips: [{ label: 'Half', value: 50 }, { label: '1 bowl', value: 100 }, { label: 'Large', value: 150 }],
     },
     defaultAddonIds: ['us_guacamole', 'us_sour_cream', 'us_salsa'],
-    allowedAddonIds: ['us_guacamole', 'us_sour_cream', 'us_salsa', 'us_queso', 'us_extra_cheese'],
+    allowedAddonIds: ['us_guacamole', 'us_sour_cream', 'us_salsa', 'us_queso', 'us_extra_cheese', 'us_extra_meat_scoop'],
     searchTags: ['burrito bowl', 'chipotle bowl', 'rice bowl', 'mexican bowl'],
   },
   {
@@ -469,6 +497,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_steak_potato',
     label: 'Steak & Potato',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_butter_pat', 'us_sour_cream', 'us_gravy'],
     defaultMacro: { kcal: 750, protein: 50, fat: 38, carbs: 50 },
     referenceDescription: '8 oz sirloin + baked potato',
     amount: {
@@ -482,6 +511,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_meatloaf_mash',
     label: 'Meatloaf & Mashed Potatoes',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_gravy'],
     defaultMacro: { kcal: 700, protein: 35, fat: 38, carbs: 52 },
     referenceDescription: '1 plate (meatloaf + mashed potatoes)',
     amount: {
@@ -495,6 +525,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_bbq_plate',
     label: 'BBQ Plate',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_bbq_sauce'],
     defaultMacro: { kcal: 850, protein: 45, fat: 45, carbs: 62 },
     referenceDescription: '1 plate (protein + 2 sides)',
     amount: {
@@ -513,6 +544,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_roast_plate',
     label: 'Roast Dinner',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_gravy'],
     defaultMacro: { kcal: 650, protein: 45, fat: 30, carbs: 45 },
     referenceDescription: '1 plate (roast + sides)',
     amount: {
@@ -553,6 +585,7 @@ const BUCKET_AMERICAN_PLATE: Identity[] = [
     id: 'us_seafood_plate',
     label: 'Seafood Plate',
     primaryHome: { tab: 'dish', bucket: 'american_plate' },
+    allowedAddonIds: ['us_tartar_sauce', 'us_cocktail_sauce', 'us_ketchup'],
     defaultMacro: { kcal: 650, protein: 30, fat: 35, carbs: 55 },
     referenceDescription: '1 plate (fish & chips basis)',
     amount: {
@@ -678,6 +711,7 @@ const BUCKET_BOWL_SALAD: Identity[] = [
     id: 'us_grain_bowl',
     label: 'Grain Bowl',
     primaryHome: { tab: 'dish', bucket: 'bowl_salad' },
+    allowedAddonIds: ['us_extra_meat_scoop'],
     defaultMacro: { kcal: 600, protein: 25, fat: 25, carbs: 68 },
     referenceDescription: '1 bowl (quinoa / farro / Buddha bowl)',
     amount: {
@@ -812,7 +846,7 @@ const BUCKET_ASIAN_TAKEOUT: Identity[] = [
     attributes: [
       { key: 'california', label: 'California Roll', isDefault: true },
       { key: 'spicy_tuna', label: 'Spicy Tuna', factor: { kcal: 1.0, protein: 1.28, fat: 1.0, carbs: 0.92 } },
-      { key: 'dragon', label: 'Dragon / Specialty', factor: { kcal: 1.3, protein: 1.11, fat: 1.71, carbs: 1.28 } },
+      { key: 'dragon', label: 'Dragon / Specialty', description: 'Dragon, rainbow and other rolls with toppings or sauce', factor: { kcal: 1.3, protein: 1.11, fat: 1.71, carbs: 1.28 } },
     ],
     searchTags: ['sushi', 'sushi roll', 'california roll', 'spicy tuna', 'maki'],
   },
@@ -950,6 +984,7 @@ const BUCKET_BREAKFAST: Identity[] = [
     id: 'us_biscuits_gravy',
     label: 'Biscuits & Gravy',
     primaryHome: { tab: 'dish', bucket: 'breakfast' },
+    allowedAddonIds: ['us_gravy', 'us_butter_pat'],
     defaultMacro: { kcal: 600, protein: 14, fat: 38, carbs: 52 },
     referenceDescription: '2 biscuits + sausage gravy',
     amount: {

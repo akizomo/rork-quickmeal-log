@@ -19,8 +19,8 @@ import {
   type StyleProp,
   type ViewStyle,
   type TextStyle,
-  Text,
 } from 'react-native';
+import { Text } from './Text';
 import { useTheme } from '../theme';
 
 export type SelectCardProps = {

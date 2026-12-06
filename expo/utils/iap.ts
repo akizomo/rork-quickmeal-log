@@ -84,6 +84,19 @@ export function isPremiumActive(info: CustomerInfo | null | undefined): boolean 
 }
 
 /** customerInfo の更新を購読 (購入完了時/期限切れ時などに発火) */
+/**
+ * 手元の控えを捨てて、購入状態を取り直す。ストアの設定で解約してアプリに戻ったときに反映するため。
+ */
+export async function refreshCustomerInfo(): Promise<CustomerInfo | null> {
+  if (!initialized) return null;
+  try {
+    await Purchases.invalidateCustomerInfoCache();
+  } catch (e) {
+    console.log('[iap] invalidate cache failed', e);
+  }
+  return getCustomerInfo();
+}
+
 export function addCustomerInfoListener(cb: (info: CustomerInfo) => void): () => void {
   Purchases.addCustomerInfoUpdateListener(cb);
   return () => Purchases.removeCustomerInfoUpdateListener(cb);
@@ -125,5 +138,25 @@ export async function fetchFreeTrialDays(pkg: PurchasesPackage | undefined | nul
       return n * 365;
     default:
       return 0;
+  }
+}
+
+/**
+ * ストアが「この人には無料期間がない」と分かる場合だけ true。
+ * 読み込めない・判定できないときは false (無料期間の案内を出す側に倒す。日数と金額はペイウォールがストアから読む)。
+ */
+export async function isTrialUnavailable(): Promise<boolean> {
+  try {
+    const offering = await fetchOffering();
+    const pkg = offering?.monthly ?? offering?.availablePackages.find((p) => p.packageType === 'MONTHLY');
+    if (!pkg || !initialized) return false;
+    const intro = pkg.product.introPrice;
+    if (!intro || intro.price !== 0) return true;
+    if (Platform.OS !== 'ios') return false;
+    const res = await Purchases.checkTrialOrIntroductoryPriceEligibility([pkg.product.identifier]);
+    return res[pkg.product.identifier]?.status === Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_INELIGIBLE;
+  } catch (e) {
+    console.log('[iap] trial availability check failed', e);
+    return false;
   }
 }

@@ -15,6 +15,8 @@ import { AppStateProvider, useAppState } from '@/providers/app-state-provider';
 import { HealthSyncProvider } from '@/providers/health-sync-provider';
 import { initIap } from '@/utils/iap';
 import { initSentry } from '@/utils/sentry';
+import { installNotificationHandler } from '@/utils/trial-notifications';
+import { installDemoClock } from '@/utils/demo-mode';
 
 // エミュレータ等で課金が使えず RevenueCat のエラー toast が出続け、画面下部のボタンを覆って
 // 操作できなくなるため、Metro を EXPO_PUBLIC_SILENCE_LOGBOX=1 付きで起動したときだけ LogBox を黙らせる。
@@ -22,6 +24,11 @@ import { initSentry } from '@/utils/sentry';
 if (__DEV__ && process.env.EXPO_PUBLIC_SILENCE_LOGBOX === '1') {
   LogBox.ignoreAllLogs(true);
 }
+
+// 広告収録用の時計 (DEBUG + 起動引数のときだけ。utils/demo-mode.ts)
+if (__DEV__) installDemoClock();
+
+installNotificationHandler();
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -63,6 +70,8 @@ function RootLayoutNav() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="intro" options={{ headerShown: false }} />
+      <Stack.Screen name="trial-intro" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="trial-reminder" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="paywall" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="weekly-recap" options={{ headerShown: false, presentation: 'modal' }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
