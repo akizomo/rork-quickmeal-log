@@ -242,6 +242,16 @@ git diff app.json    # plugins への config plugin 自動追加を必ず確認�
 
 - 実績: 2026-08-20 `expo-localization@^57.0.1` (正 `~17.0.9`) + config plugin 未登録 → 内部テスト版が splash でクラッシュ。修正コミット `db60e2a`。
 
+### Android の EAS ビルドが `Gradle build daemon disappeared unexpectedly` で落ちる
+
+C++ ライブラリ (Skia・Reanimated・Worklets・Nitro など) のネイティブビルド中に、Gradle デーモンが消えて止まる。エラーコードは `EAS_BUILD_UNKNOWN_GRADLE_ERROR`、ログにはメモリ不足とは出ない。無料のビルド機 (Linux) のメモリ不足と見ている (状況証拠のみ)。iOS は Mac のビルド機で、Skia もコンパイル済みを取り込むので起きない。
+
+- **原因**: ninja が C++ のコンパイルを CPU 数ぶん同時に走らせる。Gradle 側の並列度 (`org.gradle.parallel` / `org.gradle.workers.max`) は ninja に効かない。そもそも EAS は `GRADLE_OPTS` で `-Dorg.gradle.parallel=true` を強制するので、`gradle.properties` の並列設定は上書きされる
+- **対策 (実施済み)**: [expo/android/build.gradle](../expo/android/build.gradle) で、全ライブラリの CMake にジョブプール (`CMAKE_JOB_POOLS=hachibu=2`) を渡し、コンパイルとリンクの同時実行を 2 本に絞った。効いているかは、手元で `./gradlew ":shopify_react-native-skia:configureCMakeRelWithDebInfo[arm64-v8a]"` を実行し、`.cxx` 配下の `build.ninja` に `pool = hachibu` が入っているかで確かめられる
+- **効かなかったもの** (同じ所で落ちた): Gradle のヒープを 4GB にする / 並列オフ / `workers.max=2` / `eas.json` の env で `GRADLE_OPTS` を上書き / x86・x86_64 を外す / C++ のデバッグ情報を外す。上位のビルド機 (`resourceClass: large`) は有料なので使っていない
+- **`android/` を prebuild で作り直したら、このジョブプールの設定も消える**ので付け直す (ウィジェットと同じ)
+- 実績: 2026-12-06 versionCode 92〜96 が失敗 (Skia 追加後で初めての Android production)。97 でジョブプールを入れて成功
+
 ### Android のリリースビルドだけ起動直後に落ちる (R8 がクラスを削る)
 
 **依存が合っていてもデバッグ版で動いても、リリースだけ落ちることがある。** SDK 58 から Android のリリースビルドは R8 (使われないコードを削る処理) が既定で有効 (`android.enableMinifyInReleaseBuilds=true`)。リフレクションで名前から作られるクラスは、静的には「使われていない」ように見えるので、コンストラクタごと削られる。エミュレータのデバッグ版 (`expo run:android`) は R8 が効かないため、**ここでは再現しない**。
