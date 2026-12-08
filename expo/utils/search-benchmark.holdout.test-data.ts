@@ -54,8 +54,8 @@ export const HOLDOUT_CORPUS: Item[] = [
     ['白ワイン', 'alcohol/wine'], ['ジン', 'alcohol/spirits'], ['ウォッカ', 'alcohol/spirits'], ['ストロングゼロ', 'alcohol/chuhai'],     ['マッコリ', 'alcohol'], ['甘酒', ['sweet_drink', 'alcohol']], ['クレープ', ['cake', 'sweet_bread']], ['ホットケーキ', ['cake', 'sweet_bread']],
   ]),
   ...C('和食', 'base', [
-    ['ビーフカレー', ['curry_class/curry', 'curry_class']], ['ポークカレー', ['curry_class/curry', 'curry_class']], ['ドライカレー', 'curry_class/dry'], ['ハヤシ', 'curry_class/hashed'],
-    ['ホワイトシチュー', 'curry_class/stew'], ['担担麺', 'tantanmen'], ['つけめん', 'tsukemen/tsukemen'], ['まぜそば', 'tsukemen/mazesoba'], ['汁なし担々麺', 'tantanmen'],
+    ['ビーフカレー', ['curry_class/curry', 'curry_class']], ['ポークカレー', ['curry_class/curry', 'curry_class']], ['ドライカレー', 'curry_class/keema'], ['ハヤシ', 'curry_class/hashed'],
+    ['ホワイトシチュー', 'soup/stew'], ['担担麺', 'tantanmen'], ['つけめん', 'tsukemen/tsukemen'], ['まぜそば', 'tsukemen/mazesoba'], ['汁なし担々麺', 'tantanmen'],
     ['かけうどん', 'udon/kake'], ['ぶっかけうどん', 'udon/bukkake'], ['釜揚げうどん', 'udon/kamaage'], ['山かけそば', 'soba/yamakake'],
     ['とろろそば', 'soba/yamakake'], ['天そば', 'soba/tempura'], ['握り寿司', 'sushi_piece'], ['かっぱ巻き', 'maki/maki_thin'], ['鉄火巻き', 'maki/maki_thin'],
     ['いなり', 'maki/inari'], ['ちらし', 'chirashi'], ['ばら寿司', 'chirashi'], ['焼肉定食', 'teishoku/yakiniku'],     ['とんかつ定食', 'teishoku/tonkatsu'], ['しゃけ弁当', 'bento/sake'], ['唐揚げ弁当', 'bento/karaage'], ['のり弁当', 'bento/noriben'], ['から揚げ', KARAAGE],
@@ -69,7 +69,7 @@ export const HOLDOUT_CORPUS: Item[] = [
     ['ミートスパゲッティ', 'pasta_meat'], ['アラビアータ', ['pasta_tomato', 'pasta_oil']], ['ペスカトーレ', ['pasta_tomato', 'pasta_oil']], ['アーリオオーリオ', 'pasta_oil'], ['クリームパスタ', 'pasta_cream'],
     ['和風パスタ', 'pasta_japanese'], ['きのこパスタ', ['pasta_japanese', 'pasta_oil']], ['ボンゴレ', ['pasta_oil', 'pasta_tomato']], ['ハムサンド', 'cold_sand/ham_blt'], ['ツナサンド', 'cold_sand/tuna'],
     ['クラブハウスサンド', ['cold_sand', 'hot_sand']], ['ダブルチーズバーガー', 'burger/cheese'], ['チキンバーガー', 'burger/chicken'], ['チーズピザ', 'pizza_cheese'], ['シーフードピザ', 'pizza_seafood'],
-    ['クアトロフォルマッジ', 'pizza_cheese'], ['マルゲリータピザ', 'pizza_simple'], ['バターチキン', 'butter_chicken'], ['ガパオ', 'gapao_rice/gapao'], ['タイカレー', 'soup_curry/green'],
+    ['クアトロフォルマッジ', 'pizza_cheese'], ['マルゲリータピザ', 'pizza_simple'], ['バターチキン', 'curry_class/ethnic_meat'], ['ガパオ', 'gapao_rice/gapao'], ['タイカレー', 'curry_class/ethnic_coconut'],
   ]),
   ...C('中華・エスニック', 'base', [
     ['焼き餃子', 'tenshin/gyoza'], ['春巻', 'tenshin/harumaki'], ['マーボーナス', 'chuka_okazu/mapo_nasu'], ['海老チリ', 'chuka_okazu/ebi_chili'],
@@ -107,7 +107,7 @@ export const HOLDOUT_CORPUS: Item[] = [
     ['レモンハイ', 'alcohol/chuhai'], ['日本酒一合', 'alcohol/sake'], ['最中', 'wagashi'], ['きんつば', 'wagashi'], ['草餅', ['mochi', 'wagashi']],
   ]),
   ...C('料理', 'base', [
-    ['牛丼大盛り', 'gyudon_class/gyudon'], ['カレーライス大盛り', ['curry_class/curry', 'curry_class']], ['ポークカツカレー', 'katsu_curry'], ['野菜カレー', ['curry_class/curry', 'curry_class']], ['醤油ラーメン大盛り', 'ramen_light/shoyu'],
+    ['牛丼大盛り', 'gyudon_class/gyudon'], ['カレーライス大盛り', ['curry_class/curry', 'curry_class']], ['ポークカツカレー', 'preset:katsu_curry'], ['野菜カレー', ['curry_class/curry', 'curry_class']], ['醤油ラーメン大盛り', 'ramen_light/shoyu'],
     ['背脂ラーメン', RAMEN], ['きつねそば', ['soba/kake', 'soba']], ['ナポリタンスパゲッティ', 'pasta_tomato'], ['明太子スパゲッティ', 'pasta_japanese'], ['カルボナーラスパゲッティ', 'pasta_cream'],
     ['サーモン握り', 'sushi_piece'], ['まぐろ握り', 'sushi_piece'], ['納豆巻き', ['maki/maki_thin', 'maki']], ['ひれかつ定食', ['teishoku/tonkatsu']], ['鮭定食', ['teishoku/yakizakana']],
     ['ハムカツ', ['fried_main', 'fried_main/tonkatsu']], ['鶏肉の唐揚げ', KARAAGE], ['豚カツ', 'fried_main/tonkatsu'], ['冷しゃぶ', ['nabe/shabu', 'nabe']], ['豚キムチ', ['chuka_okazu/pork_vegetable', 'pickles/kimchi']],

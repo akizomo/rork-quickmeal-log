@@ -712,7 +712,7 @@ describe('豆知識データ (nutritionNotes) — 出典必須ルール', () => 
   });
 
   it('料理 (dishes) の豆知識は、別系統の補強出典 (alsoSources) を必ず持つ — 単一出典では載せない', () => {
-    const dishIds = ['ramen_light', 'ramen_heavy', 'ramen_jiro', 'soba', 'udon', 'curry_class', 'katsu_curry',
+    const dishIds = ['ramen_light', 'ramen_heavy', 'ramen_jiro', 'soba', 'udon', 'curry_class',
       'katsudon_tendon', 'fried_main', 'teishoku', 'bento', 'nabe', 'sashimi', 'sushi_plate', 'sushi_piece',
       'pasta_tomato', 'pasta_oil', 'pasta_cream', 'pasta_meat', 'pasta_japanese', 'yakitori'];
     for (const id of dishIds) {

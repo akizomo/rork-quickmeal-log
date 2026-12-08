@@ -295,13 +295,20 @@ const BUCKET_RICE_DISH: Identity[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Bucket 2: カレー (curry) — 4 Identity
+// Bucket 2: カレー (curry) — 1 Identity
 // ---------------------------------------------------------------------------
+// 2026-12-08 再編。旧: カレー・シチュー系 / カツカレー / バターチキン / スープカレー・グリーン の4つが見出しに並び、
+// 「カレーが全部入っていそうな見出し」の隣に、その一部 (カツカレー) やトッピング違いが並んで粒度がそろっていなかった。
+// 新: 見出しは「カレー」1つ。種類を 日本のカレー / スープカレー / エスニック の2段で選び、カツ・唐揚げ・チーズ等は
+// トッピングにする。エスニックの中は、国 (インド / タイ) ではなく材料の系統で分ける (ピザの「肉系 / チーズ系」と同じ考え方)。
+// 数値はレトルト (無印良品 1袋180g + ご飯200g) とチェーン (ココイチ) の公開値を照らした目安で、店の料理は
+// クリーム・油が多い側に寄る。肉系とココナッツ系の kcal は近く、脂質の割合がココナッツ系で高い (+5pt 前後)。
+// 豆系は脂質が少なく炭水化物の割合が高い。シチューは汁物・スープへ移した (ご飯は別に記録する)。
 
 const BUCKET_CURRY: Identity[] = [
   {
     id: 'curry_class',
-    label: 'カレー・シチュー系',
+    label: 'カレー',
     searchTags: ['カレー', 'カレーライス'],
     primaryHome: { tab: 'dish', bucket: 'curry' },
     nutritionNotes: [
@@ -313,55 +320,58 @@ const BUCKET_CURRY: Identity[] = [
     referenceDescription: 'ご飯200g + ルー・具',
     amount: { unit: 'percent', default: 100, chips: [{ label: '並', value: 100 }, { label: '大盛', value: 150 }, { label: '特盛', value: 200 }] },
     attributes: [
-      { key: 'curry', label: 'カレーライス', isDefault: true },
-      { key: 'keema', label: 'キーマカレー', searchTags: ['キーマ'], factor: { kcal: 0.93 } },
-      { key: 'dry', label: 'ドライカレー', factor: { kcal: 0.97 } },
-      { key: 'stew', label: 'シチュー', searchTags: ['クリームシチュー', 'ビーフシチュー'], factor: { kcal: 0.97 } },
-      { key: 'hashed', label: 'ハッシュドビーフ', searchTags: ['ハヤシライス', 'ハヤシ'], factor: { kcal: 1.04 } },
+      { key: 'curry', label: 'カレーライス', isDefault: true, description: 'ポーク・ビーフ・チキン・野菜など', searchTags: ['ビーフカレー', 'ポークカレー', 'チキンカレー', '野菜カレー'] },
+      { key: 'keema', label: 'キーマ・ドライ', searchTags: ['キーマ', 'キーマカレー', 'ドライカレー'], factor: { kcal: 0.93 } },
+      { key: 'hashed', label: 'ハヤシ', searchTags: ['ハヤシライス', 'ハヤシ', 'ハッシュドビーフ'], factor: { kcal: 1.04 } },
+      // 旧 スープカレー・グリーン (soup_curry) の値: ご飯150g + スープカレー 600/P22/F22/C74
+      {
+        key: 'soup',
+        label: 'スープカレー',
+        description: 'ご飯150g + 大きな具のスープカレー',
+        searchTags: ['スープカレー'],
+        factor: { kcal: 0.9375, protein: 1.571, fat: 0.917, carbs: 0.755 },
+        defaultAddonIds: ['egg', 'cheese', 'gohan_omori'],
+        allowedAddonIds: ['egg', 'cheese', 'gohan_omori', 'karaage_add'],
+      },
+      // エスニック: 一皿 (ご飯200g) の目安。レトルト ≒ 600、ココイチ バターチキン (200g補正) ≒ 763 の間。≒680/P22/F26/C92
+      {
+        key: 'ethnic_meat',
+        label: '肉系',
+        description: 'バターチキン・チキンティッカ・マトン・サグチキンなど',
+        searchTags: ['バターチキン', 'バターチキンカレー', 'チキンティッカマサラ', 'ティッカマサラ', 'マトンカレー', 'マトン', 'サグチキン', 'サグカレー', 'サグ', 'インドカレー', 'ビンダルー'],
+        factor: { kcal: 1.0625, protein: 1.571, fat: 1.083, carbs: 0.939 },
+        defaultAddonIds: ['cheese', 'gohan_omori'],
+        allowedAddonIds: ['cheese', 'egg', 'gohan_omori'],
+      },
+      // ココナッツミルクで脂質の割合が上がる。≒660/P16/F30/C84 (旧 スープカレー・グリーン の グリーン 648/F26 も近い)
+      {
+        key: 'ethnic_coconut',
+        label: 'ココナッツ系',
+        description: 'グリーン・レッド・マッサマン・イエローなど',
+        searchTags: ['グリーンカレー', 'レッドカレー', 'マッサマンカレー', 'マッサマン', 'イエローカレー', 'タイカレー', 'ゲーンキョウワン', 'ココナッツカレー'],
+        factor: { kcal: 1.031, protein: 1.143, fat: 1.25, carbs: 0.857 },
+        defaultAddonIds: ['egg', 'gohan_omori'],
+        allowedAddonIds: ['egg', 'gohan_omori'],
+      },
+      // 豆が主役で脂質が少ない。レトルト ダール一皿 ≒ 520/F7、店はギーで上がる。≒560/P17/F12/C96
+      {
+        key: 'ethnic_bean',
+        label: '豆系',
+        description: 'ダール・チャナマサラ (ひよこ豆) など',
+        searchTags: ['ダール', 'ダールカレー', 'ダルカレー', '豆カレー', '豆のカレー', 'チャナマサラ', 'ひよこ豆カレー', 'レンズ豆カレー'],
+        factor: { kcal: 0.875, protein: 1.214, fat: 0.5, carbs: 0.98 },
+        defaultAddonIds: ['gohan_omori'],
+        allowedAddonIds: ['egg', 'gohan_omori'],
+      },
     ],
-    defaultAddonIds: ['katsu_add', 'cheese', 'egg', 'kimchi_top', 'gohan_omori', 'ruu_omori'],
-    allowedAddonIds: ['katsu_add', 'cheese', 'egg', 'kimchi_top', 'karaage_add', 'gohan_omori', 'ruu_omori'],
-  },
-  {
-    id: 'katsu_curry',
-    label: 'カツカレー',
-    primaryHome: { tab: 'dish', bucket: 'curry' },
-    nutritionNotes: [
-      NOTE_CURRY_ROUX,
-      NOTE_TONKATSU,
+    // 種類の性格が3つに分かれる (日本のルーのカレー / ご飯少なめのスープカレー / エスニック) ので2段にする。
+    attributeGroups: [
+      { key: 'japanese', label: '日本のカレー', attributeKeys: ['curry', 'keema', 'hashed'] },
+      { key: 'soup', label: 'スープカレー', attributeKeys: ['soup'] },
+      { key: 'ethnic', label: 'エスニック', attributeKeys: ['ethnic_meat', 'ethnic_coconut', 'ethnic_bean'] },
     ],
-    defaultMacro: { kcal: 980, protein: 29, fat: 38, carbs: 126 },
-    referenceDescription: 'ご飯200g + カツ + ルー',
-    amount: { unit: 'percent', default: 100, chips: [{ label: '並', value: 100 }, { label: '大盛', value: 150 }] },
-    defaultAddonIds: ['cheese', 'gohan_omori', 'ruu_omori'],
-    allowedAddonIds: ['cheese', 'egg', 'gohan_omori', 'ruu_omori'],
-  },
-  {
-    id: 'butter_chicken',
-    label: 'バターチキン',
-    searchTags: ['バターチキンカレー'],
-    primaryHome: { tab: 'dish', bucket: 'curry' },
-    // ご飯200g + バターチキン。ココイチ公式 (ライス300gを200gに補正) 763/P24.9/F32.7/C94.6。旧 C72 は
-    // ご飯200gだけの炭水化物 (74g) より少なく、説明と矛盾していた (成分表の炊飯値との整合走査で検出)。
-    defaultMacro: { kcal: 770, protein: 25, fat: 33, carbs: 93 },
-    referenceDescription: 'ご飯200g + バターチキン (or ナンで代用可)',
-    amount: { unit: 'percent', default: 100, chips: [{ label: '並', value: 100 }, { label: '大盛', value: 150 }] },
-    defaultAddonIds: ['cheese', 'gohan_omori'],
-    allowedAddonIds: ['cheese', 'gohan_omori'],
-  },
-  {
-    id: 'soup_curry',
-    label: 'スープカレー・グリーン',
-    primaryHome: { tab: 'dish', bucket: 'curry' },
-    defaultMacro: { kcal: 600, protein: 22, fat: 22, carbs: 74 },
-    referenceDescription: 'ご飯150g + スープカレー',
-    amount: { unit: 'percent', default: 100, chips: [{ label: '並', value: 100 }, { label: '大盛', value: 150 }] },
-    attributes: [
-      { key: 'soup', label: 'スープカレー', isDefault: true },
-      { key: 'green', label: 'グリーンカレー', factor: { kcal: 1.08, fat: 1.18, carbs: 0.97 } },
-    ],
-    defaultAddonIds: ['egg', 'cheese', 'gohan_omori'],
-    allowedAddonIds: ['egg', 'cheese', 'gohan_omori'],
+    defaultAddonIds: ['katsu_add', 'karaage_add', 'cheese', 'egg', 'gohan_omori', 'ruu_omori'],
+    allowedAddonIds: ['katsu_add', 'karaage_add', 'cheese', 'egg', 'kimchi_top', 'gohan_omori', 'ruu_omori'],
   },
 ];
 
@@ -1520,6 +1530,16 @@ const BUCKET_MISC_DISH: Identity[] = [
         factor: { kcal: 3.5, protein: 1.2, fat: 6.0, carbs: 4.5 },
         defaultAddonIds: ['crouton', 'cheese'],
         allowedAddonIds: ['crouton', 'cheese', 'corn_top'],
+      },
+      // 2026-12-08 カレーから移した (旧 カレー・シチュー系 の シチュー は ご飯200g込みの値 621kcal で、
+      // シチューだけ食べた記録と合わなかった)。ご飯200g (八訂 炊飯 312kcal) を引いた ≒300/P12/F17/C24。
+      // ご飯やパンは、主食のボタンで別に記録する。
+      {
+        key: 'stew',
+        label: 'シチュー',
+        description: 'クリームシチュー・ビーフシチューなど (ご飯やパンは別)',
+        searchTags: ['しちゅー', 'シチュー', 'クリームシチュー', 'ビーフシチュー', 'ホワイトシチュー'],
+        factor: { kcal: 7.5, protein: 4.8, fat: 17, carbs: 6.0 },
       },
     ],
   },

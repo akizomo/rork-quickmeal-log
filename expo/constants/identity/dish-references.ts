@@ -13,6 +13,8 @@
  * ご飯の量がチェーンと DB で違うとき (ココイチは300g、DB は200g) は adjustRiceG で成分表の
  * 炊飯の値 (01088) を増減して揃える。
  */
+import type { ResolveAddonInput } from '@/utils/identity-resolver';
+
 export interface DishPoint {
   chain: string;
   item: string;
@@ -31,6 +33,8 @@ export interface DishPoint {
 export interface DishReference {
   /** 'identity' または 'identity/attribute' */
   key: string;
+  /** 照合する一皿にトッピングを含めるとき (カツカレー = カレー + カツ)。省略 = 本体だけ */
+  addons?: ResolveAddonInput[];
   points: DishPoint[];
 }
 
@@ -78,7 +82,7 @@ export const DISH_REFERENCES: DishReference[] = [
   { key: 'udon/tsukimi', points: [
     { chain: 'なか卯', item: '月見うどん 並', kcal: 413, protein: 19.1, fat: 11.4, carbs: 54.7, url: NAKAU, readFrom: 'table' },
   ] },
-  { key: 'butter_chicken', points: [
+  { key: 'curry_class/ethnic_meat', points: [
     { chain: 'ココイチ', item: 'バターチキンカレー (ライス300g)', kcal: 919, protein: 27.4, fat: 33.0, carbs: 131.7, url: COCO, readFrom: 'table', adjustRiceG: -100 },
   ] },
   { key: 'hot_dog_pita/hot_dog', points: [
@@ -132,7 +136,8 @@ export const DISH_REFERENCES: DishReference[] = [
   { key: 'curry_class/hashed', points: [
     { chain: 'ココイチ', item: 'ハヤシライス (ライス300g)', kcal: 845, protein: 16.4, fat: 30.1, carbs: 132.4, url: COCO, readFrom: 'table', adjustRiceG: -100 },
   ] },
-  { key: 'katsu_curry', points: [
+  // カツカレーは「カレー + カツ」で記録する (2026-12-08)。トッピング込みの値で照合する
+  { key: 'curry_class/curry', addons: [{ refId: 'katsu_add', refType: 'addon', units: 1 }], points: [
     { chain: 'ココイチ', item: 'ロースカツカレー (ライス300g)', kcal: 1116, protein: 27.1, fat: 48.7, carbs: 149.3, url: COCO, readFrom: 'table', adjustRiceG: -100 },
     { chain: 'ココイチ', item: 'チキンカツカレー (ライス300g)', kcal: 1115, protein: 32.3, fat: 43.7, carbs: 151.6, url: COCO, readFrom: 'table', adjustRiceG: -100 },
   ] },

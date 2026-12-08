@@ -47,7 +47,7 @@ export const MODAL_SETS: Record<BucketKey, string[]> = {
 
   // ---- dish ----
   rice_dish: ['gyudon_class', 'kaisendon', 'fried_rice_omurice'],
-  curry: ['curry_class', 'katsu_curry'],
+  curry: ['curry_class'],
   chinese_noodles: ['ramen_light', 'ramen_heavy', 'tsukemen', 'fried_noodles'], // bucket quickTapDisabled
   japanese_noodles: ['udon', 'soba'],
   pasta: ['pasta_tomato', 'pasta_cream', 'pasta_meat', 'pasta_japanese', 'pizza_simple', 'pizza_meat', 'pizza_cheese'], // bucket quickTapDisabled

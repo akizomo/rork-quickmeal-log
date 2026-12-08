@@ -17,7 +17,7 @@
  *   3. db-invariants.test.ts の KNOWN_ANCHOR_VIOLATIONS から該当項目を外す
  *   4. log-migrations.test.ts に「旧データ → 新データ」のケースを足す
  */
-import { getBucketDef, getIdentity } from '@/constants/identity';
+import { getBucketDef, getIdentity, resolveAddonRef } from '@/constants/identity';
 import type { BucketKey } from '@/types/identity';
 import type { AppSettings, FoodLog } from '@/types/nutrition';
 import type { QuickLogHistoryMap, QuickLogSelection } from '@/types/quick-log';
@@ -45,6 +45,12 @@ export interface IdentityRemapRule {
   toIdentityId: string;
   /** 省略 = 回収先に種類が無い */
   toAttrKey?: string;
+  /**
+   * 回収先で、元の料理をトッピングで表すとき (カツカレー → カレー + カツ)。記録の appliedAddons に足す。
+   * 足す値はいまの DB の Add-on の値 (記録を開き直したとき、元の合計に戻るよう DB 側を合わせておく)。
+   * 保存済みの合計 macro は変えない。履歴 (⭐️) はトッピングを持たないので足さない。
+   */
+  addAddonIds?: string[];
 }
 
 export interface DataMigration {
@@ -131,6 +137,22 @@ export const MIGRATIONS: DataMigration[] = [
       { identityId: 'pickles', attrKey: 'ume', scale: 1 / 10 },
     ],
   },
+  {
+    id: 'fold-curry-2026-12-08',
+    description:
+      'カレーの見出しを「カレー」1つにまとめる。カツカレー → カレー + カツ、バターチキン → エスニック 肉系、スープカレー・グリーン → スープカレー / エスニック ココナッツ系、ドライカレー → キーマ・ドライ (量・macro は据え置き)', // i18n-ignore: 開発者向けの説明 (UI には出さない)
+    amountRescale: [],
+    identityRemap: [
+      { fromIdentityId: 'katsu_curry', toIdentityId: 'curry_class', toAttrKey: 'curry', addAddonIds: ['katsu_add'] },
+      { fromIdentityId: 'butter_chicken', toIdentityId: 'curry_class', toAttrKey: 'ethnic_meat' },
+      // 種類を指定した規則を先に。残り (スープカレー・種類なし) は最後の1件が受ける
+      { fromIdentityId: 'soup_curry', fromAttrKey: 'green', toIdentityId: 'curry_class', toAttrKey: 'ethnic_coconut' },
+      { fromIdentityId: 'soup_curry', toIdentityId: 'curry_class', toAttrKey: 'soup' },
+      { fromIdentityId: 'curry_class', fromAttrKey: 'dry', toIdentityId: 'curry_class', toAttrKey: 'keema' },
+      // 旧 シチュー (curry_class/stew) は付け替えない。旧値はご飯200g込みで、汁物・スープのシチュー (ご飯別) に
+      // 移すと、開き直したときにご飯ぶんが消える。記録の合計はそのまま残る (種類は既定のカレーライスとして開く)
+    ],
+  },
 ];
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
@@ -160,6 +182,11 @@ export function remapLog(log: FoodLog, remaps: IdentityRemapRule[]): FoodLog {
   if (to) {
     next.identityId = to.toIdentityId;
     next.attrKey = to.toAttrKey;
+    for (const id of to.addAddonIds ?? []) {
+      const ref = resolveAddonRef(id);
+      if (ref?.type !== 'addon' || next.appliedAddons?.some((a) => a.refId === id)) continue;
+      next.appliedAddons = [...(next.appliedAddons ?? []), { refId: id, refType: 'addon', units: 1, addedMacro: { ...ref.data.addedMacro } }];
+    }
   }
   if (originTo) next.originIdentityId = originTo.toIdentityId;
   return next;

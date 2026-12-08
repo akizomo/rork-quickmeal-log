@@ -113,7 +113,8 @@ export interface DishComparison {
 /** チェーン公式の1食の値と比べる。範囲 = 点の最小〜最大。kcal は±15%、P/F/C は±25% (または絶対 3g) まで許容。 */
 export function compareDish(ref: DishReference): DishComparison {
   const [id, attr] = ref.key.split('/');
-  const base = resolveLog({ originIdentityId: id, attributeKey: attr }).baseMacro;
+  const resolved = resolveLog({ originIdentityId: id, attributeKey: attr, addons: ref.addons });
+  const base = ref.addons?.length ? resolved.totalMacro : resolved.baseMacro;
   const db: MacroPer100 = { kcal: base.kcal, protein: base.protein, fat: base.fat, carbs: base.carbs };
   const rice = SEIBUN_FOODS['01088'];
   const points = ref.points.map((point) => {

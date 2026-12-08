@@ -51,7 +51,7 @@ export const HEAD_NOUNS: HeadNounEntry[] = [
   { heads: ['すぷ'], targets: [{ bucket: 'meal_soup', identity: 'soup' }] },
   { heads: ['さらだ'], targets: [{ bucket: 'veggies', identity: 'salad_raw' }] },
   { heads: ['かれ'], targets: [{ bucket: 'curry' }] },
-  { heads: ['しちゅ'], targets: [{ bucket: 'curry', identity: 'curry_class' }] },
+  { heads: ['しちゅ'], targets: [{ bucket: 'meal_soup', identity: 'soup' }] }, // 2026-12-08 シチューは汁物・スープへ
 
   // ── 主食 ──────────────────────────────────────────────
   { heads: ['ごはん', 'ご飯', 'めし', '飯', 'らいす'], targets: [{ bucket: 'staple' }, { bucket: 'rice_dish' }] },

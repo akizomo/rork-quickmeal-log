@@ -219,4 +219,21 @@ export const JP_PRESETS: Preset[] = [
     attributeKey: 'curry',
     addons: [{ refId: 'cheese', units: 1 }],
   },
+  // 2026-12-08 カツカレーは見出しから外し、「カレー + カツ」で記録する。検索で打たれたときはトッピング込みで開く
+  {
+    id: 'katsu_curry',
+    label: 'カツカレー',
+    searchTags: ['かつかれー', 'ロースカツカレー', 'チキンカツカレー', 'ポークカツカレー', 'ヒレカツカレー'],
+    identityId: 'curry_class',
+    attributeKey: 'curry',
+    addons: [{ refId: 'katsu_add', units: 1 }],
+  },
+  {
+    id: 'karaage_curry',
+    label: '唐揚げカレー',
+    searchTags: ['からあげかれー', 'からあげカレー', 'から揚げカレー'],
+    identityId: 'curry_class',
+    attributeKey: 'curry',
+    addons: [{ refId: 'karaage_add', units: 1 }],
+  },
 ];

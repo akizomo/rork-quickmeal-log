@@ -91,7 +91,7 @@ export const LEGACY_TO_IDENTITY_MAP: Record<string, string> = {
   'curry/curry_rice': 'curry_class',
   'curry/keema_curry': 'curry_class',
   'curry/dry_curry': 'curry_class',
-  'curry/katsu_curry': 'katsu_curry',
+  'curry/katsu_curry': 'curry_class',
   'curry/curry_default': 'curry_class',
 
   // ---- Dish: chinese_noodles ----

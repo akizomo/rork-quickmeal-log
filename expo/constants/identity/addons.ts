@@ -335,7 +335,7 @@ export const PURE_ADDONS: Addon[] = [
     unitLabel: '+50g',
     // 出来上がりカレーソース 50g相当
     addedMacro: { kcal: 80, protein: 2, fat: 4, carbs: 10 },
-    allowedIdentityIds: ['curry_class', 'katsu_curry'],
+    allowedIdentityIds: ['curry_class'],
   },
 
   // ---- Noodle large serving (麺大盛り) ----
@@ -388,7 +388,9 @@ export const PURE_ADDONS: Addon[] = [
     unit: 'piece',
     unitAmount: 1,
     unitLabel: '1枚',
-    addedMacro: { kcal: 250, protein: 14, fat: 16, carbs: 14 },
+    // 2026-12-08 250 → 340。カツカレーを「カレー + カツ」で記録するようにしたため、旧 カツカレー (980) と
+    // カレー (640) の差に合わせた。ココイチ ロースカツカレー − ポークカレー の差 (≒415) より控えめ。
+    addedMacro: { kcal: 340, protein: 15, fat: 14, carbs: 28 },
     allowedIdentityIds: ['curry_class', 'gyudon_class', 'udon'],
   },
   {

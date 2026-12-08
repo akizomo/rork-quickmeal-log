@@ -249,6 +249,51 @@ describe('Identity の回収 — 天ぷら麺・焼うどん→うどん・そ�
   });
 });
 
+describe('カレーの見出しを1つに — カツカレー・バターチキン・スープカレーを カレー の種類とトッピングへ', () => {
+  const curryLog = (identityId: string, attrKey: string | undefined, macro: FoodLog['macro']) =>
+    oldLog({ identityId, originIdentityId: identityId, attrKey, amountValue: 100, macro, categoryKey: 'curry', categoryLabel: 'カレー' });
+
+  it('カツカレーは カレーライス + カツ になり、開き直しても旧値 (980) に戻る', () => {
+    const macro = { kcal: 980, protein: 29, fat: 38, carbs: 126 };
+    const { state } = applyDataMigrations({ logs: [curryLog('katsu_curry', undefined, macro)], settings: settings() });
+    const log = state.logs[0];
+    expect(log).toMatchObject({ identityId: 'curry_class', originIdentityId: 'curry_class', attrKey: 'curry', macro });
+    expect(log.appliedAddons?.map((a) => a.refId)).toEqual(['katsu_add']);
+    const r = resolveLog({ originIdentityId: 'curry_class', attributeKey: 'curry', addons: [{ refId: 'katsu_add', refType: 'addon', units: 1 }] }).totalMacro;
+    for (const k of ['kcal', 'protein', 'fat', 'carbs'] as const) expect(Math.abs(r[k] - macro[k])).toBeLessThanOrEqual(1);
+  });
+
+  const cases: [string, string | undefined, string][] = [
+    ['butter_chicken', undefined, 'ethnic_meat'],
+    ['soup_curry', 'green', 'ethnic_coconut'],
+    ['soup_curry', 'soup', 'soup'],
+    ['soup_curry', undefined, 'soup'],
+    ['curry_class', 'dry', 'keema'],
+  ];
+  it.each(cases)('%s/%s は カレー/%s に移り、記録の値は変わらない', (from, fromAttr, toAttr) => {
+    const macro = { kcal: 700, protein: 20, fat: 30, carbs: 85 };
+    const { state } = applyDataMigrations({ logs: [curryLog(from, fromAttr, macro)], settings: settings() });
+    expect(state.logs[0]).toMatchObject({ identityId: 'curry_class', attrKey: toAttr, macro });
+    expect(state.logs[0].appliedAddons).toBeUndefined();
+  });
+
+  it('旧 スープカレーの値 (ご飯150g 600kcal) は、新しい スープカレー の種類と同じ', () => {
+    const r = resolveLog({ originIdentityId: 'curry_class', attributeKey: 'soup' }).baseMacro;
+    const old = { kcal: 600, protein: 22, fat: 22, carbs: 74 };
+    for (const k of ['kcal', 'protein', 'fat', 'carbs'] as const) expect(Math.abs(r[k] - old[k])).toBeLessThanOrEqual(1);
+  });
+
+  it('旧 シチュー (ご飯込み) の記録は付け替えない', () => {
+    const { state } = applyDataMigrations({ logs: [curryLog('curry_class', 'stew', { kcal: 621, protein: 14, fat: 24, carbs: 98 })], settings: settings() });
+    expect(state.logs[0]).toMatchObject({ identityId: 'curry_class', attrKey: 'stew' });
+  });
+
+  it('⭐️ピンはカレーにまとまる', () => {
+    const { state } = applyDataMigrations({ logs: [], settings: settings({ frequentPins: ['katsu_curry', 'curry_class', 'butter_chicken', 'soup_curry'] }) });
+    expect(state.settings.frequentPins).toEqual(['curry_class']);
+  });
+});
+
 describe('そうめんを食材の麺へ', () => {
   it('% の記録はゆで麺の g に換算し、macro は変えない', () => {
     const macro = { kcal: 600, protein: 15, fat: 2, carbs: 117 };
