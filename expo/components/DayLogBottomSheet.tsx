@@ -51,6 +51,8 @@ const FLICK_VELOCITY = 0.3;
 
 /** 下へこれだけ動いたら、閉じる指とみなす / 横にこれだけ先に動いたら行の左スワイプに譲る */
 const CLOSE_START_PX = 12;
+/** 手がかりを指で引き始めたとみなす縦の移動量。これ未満はタップとして扱う */
+const CUE_DRAG_START_PX = 10;
 
 /** 上に残る数値まわりと一覧の間 */
 const SUMMARY_GAP = 18;
@@ -273,7 +275,10 @@ export const DayLogBottomSheet = memo(
   const panResponder = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 4,
+        // 4px で指を取ると、押したときの僅かなぶれでタップが引く操作に化けて開かない。
+        // タップの遊び (TAP_SLOP_PX) を超え、かつ縦向きのときだけ引く操作にする
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dy) > CUE_DRAG_START_PX && Math.abs(gesture.dy) > Math.abs(gesture.dx),
         onPanResponderGrant: () => {
           if (stage === 'peek') onOpenFromCue?.();
           startDrag();
@@ -338,6 +343,8 @@ export const DayLogBottomSheet = memo(
           <Animated.View style={{ opacity: cueOpacity }}>
             <Pressable
               onPress={handleHandlePress}
+              // 見た目は小さい手がかりだが、押せる範囲は横いっぱい・上にも広げる
+              hitSlop={{ top: 12, bottom: 8 }}
               style={styles.cue}
               accessibilityRole="button"
               accessibilityLabel={stage === 'peek' ? tr('dayLog.open') : tr('dayLog.close')}
@@ -402,7 +409,7 @@ export const DayLogBottomSheet = memo(
           <View style={[styles.closeWrap, { bottom: insets.bottom + 12 }]} pointerEvents="box-none">
             {/* 一覧の上に浮くボタンなので、影で地のカードと分ける */}
             <View style={[t.elevation.md, { borderRadius: t.radius.full, backgroundColor: t.colors.surface.raised }]}>
-              <IconButton icon="close" size="lg" variant="filled" tone="secondary" onPress={() => animateTo('peek')} accessibilityLabel={tr('dayLog.close')} testID="sheet-close" />
+              <IconButton icon="close" size="lg" variant="filled" tone="secondary" hitSlop={16} onPress={() => animateTo('peek')} accessibilityLabel={tr('dayLog.close')} testID="sheet-close" />
             </View>
           </View>
         ) : null}
@@ -425,9 +432,10 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   cue: {
-    alignSelf: 'center',
+    // 横いっぱいを押せる範囲にする (中身は中央)。縦は hitSlop で広げる
+    // (高さを変えると、開いたときに上に残る数値と一覧の間隔がずれる)
+    alignSelf: 'stretch',
     alignItems: 'center',
-    paddingHorizontal: 32,
     paddingTop: 2,
     paddingBottom: 6,
   },

@@ -57,6 +57,11 @@ export interface HomeDatePagerRef {
    * スクロールを使うことでスワイプ操作と見た目を統一する。
    */
   jumpToDate: (date: Date) => void;
+  /**
+   * 上下のスワイプが始まったら横送りを止め、ずれた分を今の日へ戻す。離したら戻す。
+   * 斜めの指で、ログを開きながら日もずれる (2つが同時に動く) のを防ぐ
+   */
+  setScrollLocked: (locked: boolean) => void;
 }
 
 interface DayPageProps {
@@ -139,6 +144,7 @@ export const HomeDatePager = memo(
 
   const listRef = useRef<FlatList<Date>>(null);
   const [currentIndex, setCurrentIndex] = useState<number>(initialIndex);
+  const [scrollLocked, setScrollLocked] = useState(false);
 
   useImperativeHandle(ref, () => ({
     jumpToDate: (date: Date) => {
@@ -148,6 +154,10 @@ export const HomeDatePager = memo(
       // 目的のオフセットに正しく着地しないことがあるため、getItemLayout と同じ
       // 計算式 (width * index) を使う scrollToOffset で直接指定する。
       listRef.current?.scrollToOffset({ offset: width * idx, animated: true });
+    },
+    setScrollLocked: (locked: boolean) => {
+      setScrollLocked(locked);
+      if (locked) listRef.current?.scrollToOffset({ offset: width * currentIndex, animated: true });
     },
   }), [startDate, totalDays, currentIndex, width]);
 
@@ -253,6 +263,7 @@ export const HomeDatePager = memo(
         renderItem={renderItem}
         horizontal
         pagingEnabled
+        scrollEnabled={!scrollLocked}
         showsHorizontalScrollIndicator={false}
         initialScrollIndex={initialIndex}
         getItemLayout={getItemLayout}

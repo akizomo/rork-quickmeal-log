@@ -269,6 +269,8 @@ function WeekBarTrack({ dayPosition, offset, future, style, children }: {
 
 /** これだけ縦に動いたら、上下のスワイプとして扱う */
 const VERTICAL_START_PX = 12;
+/** 縦の動きが横のこの倍を超えたら縦とみなす (1 = 45°で二分) */
+const VERTICAL_DOMINANCE = 1;
 /** これだけ下に引いて離すと更新する */
 const PULL_REFRESH_PX = 90;
 
@@ -318,29 +320,59 @@ export function HomeScreen() {
     }
   }, [healthSync, refreshToday]);
   const directionRef = useRef<'up' | 'down'>('up');
+  // 縦か横かは、指が VERTICAL_START_PX 動いた時点の向きで一度だけ決める。
+  // 以前は「縦12px」と「横12px」のどちらに先に届くかの競争で、斜めの指が逆に取られやすかった。
+  // さらに横の日送り (ネイティブのスクロール) は別に動くので、縦に決まったら日送りを止める
+  const touchStartRef = useRef({ x: 0, y: 0 });
+  const verticalActiveRef = useRef(false);
   const verticalPan = Gesture.Pan()
     .runOnJS(true)
-    .activeOffsetY([-VERTICAL_START_PX, VERTICAL_START_PX])
-    .failOffsetX([-VERTICAL_START_PX, VERTICAL_START_PX])
-    .onStart((e) => {
-      directionRef.current = e.translationY < 0 ? 'up' : 'down';
+    .manualActivation(true)
+    .onTouchesDown((e) => {
+      const touch = e.allTouches[0];
+      if (touch) touchStartRef.current = { x: touch.absoluteX, y: touch.absoluteY };
+    })
+    .onTouchesMove((e, manager) => {
+      const touch = e.allTouches[0];
+      if (!touch) return;
+      const dx = touch.absoluteX - touchStartRef.current.x;
+      const dy = touch.absoluteY - touchStartRef.current.y;
+      if (Math.hypot(dx, dy) < VERTICAL_START_PX) return;
+      if (Math.abs(dy) > Math.abs(dx) * VERTICAL_DOMINANCE) {
+        // 向きもここで決める (manualActivation では onStart の translationY が 0 で届くため)
+        directionRef.current = dy < 0 ? 'up' : 'down';
+        manager.activate();
+      } else {
+        manager.fail();
+      }
+    })
+    .onStart(() => {
+      verticalActiveRef.current = true;
+      homeDatePagerRef.current?.setScrollLocked(true);
       if (directionRef.current === 'up') {
         setPageMode('log');
         dayLogSheetRef.current?.startDrag();
       }
     })
+    // 移動量は指を置いた位置から測る (manualActivation の translation は判定前の動きを含まず、指より遅れて付いてくる)
     .onUpdate((e) => {
-      if (directionRef.current === 'up') dayLogSheetRef.current?.moveDrag(e.translationY);
-      else setPull(Math.max(0, Math.min(1, e.translationY / PULL_REFRESH_PX)));
+      const dy = e.absoluteY - touchStartRef.current.y;
+      if (directionRef.current === 'up') dayLogSheetRef.current?.moveDrag(dy);
+      else setPull(Math.max(0, Math.min(1, dy / PULL_REFRESH_PX)));
     })
     .onFinalize((e, success) => {
+      // 横に決まった指 (始まらずに終わった) は何もしない
+      if (!verticalActiveRef.current) return;
+      verticalActiveRef.current = false;
+      const dy = e.absoluteY - touchStartRef.current.y;
       if (directionRef.current === 'up') {
-        if (e.translationY < 0) dayLogSheetRef.current?.endDrag(e.translationY, success ? e.velocityY / 1000 : 0);
+        if (dy < 0) dayLogSheetRef.current?.endDrag(dy, success ? e.velocityY / 1000 : 0);
       } else {
-        if (success && e.translationY >= PULL_REFRESH_PX) void onRefresh();
+        if (success && dy >= PULL_REFRESH_PX) void onRefresh();
         setPull(0);
       }
       directionRef.current = 'up';
+      homeDatePagerRef.current?.setScrollLocked(false);
     });
   const swipeGuard = useSwipeGuard();
 
