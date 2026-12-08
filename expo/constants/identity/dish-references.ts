@@ -86,7 +86,7 @@ export const DISH_REFERENCES: DishReference[] = [
     { chain: 'ココイチ', item: 'バターチキンカレー (ライス300g)', kcal: 919, protein: 27.4, fat: 33.0, carbs: 131.7, url: COCO, readFrom: 'table', adjustRiceG: -100 },
   ] },
   { key: 'hot_dog_pita/hot_dog', points: [
-    { chain: 'モスバーガー', item: 'ホットドッグ', kcal: 358, protein: 11.6, fat: 23.4, carbs: 25.4, url: MOS, readFrom: 'table', note: '1社・1品。DB はバインミー・ピタ等も含む型' },
+    { chain: 'モスバーガー', item: 'ホットドッグ', kcal: 358, protein: 11.6, fat: 23.4, carbs: 25.4, url: MOS, readFrom: 'table', note: '1社・1品' },
   ] },
   { key: 'bento/noriben', points: [
     { chain: 'ほっともっと', item: 'のり弁当 (3つの組のうち)', kcal: 697, protein: 21.3, fat: 23.5, carbs: 99.6, url: 'https://www.hottomotto.com/menu_list/view/13/1563', readFrom: 'page', note: 'ご飯量の区分は要約から不明。3組 (697/770/916) が載っている' },

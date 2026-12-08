@@ -294,6 +294,32 @@ describe('カレーの見出しを1つに — カツカレー・バターチキ�
   });
 });
 
+describe('名前と中身の食い違いの修正 — 種類を合う食品へ移す', () => {
+  const cases: [string, string, string, string | undefined, number, string][] = [
+    ['ramen_light', 'pho', 'pho', undefined, 100, 'chinese_noodles'],
+    ['meat_solo', 'cabbage_roll', 'washoku_okazu', 'cabbage_roll', 2, 'misc_dish'],
+    ['hot_dog_pita', 'banh_mi', 'cold_sand', 'banh_mi', 1, 'sandwich'],
+    ['hot_dog_pita', 'pita', 'cold_sand', 'pita', 1, 'sandwich'],
+  ];
+  it.each(cases)('%s/%s は %s/%s に移り、再計算しても旧値とほぼ同じ', (from, fromAttr, to, toAttr, amount, bucket) => {
+    const before = resolveLog({ originIdentityId: to, attributeKey: toAttr, amountValue: amount }).baseMacro;
+    const macro = { ...before };
+    const { state } = applyDataMigrations({ logs: [oldLog({ identityId: from, originIdentityId: from, attrKey: fromAttr, amountValue: amount, macro, categoryKey: bucket })], settings: settings() });
+    expect(state.logs[0]).toMatchObject({ identityId: to, originIdentityId: to, attrKey: toAttr, amountValue: amount, macro });
+  });
+
+  // 旧 DB の値 (移す前の factor で計算した値) と、移した先の値がそろっていること
+  it.each([
+    ['pho', undefined, 100, { kcal: 400, protein: 20, fat: 8, carbs: 60 }],
+    ['washoku_okazu', 'cabbage_roll', 2, { kcal: 300, protein: 16, fat: 16, carbs: 20 }],
+    ['cold_sand', 'banh_mi', 1, { kcal: 401, protein: 17, fat: 15, carbs: 40 }],
+    ['cold_sand', 'pita', 1, { kcal: 349, protein: 15, fat: 15, carbs: 40 }],
+  ] as const)('%s/%s の値は移す前と同じ', (id, attr, amount, old) => {
+    const r = resolveLog({ originIdentityId: id, attributeKey: attr, amountValue: amount }).baseMacro;
+    for (const k of ['kcal', 'protein', 'fat', 'carbs'] as const) expect(Math.abs(r[k] - old[k])).toBeLessThanOrEqual(1);
+  });
+});
+
 describe('そうめんを食材の麺へ', () => {
   it('% の記録はゆで麺の g に換算し、macro は変えない', () => {
     const macro = { kcal: 600, protein: 15, fat: 2, carbs: 117 };

@@ -29,7 +29,7 @@ export const IDENTITY_EMOJI: Record<string, string> = {
   // 料理
   gyudon_class: '🥩', kaisendon: '🐟', fried_rice_omurice: '🍳', katsudon_tendon: '🍤', gapao_rice: '🌶️', bibimbap: '🥘',
   curry_class: '🍛',
-  ramen_light: '🍜', ramen_heavy: '🍜', ramen_jiro: '🍜', tsukemen: '🍜', tantanmen: '🌶️', fried_noodles: '🥢',
+  ramen_light: '🍜', ramen_heavy: '🍜', ramen_jiro: '🍜', tsukemen: '🍜', tantanmen: '🌶️', fried_noodles: '🥢', pho: '🍜',
   cold_noodles: '🥒', udon: '🍜', soba: '🥢',
   pasta_tomato: '🍅', pasta_oil: '🧄', pasta_cream: '🍝', pasta_meat: '🍝', pasta_japanese: '🍄',
   sushi_plate: '🍣', sushi_piece: '🍣', chirashi: '🍱', maki: '🍙',

@@ -187,7 +187,8 @@ const NOTE_BALANCE_STUDY: NutritionNote = {
 const BUCKET_RICE_DISH: Identity[] = [
   {
     id: 'gyudon_class',
-    label: '牛丼系',
+    // 2026-12-08 「牛丼系」→ 中華丼・麻婆丼・うな丼も入っていて、総称が中身と合っていなかった
+    label: '牛丼・親子丼など',
     searchTags: ['ぎゅうどん', 'どんぶり'],
     primaryHome: { tab: 'dish', bucket: 'rice_dish' },
     defaultMacro: { kcal: 660, protein: 25, fat: 18, carbs: 88 },
@@ -397,9 +398,6 @@ const BUCKET_CHINESE_NOODLES: Identity[] = [
     attributes: [
       { key: 'shoyu', label: '醤油', isDefault: true },
       { key: 'shio', label: '塩', factor: { kcal: 0.91 } },
-      // フォー (米粉麺) 1杯 ≒ 400kcal/P20/F8/C60 の目安 (ゆで米麺200g + 牛肉 or 鶏肉50g + スープ、照合未実施)。
-      // 以前は「フォー」がチーズ系ピザ (フォルマッジ) に誤着地していた。
-      { key: 'pho', label: 'フォー', searchTags: ['ふぉー', 'フォーボー', 'フォーガー'], factor: { kcal: 0.714, protein: 0.8, fat: 0.8, carbs: 0.6 } },
     ],
     styles: [
       { key: 'no_soup', label: '汁残し', isDefault: true },
@@ -510,6 +508,20 @@ const BUCKET_CHINESE_NOODLES: Identity[] = [
     ],
     defaultAddonIds: ['egg', 'ham', 'men_omori'],
     allowedAddonIds: ['egg', 'ham', 'rayu', 'men_omori'],
+  },
+  // 2026-12-08 ラーメン (あっさり) の種類から独立させた。米粉の麺で、ラーメンと呼ぶと嘘になる (IA spec §1.6.1 c)。
+  // 1杯 ≒ 400kcal/P20/F8/C60 の目安 (ゆで米麺200g + 牛肉 or 鶏肉50g + スープ、照合未実施)。
+  // 以前は「フォー」がチーズ系ピザ (フォルマッジ) に誤着地していた。
+  {
+    id: 'pho',
+    label: 'フォー',
+    description: 'フォー・クイッティオなど、米の麺の汁麺',
+    searchTags: ['ふぉー', 'フォーボー', 'フォーガー', 'クイッティオ', 'くいってぃお', '米粉麺', 'ライスヌードル'],
+    primaryHome: { tab: 'dish', bucket: 'chinese_noodles' },
+    defaultMacro: { kcal: 400, protein: 20, fat: 8, carbs: 60 },
+    referenceDescription: '米の麺200g (ゆで) + 肉・スープ',
+    amount: { unit: 'percent', default: 100, chips: [{ label: '小さめ', value: 75 }, { label: '普通', value: 100 }, { label: '大盛', value: 150 }] },
+    allowedAddonIds: ['egg'],
   },
 ];
 
@@ -784,6 +796,9 @@ const BUCKET_SANDWICH: Identity[] = [
       // コンビニ実測 (セブン チキンカツ422/P17.2/F22/C39.8・ハムカツ369/P9.3/F18.3/C43.1、
       // 一般的なカツサンド160g 400/P16.4/F20.8/C38.9) の平均から逆算。
       { key: 'katsu', label: 'カツサンド', searchTags: ['かつさんど', 'コンビニカツサンド'], factor: { kcal: 1.16, protein: 1.1, fat: 1.13, carbs: 1.35 } },
+      // 2026-12-08 ホットドッグ系から移した。値は据え置き (バインミー ≒401/P17/F15/C40、ピタ ≒349/P15/F15/C40)
+      { key: 'banh_mi', label: 'バインミー', searchTags: ['ばいんみー'], factor: { kcal: 1.163, protein: 1.308, fat: 0.833, carbs: 1.333 } },
+      { key: 'pita', label: 'ピタサンド', searchTags: ['ぴたさんど', 'ピタパン'], factor: { kcal: 1.012, protein: 1.154, fat: 0.833, carbs: 1.333 } },
     ],
     defaultAddonIds: ['cheese', 'bacon_sausage', 'avocado'],
   },
@@ -894,7 +909,8 @@ const BUCKET_SANDWICH: Identity[] = [
   },
   {
     id: 'hot_dog_pita',
-    label: 'ホットドッグ系',
+    // 2026-12-08 「ホットドッグ系」→ バインミー・ピタサンドはサンドイッチへ移した (id は過去の記録のため据え置き)
+    label: 'ホットドッグ',
     searchTags: ['ほっとどっぐ'],
     primaryHome: { tab: 'dish', bucket: 'sandwich' },
     defaultMacro: { kcal: 375, protein: 15, fat: 15, carbs: 40 },
@@ -902,8 +918,6 @@ const BUCKET_SANDWICH: Identity[] = [
     amount: { unit: 'piece', default: 1 },
     attributes: [
       { key: 'hot_dog', label: 'ホットドッグ', isDefault: true },
-      { key: 'banh_mi', label: 'バインミー', factor: { kcal: 1.07, protein: 1.13 } },
-      { key: 'pita', label: 'ピタサンド', factor: { kcal: 0.93 } },
       // 衣で揚げる衣物のため脂質特性が別物 (セブン アメリカンドッグ358/P10/F28.3/C17.1、
       // ビッグアメリカンドッグ324/P6/F17.3/C37.7 の平均から逆算)。パン系の他属性と違い
       // 高脂質・低たんぱくにシフトする。
@@ -1224,7 +1238,10 @@ const BUCKET_MISC_DISH: Identity[] = [
   },
   {
     id: 'meat_solo',
-    label: 'ハンバーグ・ステーキ',
+    // 2026-12-08 「ハンバーグ・ステーキ」→ 生姜焼き・トンテキ・チキンステーキも入っているため、焼いた肉の総称にした。
+    // 煮込みのロールキャベツは「煮もの・煮込み」へ移した
+    label: '肉の焼きもの',
+    searchTags: ['ハンバーグ', 'ステーキ'],
     primaryHome: { tab: 'dish', bucket: 'misc_dish' },
     defaultMacro: { kcal: 420, protein: 27, fat: 28, carbs: 12 },
     referenceDescription: '主菜のみ (ご飯/副菜なし)',
@@ -1235,15 +1252,6 @@ const BUCKET_MISC_DISH: Identity[] = [
     attributes: [
       // ハンバーグは g が主。1食に何個も食べないので個数で開く必要はないが、外食では g が分からないため「1個 (150g)」にも切り替えられる
       { key: 'hamburg', label: 'ハンバーグ', isDefault: true, factor: { kcal: 0.9, fat: 0.79, carbs: 1.5 }, altAmount: { unit: 'piece', default: 1, unitLabel: '個', step: 0.5, gramsPerUnit: 150, chips: [{ label: '半分', value: 0.5 }, { label: '1個', value: 1 }] } },
-      // ロールキャベツ 2個 (スープ込み) ≒ 300kcal/P16/F16/C20 の目安 (照合未実施)。個数で数える。
-      // 以前は「ロールキャベツ」が生野菜サラダに誤着地していた。
-      {
-        key: 'cabbage_roll',
-        label: 'ロールキャベツ',
-        searchTags: ['ろーるきゃべつ'],
-        factor: { kcal: 0.714, protein: 0.593, fat: 0.571, carbs: 1.667 },
-        amount: { unit: 'piece', default: 2, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }, { label: '3個', value: 3 }] },
-      },
       // 既存ログ互換のため key は 'steak' のまま (= 霜降り・脂のある部位)。
       // 括弧内は検索対象外 (labelParts) なので、どちらも「ステーキ」の完全一致で着地する。
       // 豚ロース薄切り 120g + 焼き油・たれ ≒ 380kcal/P22/F27/C8 (成分表(八訂)の豚ロース 100g ≒ 263kcal/F19 から換算、照合未実施)。
@@ -1265,9 +1273,10 @@ const BUCKET_MISC_DISH: Identity[] = [
   },
   {
     id: 'washoku_okazu',
-    label: '和風おかず',
+    // 2026-12-08 「和風おかず」→ ロールキャベツ (洋風の煮込み) を受けるため、調理の総称にした
+    label: '煮もの・煮込み',
     // label が漢字なのでタグ側はひらがな形 (IA spec §4.1)。
-    searchTags: ['わふうおかず', 'にもの'],
+    searchTags: ['わふうおかず', '和風おかず', 'にもの', 'にこみ'],
     primaryHome: { tab: 'dish', bucket: 'misc_dish' },
     // 「1素材 + 調理法」に分解できない和風の複合煮物だけを置く (spec v1.3)。
     // 煮魚・さばの味噌煮・ぶり大根・焼き魚は fatty_fish / white_fish の Attribute +
@@ -1286,6 +1295,16 @@ const BUCKET_MISC_DISH: Identity[] = [
       { key: 'nikujaga', label: '肉じゃが', isDefault: true, searchTags: ['にくじゃが'] },
       // 芋が豆腐に置き換わる分 C が下がり P/F が上がる。
       { key: 'niku_dofu', label: '肉豆腐', searchTags: ['にくどうふ'], factor: { kcal: 1.0, protein: 1.5, fat: 1.417, carbs: 0.4 } }, // ≒280kcal/P18/F17/C12
+      // 2026-12-08 肉の焼きもの (旧 ハンバーグ・ステーキ) から移した。値は据え置き。
+      // ロールキャベツ 2個 (スープ込み) ≒ 300kcal/P16/F16/C20 の目安 (照合未実施)。個数で数える。
+      // 以前は「ロールキャベツ」が生野菜サラダに誤着地していた。
+      {
+        key: 'cabbage_roll',
+        label: 'ロールキャベツ',
+        searchTags: ['ろーるきゃべつ'],
+        factor: { kcal: 1.071, protein: 1.333, fat: 1.333, carbs: 0.667 },
+        amount: { unit: 'piece', default: 2, unitLabel: '個', chips: [{ label: '1個', value: 1 }, { label: '2個', value: 2 }, { label: '3個', value: 3 }] },
+      },
     ],
   },
   {

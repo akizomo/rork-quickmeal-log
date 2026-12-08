@@ -171,8 +171,6 @@ const KEEP_TWINS: Record<string, string> = {
   'udon/kamaage': 'c: 料理名で探される',
   'soba/yamakake': 'c: 料理名で探される',
   'burger_big/gourmet': 'c: 料理名で探される',
-  'hot_dog_pita/banh_mi': 'c: 料理名で探される',
-  'hot_dog_pita/pita': 'c: 料理名で探される',
   'teishoku/karaage': 'c: 料理名で探される',
   'teishoku/hamburg': 'c: 料理名で探される',
   'bento/tonkatsu': 'c: 料理名で探される',

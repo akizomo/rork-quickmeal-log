@@ -121,6 +121,8 @@ export function queryVariants(raw: string): QueryVariant[] {
  * 「家系」「肉系」のように本体が1文字だけ残る語は、「系」自体が名前の一部なので外さない。
  */
 function stripGenreSuffix(s: string): string {
+  // 「牛丼・親子丼など」の「など」も、例を並べたラベルの接尾辞なので外す
+  if (s.length >= 4 && s.endsWith('など')) return s.slice(0, -2).trim();
   return s.length >= 3 && s.endsWith('系') ? s.slice(0, -1).trim() : s;
 }
 

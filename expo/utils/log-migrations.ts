@@ -153,6 +153,18 @@ export const MIGRATIONS: DataMigration[] = [
       // 移すと、開き直したときにご飯ぶんが消える。記録の合計はそのまま残る (種類は既定のカレーライスとして開く)
     ],
   },
+  {
+    id: 'fold-name-mismatch-2026-12-08',
+    description:
+      '名前と中身の食い違いを直す。フォー → 独立、ロールキャベツ → 煮もの・煮込み、バインミー・ピタサンド → サンドイッチ (量・macro は据え置き)', // i18n-ignore: 開発者向けの説明 (UI には出さない)
+    amountRescale: [],
+    identityRemap: [
+      { fromIdentityId: 'ramen_light', fromAttrKey: 'pho', toIdentityId: 'pho' },
+      { fromIdentityId: 'meat_solo', fromAttrKey: 'cabbage_roll', toIdentityId: 'washoku_okazu', toAttrKey: 'cabbage_roll' },
+      { fromIdentityId: 'hot_dog_pita', fromAttrKey: 'banh_mi', toIdentityId: 'cold_sand', toAttrKey: 'banh_mi' },
+      { fromIdentityId: 'hot_dog_pita', fromAttrKey: 'pita', toIdentityId: 'cold_sand', toAttrKey: 'pita' },
+    ],
+  },
 ];
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;

@@ -24,7 +24,6 @@ export const KNOWN_COVERAGE_GAPS: Record<string, string> = {
   ラムネ: '【種類を足す】同上',
   チキン南蛮: '【種類を足す】fried_main か chuka_okazu の種類。タルタル込み 1人前 ≈ 600kcal',
   グラタン: '【種類を足す】rice_dish/pasta どちらに置くか (ホワイトソース系 1皿 ≈ 450kcal)',
-  牛すじ煮込み: '【種類を足す】washoku_okazu の種類 (肉じゃが/肉豆腐と同じ型)。「煮物は1素材+調理法」の方針と要すり合わせ',
   豚の角煮: '【種類を足す】同上 (v1.3 で煮魚・角煮を取り下げた経緯あり。fatty_pork+煮込みの Style で表せるか先に検討)',
   ミートボール: '【種類を足す】meat_solo の種類 (1個 ≈ 40-60kcal の数え物)',
   冷しゃぶ: '【種類を足す】nabe/shabu は鍋1人前 (650kcal) で冷しゃぶ (サラダ仕立て ≈ 350kcal) と段差が大きい',
