@@ -256,7 +256,19 @@ export default function SettingsRoute() {
               </SettingsListCard>
             </View>
 
-            {/* §ウィジェット (Android のみ) */}
+            {/* §ウィジェット。Android = OS の追加ダイアログ / iOS 17+ = 置き方の手順 (アプリから置く API が無い。PRD §6.11) */}
+            {Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17 && (
+              <View style={styles.section}>
+                <SettingsSectionLabel>{t('settings.widget.title')}</SettingsSectionLabel>
+                <SettingsListCard>
+                  <SettingsLinkRow
+                    label={t('settings.widget.guideLabel')}
+                    onPress={() => router.push('/widget-guide')}
+                    testID="settings-link-widget-guide"
+                  />
+                </SettingsListCard>
+              </View>
+            )}
             {Platform.OS === 'android' && (
               <View style={styles.section}>
                 <SettingsSectionLabel>{t('settings.widget.title')}</SettingsSectionLabel>

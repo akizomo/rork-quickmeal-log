@@ -90,6 +90,7 @@ function RootLayoutNav() {
       <Stack.Screen name="data-export" options={{ title: tr('nav.dataExport') }} />
       {/* ネイティブ formSheet (docs/SHEET_MIGRATION.md 方針 B: 中身の高さで収まる小さいシートのみ) */}
       <Stack.Screen name="record-body" options={formSheetOptions(t)} />
+      <Stack.Screen name="widget-guide" options={formSheetOptions(t)} />
       <Stack.Screen name="amount-edit" options={formSheetOptions(t)} />
       {/* 背の高い記録シート (SDK 58 以上が前提。docs/SHEET_MIGRATION.md §7-6) */}
       <Stack.Screen name="log-identity" options={tallSheetOptions(t)} />

@@ -149,6 +149,16 @@
       "Meat & Fish"
     ]
   },
+  "widgetGuide": {
+    "title": "Add the widget",
+    "steps": [
+      "Touch and hold an empty spot on your Home Screen",
+      "Tap Edit in the top-left corner, then Add Widget",
+      "Choose Hachibu and pick a size"
+    ],
+    "keysNote": "On the medium and large sizes, tap a key to log without opening the app.",
+    "settingNote": "To show ingredient keys, touch and hold the widget and choose Edit Widget."
+  },
   "healthConnect": {
     "title": "Health Data",
     "subtitle": "Steps, workouts, and weight sync automatically. On days you exercise, your target goes up too.",
@@ -727,7 +737,8 @@
     },
     "widget": {
       "title": "Widget",
-      "addLabel": "Add Home Screen Widget"
+      "addLabel": "Add Home Screen Widget",
+      "guideLabel": "How to add to Home Screen"
     },
     "info": {
       "title": "Info",
