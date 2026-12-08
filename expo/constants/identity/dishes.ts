@@ -595,6 +595,7 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_tomato',
     label: 'トマト系パスタ',
+    chipLabel: 'トマト系',
     searchTags: ['トマトパスタ', 'アラビアータ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -609,6 +610,7 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_oil',
     label: 'オイル系パスタ',
+    chipLabel: 'オイル系',
     searchTags: ['ペペロンチーノ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -623,6 +625,7 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_cream',
     label: 'クリーム系パスタ',
+    chipLabel: 'クリーム系',
     searchTags: ['カルボナーラ', 'クリームパスタ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -637,6 +640,7 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_meat',
     label: 'ミート系パスタ',
+    chipLabel: 'ミート系',
     searchTags: ['ミートソース', 'ボロネーゼ'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -651,6 +655,7 @@ const BUCKET_PASTA: Identity[] = [
   {
     id: 'pasta_japanese',
     label: '和風パスタ',
+    chipLabel: '和風',
     searchTags: ['わふうぱすた', 'たらこぱすた', 'めんたいこぱすた'],
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     nutritionNotes: [
@@ -904,64 +909,53 @@ const BUCKET_SANDWICH: Identity[] = [
 // ---------------------------------------------------------------------------
 
 const BUCKET_PIZZA: Identity[] = [
+  // 種類 (ペペロニ・BBQ 等) は 2026-12-08 に外した: 1切あたりの差がどれも 30kcal 未満で (IA spec §1.6.1 a に当たらない)、
+  // 「肉系ピザ」と記録しても嘘にならない。名前は searchTags と description に置く
   {
     id: 'pizza_simple',
     label: 'マルゲリータ系',
-    searchTags: ['ピザ', 'マルゲリータ'],
+    searchTags: ['ピザ', 'マルゲリータ', 'マルゲリータピザ', 'マリナーラ'],
+    description: 'マリナーラなど、具の少ないもの',
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 210, protein: 9, fat: 7, carbs: 26 }, // 2切=210kcal
     referenceDescription: '1切=生地30g+トマトソース+モッツァレラ',
     amount: { unit: 'slice', default: 2 },
-    attributes: [
-      { key: 'margherita', label: 'マルゲリータ', isDefault: true },
-      { key: 'marinara', label: 'マリナーラ', factor: { kcal: 0.86, fat: 0.71 } },
-    ],
     defaultAddonIds: ['cheese'],
   },
   {
     id: 'pizza_meat',
     label: '肉系ピザ',
-    searchTags: ['にくピザ', 'ペパロニ'],
+    chipLabel: '肉系',
+    searchTags: ['にくピザ', 'ペパロニ', 'ペペロニ', 'ペパロニピザ', 'ペペロニピザ', 'てりやきピザ', 'テリヤキチキンピザ', 'BBQピザ', 'ハムピザ', 'ベーコンピザ', 'ソーセージピザ'],
+    description: 'ペペロニ・ソーセージ・ハム・てりやきチキンなど',
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 350, protein: 16, fat: 16, carbs: 36 }, // 2切=350kcal
     referenceDescription: '1切=生地30g+ソース+チーズ+肉具',
     amount: { unit: 'slice', default: 2 },
-    attributes: [
-      { key: 'pepperoni', label: 'ペペロニ', isDefault: true },
-      { key: 'bbq', label: 'BBQ・テリヤキ', factor: { kcal: 1.1, carbs: 1.17 } },
-      { key: 'ham', label: 'ハム・ベーコン', factor: { kcal: 0.95 } },
-      { key: 'sausage', label: 'ソーセージ系', factor: { kcal: 1.05, fat: 1.13 } },
-    ],
     defaultAddonIds: ['cheese', 'bacon_sausage'],
   },
   {
     id: 'pizza_cheese',
     label: 'チーズ系ピザ',
-    searchTags: ['ちーずピザ', 'クアトロフォルマッジ'],
+    chipLabel: 'チーズ系',
+    searchTags: ['ちーずピザ', 'クアトロフォルマッジ', 'クアトロ・フォルマッジ', 'ゴルゴンゾーラ', 'ゴルゴンゾーラピザ'],
+    description: 'クアトロ・フォルマッジ・ゴルゴンゾーラなど',
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 440, protein: 22, fat: 24, carbs: 34 }, // 2切=440kcal
     referenceDescription: '1切=生地30g+チーズ多め',
     amount: { unit: 'slice', default: 2 },
-    attributes: [
-      { key: 'quattro', label: 'クアトロ・フォルマッジ', isDefault: true },
-      { key: 'gorgonzola', label: 'ゴルゴンゾーラ', factor: { kcal: 1.05, fat: 1.08 } },
-      { key: 'mozza_rich', label: 'モッツァレラ濃厚', factor: { kcal: 0.95 }, description: 'モッツァレラをたっぷりのせたもの' },
-    ],
     defaultAddonIds: ['cheese', 'honey'],
   },
   {
     id: 'pizza_seafood',
     label: 'シーフード系ピザ',
-    searchTags: ['しーふーどピザ'],
+    chipLabel: 'シーフード系',
+    searchTags: ['しーふーどピザ', 'エビピザ', 'えびピザ', 'アンチョビピザ'],
+    description: 'えび・いか・アンチョビなど',
     primaryHome: { tab: 'dish', bucket: 'pasta' },
     defaultMacro: { kcal: 300, protein: 16, fat: 12, carbs: 34 }, // 2切=300kcal
     referenceDescription: '1切=生地30g+ソース+海鮮',
     amount: { unit: 'slice', default: 2 },
-    attributes: [
-      { key: 'seafood', label: 'シーフードミックス', isDefault: true },
-      { key: 'shrimp', label: '海老', factor: { kcal: 1.0 } },
-      { key: 'anchovy', label: 'アンチョビ', factor: { kcal: 0.93 } },
-    ],
     defaultAddonIds: ['cheese'],
   },
 ];

@@ -635,30 +635,52 @@ export function IdentityLogSheet() {
   const [morph, setMorph] = useState<{ row: HeadlineRowLayout; open: boolean } | null>(null);
   const [morphShown, setMorphShown] = useState(false);
   const headline = useRef<HeadlineController | null>(null);
-  const headlineItems = identitiesInBucket.map((i) => ({ key: i.id, label: i.chipLabel ?? i.label, emoji: IDENTITY_EMOJI[i.id] }));
+  // パスタ・ピザのように、ボタンの中が性格の違うまとまりに分かれているときは、見出しにまとまりを並べ、
+  // まとまりの中の食品は下の種類チップで選ぶ (2026-12-08。見出しに9件が混ざって並ぶと見づらかった)
+  const identityGroups = useMemo(() => {
+    const defs = bucket?.identityGroups;
+    if (!defs || defs.length < 2) return null;
+    return defs
+      .map((g) => ({
+        key: g.key,
+        label: uiLanguage === 'en-US' ? g.labelEn ?? g.label : g.label,
+        emoji: g.emoji,
+        members: g.identityIds
+          .map((id) => identitiesInBucket.find((i) => i.id === id))
+          .filter((i): i is Identity => !!i),
+      }))
+      .filter((g) => g.members.length > 0);
+  }, [bucket, identitiesInBucket, uiLanguage]);
+  const activeGroup = identityGroups?.find((g) => g.members.some((i) => i.id === origin?.id));
+  /** 見出しの並び。まとまりがあればまとまり、なければ食品 */
+  const headlineEntries = activeGroup && identityGroups
+    ? identityGroups.map((g) => ({ key: g.key, label: g.label, emoji: g.emoji, first: g.members[0]! }))
+    : identitiesInBucket.map((i) => ({ key: i.id, label: i.chipLabel ?? i.label, emoji: IDENTITY_EMOJI[i.id], first: i }));
+  const headlineItems = headlineEntries.map(({ key, label, emoji }) => ({ key, label, emoji }));
+  const headlineValue = activeGroup?.key ?? origin?.id;
   const ignoreSwipe = () => undefined;
   const handleOpenOverview = () => {
-    if (!origin) return;
-    headline.current?.rowLayout(origin.id, false, (row) => setMorph({ row, open: true }));
+    if (!headlineValue) return;
+    headline.current?.rowLayout(headlineValue, false, (row) => setMorph({ row, open: true }));
   };
   /** 選んで (いまの食品なら選び直さずに) 列へ戻す */
   const handleCloseOverview = (key: string) => {
     headline.current?.rowLayout(key, true, (row) => {
       setMorph({ row, open: false });
-      const next = identitiesInBucket.find((i) => i.id === key);
-      if (next && next.id !== origin?.id) {
+      const next = headlineEntries.find((e) => e.key === key);
+      if (next && key !== headlineValue) {
         setSwipedFrom(0);
-        handleSelectIdentity(next);
+        handleSelectIdentity(next.first);
         Haptics.selectionAsync().catch(() => undefined);
       }
     });
   };
   const handleSwipeIdentity = (direction: 1 | -1) => {
-    const count = identitiesInBucket.length;
-    const index = identitiesInBucket.findIndex((i) => i.id === origin?.id);
+    const count = headlineEntries.length;
+    const index = headlineEntries.findIndex((e) => e.key === headlineValue);
     if (count < 2 || index < 0) return;
     setSwipedFrom(direction);
-    handleSelectIdentity(identitiesInBucket[(index + direction + count) % count]!);
+    handleSelectIdentity(headlineEntries[(index + direction + count) % count]!.first);
     Haptics.selectionAsync().catch(() => undefined);
   };
 
@@ -667,7 +689,7 @@ export function IdentityLogSheet() {
       // 本文の左右スワイプで、隣の食品へ (上の切り替えと同じく端はつながる)
       onSwipeHorizontal={morph ? ignoreSwipe : handleSwipeIdentity}
       // 一覧を開いているときの × は、一覧だけを閉じる
-      onClose={morph && origin ? () => handleCloseOverview(origin.id) : undefined}
+      onClose={morph && headlineValue ? () => handleCloseOverview(headlineValue) : undefined}
       // 一覧は、見出しに並んでいる名前そのものが格子へ移動して現れる
       overlay={morph && origin ? (
         <HeadlineMorph
@@ -692,14 +714,14 @@ export function IdentityLogSheet() {
           controllerRef={headline}
           variant="headline"
           items={headlineItems}
-          value={origin.id}
+          value={headlineValue ?? origin.id}
           // 全部が見出しに並びきらない数のときだけ、一覧を開けるようにする
-          onPressSelected={identitiesInBucket.length > OVERVIEW_MIN_COUNT ? handleOpenOverview : undefined}
+          onPressSelected={headlineEntries.length > OVERVIEW_MIN_COUNT ? handleOpenOverview : undefined}
           onChange={(key) => {
-            const next = identitiesInBucket.find((i) => i.id === key);
-            if (next && next.id !== origin.id) {
+            const next = headlineEntries.find((e) => e.key === key);
+            if (next && key !== headlineValue) {
               setSwipedFrom(0);
-              handleSelectIdentity(next);
+              handleSelectIdentity(next.first);
             }
           }}
           testID="ils-identity"
@@ -758,14 +780,16 @@ export function IdentityLogSheet() {
         // 食品ごとに中身の行数が違うので、切り替えは薄れて現れる形にする (並びが一瞬で入れ替わると引っかかって見える)
         // スワイプで切り替えたときは、指の向きに合わせて横から現れる
         <Reanimated.View
-          key={origin.id}
+          // まとまりの中で種類チップを選び直したときは、チップの行ごと薄れて出直さないよう、まとまり単位で切り替える
+          key={activeGroup?.key ?? origin.id}
           entering={(swipedFrom > 0 ? FadeInRight : swipedFrom < 0 ? FadeInLeft : FadeIn)
             .duration(duration.medium)
             .reduceMotion(ReduceMotion.System)}
         >
           {/* Attribute。種類が多い食品 (揚げもの単品・中華おかず) は、1段目にまとまり・2段目に中身の種類 */}
-          {origin.attributes && origin.attributes.length > 0 ? (
-            <Section title={tr('identityLog.sections.type')}>
+          {(() => {
+            const attributeChips = origin.attributes && origin.attributes.length > 0 ? (
+              <>
               {origin.attributeGroups ? (
                 (() => {
                   const groups = origin.attributeGroups;
@@ -832,8 +856,44 @@ export function IdentityLogSheet() {
                   ))}
                 </ChipRow>
               )}
-            </Section>
-          ) : null}
+              </>
+            ) : null;
+            // まとまり (パスタ / ピザ) の中の種類は、見出しの下のチップで選ぶ。その食品にさらに種類 (ペペロニ等) があれば、
+            // 区切りの線の下に2段目として出す (揚げもの単品の2段と同じ見せ方)
+            if (activeGroup && activeGroup.members.length > 1) {
+              return (
+                <Section title={tr('identityLog.sections.type')}>
+                  <ChipRow>
+                    {activeGroup.members.map((m) => (
+                      <Chip
+                        key={m.id}
+                        label={m.chipLabel ?? m.label}
+                        selected={m.id === origin.id}
+                        onPress={() => {
+                          if (m.id !== origin.id) handleSelectIdentity(m);
+                        }}
+                        size="compact"
+                        testID={`ils-group-member-${m.id}`}
+                      />
+                    ))}
+                  </ChipRow>
+                  {attributeChips ? (
+                    <View>
+                      <View
+                        style={{
+                          height: StyleSheet.hairlineWidth,
+                          backgroundColor: t.colors.border.subtle,
+                          marginVertical: t.spacing['3'],
+                        }}
+                      />
+                      {attributeChips}
+                    </View>
+                  ) : null}
+                </Section>
+              );
+            }
+            return attributeChips ? <Section title={tr('identityLog.sections.type')}>{attributeChips}</Section> : null;
+          })()}
 
           {/* Style */}
           {origin.styles && origin.styles.length > 0 ? (
@@ -980,12 +1040,16 @@ export function IdentityLogSheet() {
                 {tr('identityLog.amountRefPrefix')}: {amountRefIdentity.referenceDescription}
               </Caption>
             ) : null}
-            {/* 種類ごとの説明 (例: 青魚 → 鮭・サバ・ぶり…)。量の下、上の基準量の説明と同じ位置に出す */}
-            {origin.attributes?.find((a) => a.key === attributeKey)?.description ? (
-              <Body size="sm" tone="secondary" style={{ marginTop: t.spacing['2'] }} testID="ils-attr-description">
-                {origin.attributes.find((a) => a.key === attributeKey)?.description}
-              </Body>
-            ) : null}
+            {/* 種類ごとの説明 (例: 青魚 → 鮭・サバ・ぶり…)。種類を持たない食品は食品の説明 (例: 肉系ピザ → ペペロニ…)。
+                量の下、上の基準量の説明と同じ位置に出す */}
+            {(() => {
+              const description = origin.attributes?.find((a) => a.key === attributeKey)?.description ?? origin.description;
+              return description ? (
+                <Body size="sm" tone="secondary" style={{ marginTop: t.spacing['2'] }} testID="ils-attr-description">
+                  {description}
+                </Body>
+              ) : null;
+            })()}
           </Section>
             );
           })()}

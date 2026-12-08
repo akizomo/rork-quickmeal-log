@@ -79,6 +79,24 @@ export interface BucketDef {
    * buildRegistry が active locale とマッチするバケットのみを返す。
    */
   locale?: import('@/types/locale').AppLocale;
+  /**
+   * 1つのボタンに性格の違う料理がまとまっているとき (パスタ・ピザ) の、記録シートでの分け方。
+   * 渡すと記録シートの見出し (カルーセル) にはこのまとまりが並び、その下の種類チップに
+   * まとまりの中の Identity が並ぶ (2026-12-08)。Identity の粒度は変えない、見せ方だけの定義。
+   */
+  identityGroups?: BucketIdentityGroup[];
+}
+
+/** {@link BucketDef.identityGroups} の1つ。 */
+export interface BucketIdentityGroup {
+  key: string;
+  /** 見出しに出す名前 (食べものの国の言葉。日本の料理は日本語) */
+  label: string;
+  /** 英語UIでの名前 */
+  labelEn?: string;
+  emoji: string;
+  /** このまとまりに入る Identity。並び順がそのまま種類チップの順 */
+  identityIds: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -396,8 +414,8 @@ export interface Identity {
   id: string;
   label: string;
   /**
-   * 記録シート上段のチップ行 (同じバケットの Identity が並ぶ行) だけで使う短縮ラベル。
-   * シートの見出しにバケット名 (パスタ / ピザ) が出ているので、「トマト系パスタ」の
+   * 記録シートで同じバケットの Identity が並ぶ所 (見出し / まとまりの種類チップ) だけで使う短縮ラベル。
+   * 見出しにまとまりの名前 (パスタ / ピザ) が出ているので、種類チップの「トマト系パスタ」の
    * 「パスタ」は冗長。検索結果・ログ表示など文脈の無い場所は `label` のまま。
    */
   chipLabel?: string;
@@ -416,6 +434,11 @@ export interface Identity {
 
   attributes?: AttributeOption[];
   styles?: StyleOption[];
+  /**
+   * 種類 (attributes) を持たない食品の、量の下に出す説明。総称の名前 (「肉系ピザ」) で、どんな食品を
+   * 想定しているかを伝える (例: ペペロニ・ソーセージ・ハムなど)。種類を持つ食品は {@link AttributeOption.description} を使う。
+   */
+  description?: string;
 
   // ----- Cross-bucket Add-on capability -----
   asAddon?: AsAddon;

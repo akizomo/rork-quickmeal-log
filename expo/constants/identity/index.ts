@@ -50,7 +50,11 @@ export const DISH_BUCKETS: BucketDef[] = [
   { key: 'curry',            tab: 'dish', label: 'カレー',         shortLabel: 'カレー', emoji: '🍛', locale: 'ja', labelEn: 'Curry',            shortLabelEn: 'Curry'   },
   { key: 'chinese_noodles',  tab: 'dish', label: 'ラーメン中華麺', shortLabel: '中華麺', emoji: '🍜', locale: 'ja', labelEn: 'Ramen & Noodles', shortLabelEn: 'Ramen',   quickTapDisabled: true },
   { key: 'japanese_noodles', tab: 'dish', label: 'うどん蕎麦',     shortLabel: '和麺',   emoji: '🍲', locale: 'ja', labelEn: 'Udon & Soba',     shortLabelEn: 'Udon'    },
-  { key: 'pasta',            tab: 'dish', label: 'パスタ・ピザ',   shortLabel: 'パスタ', emoji: '🍝', locale: 'ja', labelEn: 'Pasta & Pizza',    shortLabelEn: 'Pasta',   quickTapDisabled: true },
+  { key: 'pasta',            tab: 'dish', label: 'パスタ・ピザ',   shortLabel: 'パスタ', emoji: '🍝', locale: 'ja', labelEn: 'Pasta & Pizza',    shortLabelEn: 'Pasta',   quickTapDisabled: true,
+    identityGroups: [
+      { key: 'pasta', label: 'パスタ', labelEn: 'Pasta', emoji: '🍝', identityIds: ['pasta_tomato', 'pasta_oil', 'pasta_cream', 'pasta_meat', 'pasta_japanese'] },
+      { key: 'pizza', label: 'ピザ', labelEn: 'Pizza', emoji: '🍕', identityIds: ['pizza_simple', 'pizza_meat', 'pizza_cheese', 'pizza_seafood'] },
+    ] },
   { key: 'sushi',            tab: 'dish', label: '寿司',           shortLabel: '寿司',   emoji: '🍣', locale: 'ja', labelEn: 'Sushi',            shortLabelEn: 'Sushi',   quickTapDisabled: true },
   { key: 'sandwich',         tab: 'dish', label: 'サンドバーガー', shortLabel: 'サンド', emoji: '🥪', locale: 'ja', labelEn: 'Sandwiches',       shortLabelEn: 'Sand.'   },
   { key: 'misc_dish',        tab: 'dish', label: 'おかず・単品',   shortLabel: 'おかず', emoji: '🍤', locale: 'ja', labelEn: 'Single Dishes',    shortLabelEn: 'Dishes',  quickTapDisabled: true },
@@ -59,7 +63,11 @@ export const DISH_BUCKETS: BucketDef[] = [
 
 export const US_DISH_BUCKETS: BucketDef[] = [
   { key: 'burger_sandwich', tab: 'dish', label: 'Burgers & Subs',   shortLabel: 'Burger', emoji: '🍔', locale: 'en-US' },
-  { key: 'pizza_pasta',     tab: 'dish', label: 'Pizza & Pasta',        shortLabel: 'Pizza',  emoji: '🍕', locale: 'en-US', quickTapDisabled: true },
+  { key: 'pizza_pasta',     tab: 'dish', label: 'Pizza & Pasta',        shortLabel: 'Pizza',  emoji: '🍕', locale: 'en-US', quickTapDisabled: true,
+    identityGroups: [
+      { key: 'pizza', label: 'Pizza', emoji: '🍕', identityIds: ['us_pizza_pepperoni', 'us_pizza_cheese'] },
+      { key: 'pasta', label: 'Pasta', emoji: '🍝', identityIds: ['us_pasta_tomato', 'us_pasta_alfredo', 'us_pasta_meat', 'us_mac_cheese', 'us_lasagna'] },
+    ] },
   { key: 'chicken',         tab: 'dish', label: 'Chicken',              shortLabel: 'Chicken',emoji: '🍗', locale: 'en-US' },
   { key: 'mexican',         tab: 'dish', label: 'Mexican',          shortLabel: 'Mexican',emoji: '🌮', locale: 'en-US' },
   { key: 'american_plate',  tab: 'dish', label: 'American Plates',      shortLabel: 'Plates', emoji: '🥩', locale: 'en-US', quickTapDisabled: true },

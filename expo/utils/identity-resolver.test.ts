@@ -270,6 +270,11 @@ describe('resolveLog — Pattern A (piece-unit identities with default > 1)', ()
     const result = resolveLog({ originIdentityId: 'pizza_seafood' });
     expect(result.baseMacro.kcal).toBeCloseTo(300, 1);
   });
+
+  it('ピザの種類を外す前 (2026-12-08) の記録 (pizza_meat/bbq) は、肉系ピザの値で開ける', () => {
+    const result = resolveLog({ originIdentityId: 'pizza_meat', attributeKey: 'bbq' });
+    expect(result.baseMacro.kcal).toBeCloseTo(350, 1);
+  });
 });
 
 describe('resolveLog — Add-ons', () => {

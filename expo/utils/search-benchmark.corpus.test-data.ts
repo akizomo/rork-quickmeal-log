@@ -102,8 +102,8 @@ export const TUNING_CORPUS: Item[] = [
   ]),
   ...C('洋食', 'base', [
     ['ナポリタン', 'pasta_tomato'], ['ミートソース', 'pasta_meat'], ['ボロネーゼ', 'pasta_meat'], ['カルボナーラ', 'pasta_cream'], ['ペペロンチーノ', 'pasta_oil'],
-    ['ジェノベーゼ', ['pasta_oil', 'pasta_cream']], ['明太子パスタ', 'pasta_japanese'], ['たらこスパゲッティ', 'pasta_japanese'], ['ピザ', 'pizza_*'], ['マルゲリータ', 'pizza_simple/margherita'],
-    ['ペパロニピザ', 'pizza_meat/pepperoni'], ['サンドイッチ', 'cold_sand'], ['たまごサンド', 'cold_sand/egg'], ['カツサンド', 'cold_sand/katsu'], ['BLT', 'cold_sand/ham_blt'],
+    ['ジェノベーゼ', ['pasta_oil', 'pasta_cream']], ['明太子パスタ', 'pasta_japanese'], ['たらこスパゲッティ', 'pasta_japanese'], ['ピザ', 'pizza_*'], ['マルゲリータ', 'pizza_simple'],
+    ['ペパロニピザ', 'pizza_meat'], ['サンドイッチ', 'cold_sand'], ['たまごサンド', 'cold_sand/egg'], ['カツサンド', 'cold_sand/katsu'], ['BLT', 'cold_sand/ham_blt'],
     ['ホットサンド', 'hot_sand'], ['ハンバーガー', ['burger', 'burger_big']], ['チーズバーガー', 'burger/cheese'], ['てりやきバーガー', 'burger/teriyaki'], ['フィッシュバーガー', 'burger/fish'],
     ['ホットドッグ', 'hot_dog_pita/hot_dog'], ['アメリカンドッグ', 'hot_dog_pita/corn_dog'], ['ブリトー', 'burrito_taco/burrito'], ['タコス', 'burrito_taco/taco'], ['ビーフシチュー', 'curry_class/stew'],
     ['クリームシチュー', 'curry_class/stew'], ['サラダボウル', ['bento/salad_bowl', 'salad_raw']], ['ガーリックトースト', 'preset:garlic_toast'], ['シーザーサラダ', 'preset:caesar_salad'], ['ローストビーフ', ['red_meat', 'beef_pork', 'meat_solo']],

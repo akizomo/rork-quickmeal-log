@@ -184,6 +184,7 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
   {
     id: 'us_pasta_tomato',
     label: 'Pasta — Tomato / Marinara',
+    chipLabel: 'Tomato / Marinara',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 600, protein: 20, fat: 18, carbs: 90 },
     // 数値の基準 (画面には出さない): 1 plate (Olive Garden basis)
@@ -198,6 +199,7 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
   {
     id: 'us_pasta_alfredo',
     label: 'Pasta — Alfredo / Cream',
+    chipLabel: 'Alfredo / Cream',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 900, protein: 22, fat: 62, carbs: 66 },
     // 数値の基準 (画面には出さない): 1 plate (Olive Garden Fettuccine Alfredo)
@@ -212,6 +214,7 @@ const BUCKET_PIZZA_PASTA: Identity[] = [
   {
     id: 'us_pasta_meat',
     label: 'Pasta — Meat Sauce',
+    chipLabel: 'Meat Sauce',
     primaryHome: { tab: 'dish', bucket: 'pizza_pasta' },
     defaultMacro: { kcal: 800, protein: 35, fat: 43, carbs: 69 },
     // 数値の基準 (画面には出さない): 1 plate (Olive Garden basis)

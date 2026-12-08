@@ -97,7 +97,6 @@ const KNOWN_UNREACHABLE: Record<string, string> = {
   // 素の名詞は食材そのものに着地するのが正しい (種類は「チーズバーガー」等の複合語で辿り着く)
   'burger/cheese:チーズ': 'チーズそのもの (cheese) に着地',
   'cold_sand/tuna:ツナ': 'ツナ缶 (canned_lean_fish) に着地',
-  'pizza_seafood/shrimp:海老': 'エビそのもの (seafood_lean) に着地',
   'sashimi/white_fish:しろみざかな': '白身魚そのもの (white_fish/white) に着地。刺身は「白身魚の刺身」等',
   // 種類名を「豚（ロース・肩ロース等）」→「豚」にした (例は説明欄へ)。1文字の「豚」はバラ（豚）と同点で、
   // どちらに寄せても誤差は脂質のみ。「豚ロース」「豚肉」等の複合語で辿り着く

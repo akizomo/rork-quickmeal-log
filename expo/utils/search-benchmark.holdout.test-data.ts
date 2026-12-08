@@ -69,7 +69,7 @@ export const HOLDOUT_CORPUS: Item[] = [
     ['ミートスパゲッティ', 'pasta_meat'], ['アラビアータ', ['pasta_tomato', 'pasta_oil']], ['ペスカトーレ', ['pasta_tomato', 'pasta_oil']], ['アーリオオーリオ', 'pasta_oil'], ['クリームパスタ', 'pasta_cream'],
     ['和風パスタ', 'pasta_japanese'], ['きのこパスタ', ['pasta_japanese', 'pasta_oil']], ['ボンゴレ', ['pasta_oil', 'pasta_tomato']], ['ハムサンド', 'cold_sand/ham_blt'], ['ツナサンド', 'cold_sand/tuna'],
     ['クラブハウスサンド', ['cold_sand', 'hot_sand']], ['ダブルチーズバーガー', 'burger/cheese'], ['チキンバーガー', 'burger/chicken'], ['チーズピザ', 'pizza_cheese'], ['シーフードピザ', 'pizza_seafood'],
-    ['クアトロフォルマッジ', 'pizza_cheese/quattro'], ['マルゲリータピザ', 'pizza_simple/margherita'], ['バターチキン', 'butter_chicken'], ['ガパオ', 'gapao_rice/gapao'], ['タイカレー', 'soup_curry/green'],
+    ['クアトロフォルマッジ', 'pizza_cheese'], ['マルゲリータピザ', 'pizza_simple'], ['バターチキン', 'butter_chicken'], ['ガパオ', 'gapao_rice/gapao'], ['タイカレー', 'soup_curry/green'],
   ]),
   ...C('中華・エスニック', 'base', [
     ['焼き餃子', 'tenshin/gyoza'], ['春巻', 'tenshin/harumaki'], ['マーボーナス', 'chuka_okazu/mapo_nasu'], ['海老チリ', 'chuka_okazu/ebi_chili'],
