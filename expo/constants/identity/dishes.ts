@@ -281,6 +281,7 @@ const BUCKET_RICE_DISH: Identity[] = [
   {
     id: 'bibimbap',
     label: 'ビビンバ',
+    nameHead: 'ビビンバ',
     searchTags: ['びびんば', 'コリアン', '韓国'],
     primaryHome: { tab: 'dish', bucket: 'rice_dish' },
     defaultMacro: { kcal: 650, protein: 23, fat: 16, carbs: 95 },
@@ -310,6 +311,7 @@ const BUCKET_CURRY: Identity[] = [
   {
     id: 'curry_class',
     label: 'カレー',
+    nameHead: 'カレー',
     searchTags: ['カレー', 'カレーライス'],
     primaryHome: { tab: 'dish', bucket: 'curry' },
     nutritionNotes: [
@@ -323,7 +325,7 @@ const BUCKET_CURRY: Identity[] = [
     attributes: [
       { key: 'curry', label: 'カレーライス', isDefault: true, description: 'ポーク・ビーフ・チキン・野菜など', searchTags: ['ビーフカレー', 'ポークカレー', 'チキンカレー', '野菜カレー'] },
       { key: 'keema', label: 'キーマ・ドライ', searchTags: ['キーマ', 'キーマカレー', 'ドライカレー'], factor: { kcal: 0.93 } },
-      { key: 'hashed', label: 'ハヤシ', searchTags: ['ハヤシライス', 'ハヤシ', 'ハッシュドビーフ'], factor: { kcal: 1.04 } },
+      { key: 'hashed', label: 'ハヤシ', fullLabel: 'ハヤシライス', searchTags: ['ハヤシライス', 'ハヤシ', 'ハッシュドビーフ'], factor: { kcal: 1.04 } },
       // 旧 スープカレー・グリーン (soup_curry) の値: ご飯150g + スープカレー 600/P22/F22/C74
       {
         key: 'soup',
@@ -387,6 +389,7 @@ const BUCKET_CHINESE_NOODLES: Identity[] = [
   {
     id: 'ramen_light',
     label: 'ラーメン (あっさり)',
+    nameHead: 'ラーメン',
     searchTags: ['らーめん', 'ラーメン'],
     primaryHome: { tab: 'dish', bucket: 'chinese_noodles' },
     nutritionNotes: [
@@ -409,6 +412,7 @@ const BUCKET_CHINESE_NOODLES: Identity[] = [
   {
     id: 'ramen_heavy',
     label: 'ラーメン (こってり)',
+    nameHead: 'ラーメン',
     searchTags: ['らーめん', 'ラーメン'],
     primaryHome: { tab: 'dish', bucket: 'chinese_noodles' },
     nutritionNotes: [
@@ -533,6 +537,7 @@ const BUCKET_JAPANESE_NOODLES: Identity[] = [
   {
     id: 'udon',
     label: 'うどん',
+    nameHead: 'うどん',
     primaryHome: { tab: 'dish', bucket: 'japanese_noodles' },
     nutritionNotes: [
       {
@@ -584,6 +589,7 @@ const BUCKET_JAPANESE_NOODLES: Identity[] = [
   {
     id: 'soba',
     label: 'そば',
+    nameHead: 'そば',
     primaryHome: { tab: 'dish', bucket: 'japanese_noodles' },
     nutritionNotes: [
       {
@@ -732,6 +738,7 @@ const BUCKET_SUSHI: Identity[] = [
   {
     id: 'maki',
     label: '巻き・いなり・手巻き',
+    nameHead: '寿司',
     primaryHome: { tab: 'dish', bucket: 'sushi' },
     defaultMacro: { kcal: 180, protein: 5, fat: 2, carbs: 38 },
     referenceDescription: '細巻 1本=6切 (米80g+具)',
@@ -784,6 +791,7 @@ const BUCKET_SANDWICH: Identity[] = [
   {
     id: 'cold_sand',
     label: 'サンドイッチ',
+    nameHead: 'サンド',
     searchTags: ['さんどいっち', 'サンド', 'たまごサンド', 'ツナサンド', 'コンビニサンド'],
     primaryHome: { tab: 'dish', bucket: 'sandwich' },
     defaultMacro: { kcal: 345, protein: 13, fat: 18, carbs: 30 },
@@ -797,7 +805,7 @@ const BUCKET_SANDWICH: Identity[] = [
       // 一般的なカツサンド160g 400/P16.4/F20.8/C38.9) の平均から逆算。
       { key: 'katsu', label: 'カツサンド', searchTags: ['かつさんど', 'コンビニカツサンド'], factor: { kcal: 1.16, protein: 1.1, fat: 1.13, carbs: 1.35 } },
       // 2026-12-08 ホットドッグ系から移した。値は据え置き (バインミー ≒401/P17/F15/C40、ピタ ≒349/P15/F15/C40)
-      { key: 'banh_mi', label: 'バインミー', searchTags: ['ばいんみー'], factor: { kcal: 1.163, protein: 1.308, fat: 0.833, carbs: 1.333 } },
+      { key: 'banh_mi', label: 'バインミー', fullLabel: 'バインミー', searchTags: ['ばいんみー'], factor: { kcal: 1.163, protein: 1.308, fat: 0.833, carbs: 1.333 } },
       { key: 'pita', label: 'ピタサンド', searchTags: ['ぴたさんど', 'ピタパン'], factor: { kcal: 1.012, protein: 1.154, fat: 0.833, carbs: 1.333 } },
     ],
     defaultAddonIds: ['cheese', 'bacon_sausage', 'avocado'],
@@ -820,6 +828,7 @@ const BUCKET_SANDWICH: Identity[] = [
     // 「ダブル/ビッグマック」等のパティ増しは属性ではなく patty_add で表現する。
     id: 'burger',
     label: 'バーガー',
+    nameHead: 'バーガー',
     searchTags: ['はんばーがー', 'ハンバーガー', 'マック', 'マクドナルド', 'モス', 'モスバーガー', 'ロッテリア', 'フレッシュネス', 'ファストフード'],
     primaryHome: { tab: 'dish', bucket: 'sandwich' },
     defaultMacro: { kcal: 380, protein: 15, fat: 18, carbs: 40 },
@@ -858,6 +867,7 @@ const BUCKET_SANDWICH: Identity[] = [
     // ラーメンを ramen_light / ramen_heavy に分けているのと同じ理由で Identity を分ける。
     id: 'burger_big',
     label: 'バーガー (大きめ・専門店)',
+    nameHead: 'バーガー',
     chipLabel: '大きめバーガー',
     searchTags: ['ぐるめばーがー', 'グルメバーガー', 'ワッパー', 'バーガーキング', 'クラフトバーガー', 'ぜいたく'],
     primaryHome: { tab: 'dish', bucket: 'sandwich' },
@@ -1470,7 +1480,7 @@ const BUCKET_MISC_DISH: Identity[] = [
     referenceDescription: '1切=魚30g',
     amount: { unit: 'piece', default: 5, unitLabel: '切' },
     attributes: [
-      { key: 'mixed', label: '盛り合わせ', isDefault: true }, // 平均値
+      { key: 'mixed', label: '盛り合わせ', fullLabel: '刺身の盛り合わせ', isDefault: true }, // 平均値
       { key: 'maguro_lean', label: 'まぐろ赤身', factor: { kcal: 0.9, fat: 0.5 } },
       { key: 'maguro_chu', label: 'まぐろ中トロ', factor: { kcal: 1.6, fat: 4.0 } },
       { key: 'salmon', label: 'サーモン', factor: { kcal: 1.5, fat: 3.0 } },

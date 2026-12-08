@@ -32,19 +32,27 @@ interface Option {
   landsOn: string[];
 }
 
+/**
+ * 別の食品へ移る種類・調理 (温野菜の「天ぷらに」・ごはんの「丼に」) の名前は「〜にする」という操作の
+ * 名前で、検索で打たれる食品名ではない。これらは検索の索引に入らない (移り先が自分で出る。IA spec §1.7)
+ * ので、名前は検査せず、タグ・別名が移り先に着地することだけを見る。
+ */
+const movesAway = (identity: Identity, o: { migration?: { identityKey: string } }) =>
+  !!o.migration && o.migration.identityKey !== identity.id;
+
 function optionsOf(identity: Identity): Option[] {
   const out: Option[] = [];
   for (const a of identity.attributes ?? []) {
     out.push({
       identity, kind: 'attr', key: a.key, label: a.label, isDefault: !!a.isDefault,
-      words: [a.label, ...(a.searchTags ?? []), ...aliasesFor(`${identity.id}/${a.key}`)],
+      words: [...(movesAway(identity, a) ? [] : [a.label]), ...(a.searchTags ?? []), ...aliasesFor(`${identity.id}/${a.key}`)],
       landsOn: [`${identity.id}/${a.key}`, ...(a.migration ? [`${a.migration.identityKey}/${a.migration.attributeKey ?? ''}`, `${a.migration.identityKey}/`] : [])],
     });
   }
   for (const s of identity.styles ?? []) {
     out.push({
       identity, kind: 'style', key: s.key, label: s.label, isDefault: !!s.isDefault,
-      words: [s.label, ...(s.searchTags ?? []), ...aliasesFor(`${identity.id}[${s.key}]`)],
+      words: [...(movesAway(identity, s) ? [] : [s.label]), ...(s.searchTags ?? []), ...aliasesFor(`${identity.id}[${s.key}]`)],
       landsOn: [`${identity.id}[${s.key}]`, ...(s.migration ? [`${s.migration.identityKey}/${s.migration.attributeKey ?? ''}`, `${s.migration.identityKey}/`] : [])],
     });
   }

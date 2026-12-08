@@ -357,6 +357,17 @@ function attributeTargets(
   return out;
 }
 
+/**
+ * 選ぶと別の Identity へ記録が移る種類・スタイル (温野菜の「天ぷらに」→ 揚げもの単品の天ぷら)。
+ * 記録シートの中で「この食材を揚げた」と言い換えるための入口で、移り先は自分で検索に出る。
+ * 検索結果に出すと、移り先と同じ食品が「天ぷらに」という料理名ではない名前でもう1行並ぶ
+ * (2026-12-08 指摘) ので、索引に入れない。
+ */
+function movesAway(identity: Identity, opt: AttributeOption | StyleOption): boolean {
+  const to = opt.migration?.identityKey;
+  return !!to && to !== identity.id;
+}
+
 function buildIndex(identities: Identity[], genericLabels: Set<string>, presets: Preset[], jp: boolean): IndexedEntry[] {
   // 名詞の持ち主: Identity 層の label / 部分 / searchTags → それを名乗る Identity の id 集合。
   const owners = new Map<string, Set<string>>();
@@ -402,12 +413,14 @@ function buildIndex(identities: Identity[], genericLabels: Set<string>, presets:
       return false;
     };
     for (const attribute of identity.attributes ?? []) {
+      if (movesAway(identity, attribute)) continue;
       out.push({
         entry: { identity, attribute },
         targets: attributeTargets(identity, attribute, { jp, generic: genericLabels.has(attribute.label), contextBound, heads, tailHeads }),
       });
     }
     for (const style of identity.styles ?? []) {
+      if (movesAway(identity, style)) continue;
       out.push({ entry: { identity, style }, targets: styleTargets(style, jp, identity.id) });
     }
   }
@@ -1077,6 +1090,79 @@ export function getCategoryHints(query: string, locale?: AppLocale): BucketKey[]
   return hits;
 }
 
+// ---------------------------------------------------------------------------
+// 検索結果の名前 (IA spec §1.7) — 種類・スタイルを Identity の見出し無しで1行に出すときの名前
+// ---------------------------------------------------------------------------
+
+/** 既定を言うだけの種類名。料理名の前に付けても名前にならない (普通ビビンバ)。 */
+const DEFAULT_WORDS = new Set(['普通', 'そのまま', '定番', 'プレーン']);
+
+/**
+ * 種類・スタイルの名前の重なり具合 (起動時1回)。nameHead を持つ Identity の種類は「天ぷらうどん」の
+ * ように Identity の語と組で出るので、ほかの食品の名前とはぶつからない。数えるのはそれ以外だけ。
+ *   - optionOwners: 種類・スタイルの名前 → それを持つ Identity
+ *   - identityParts: Identity の名前の部分 → その Identity
+ */
+const NAME_INDEX = (() => {
+  const optionOwners = new Map<string, Set<string>>();
+  const identityParts = new Map<string, Set<string>>();
+  const add = (m: Map<string, Set<string>>, k: string, id: string) => {
+    if (!k) return;
+    let set = m.get(k);
+    if (!set) { set = new Set(); m.set(k, set); }
+    set.add(id);
+  };
+  for (const i of ALL_IDENTITIES) {
+    for (const p of labelParts(i.label)) add(identityParts, toKey(p), i.id);
+    if (i.nameHead) continue;
+    // 別の食品へ移る種類 (鶏ももの「皮なし」) も数える: 検索には出ないが、「皮なし」が修飾語であることは変わらない
+    for (const o of [...(i.attributes ?? []), ...(i.styles ?? [])]) {
+      for (const p of labelParts(o.label)) add(optionOwners, toKey(p), i.id);
+    }
+  }
+  return { optionOwners, identityParts };
+})();
+
+/** Identity 名の後ろに種類・スタイルを括弧で足す。「ラーメン (あっさり)」は括弧をまとめる (ラーメン（あっさり・汁残し）)。 */
+function withQualifier(identityLabel: string, sub: string): string {
+  const m = identityLabel.match(/^(.*?)\s*[(（]([^)）]+)[)）]\s*$/);
+  return m ? `${m[1]}（${m[2]}・${sub}）` : `${identityLabel}（${sub}）`;
+}
+
+/**
+ * 検索結果の行の名前。検索結果は種類・スタイルが Identity の見出し無しで並ぶので、名前だけで
+ * 何の食品か分からなければならない (「天ぷら」が3行並ぶと、うどんかそばか単品か分からない)。
+ *   1. fullLabel があればそれ (ハヤシ → ハヤシライス)
+ *   2. Identity に nameHead があれば「種類 + nameHead」(天ぷら + うどん → 天ぷらうどん)。
+ *      種類名がすでに nameHead を含むならそのまま (焼うどん)
+ *   3. スタイル (調理法)・既定を言うだけの名前は「Identity（スタイル）」(卵（ゆで）/ 牛乳（普通）)
+ *   4. 他の食品の名前とぶつかる種類は「種類（Identity）」(白身魚（刺身）)。天ぷらは、うどん・そばの
+ *      ほうが 2 で天ぷらうどん・天ぷらそばになるので、揚げもの単品の「天ぷら」はそのまま
+ *   5. 複数の食品にまたがる修飾語 (皮なし / 水煮) は「Identity（種類）」(鶏むね・ささみ（皮なし）)
+ *   6. それ以外 (ヒレかつ / ナン / チーズケーキ) は種類名が料理名そのものなので、そのまま
+ */
+export function searchEntryName(entry: SearchEntry): string {
+  const { identity, attribute, style, preset } = entry;
+  if (preset) return preset.label;
+  const sub = attribute ?? style;
+  if (!sub) return identity.label;
+  if (attribute?.fullLabel) return attribute.fullLabel;
+  const label = sub.label;
+  if (DEFAULT_WORDS.has(label)) return withQualifier(identity.label, label);
+  if (attribute && identity.nameHead) {
+    return toKey(label).includes(toKey(identity.nameHead)) ? label : `${label}${identity.nameHead}`;
+  }
+  // 名前の部分 (煮つけ・味噌煮 → 煮つけ / 味噌煮) のどれかが、ほかの食品の名前と同じか
+  const keys = labelParts(label).map(toKey);
+  const clashes = (m: Map<string, Set<string>>) => keys.some((k) => [...(m.get(k) ?? [])].some((id) => id !== identity.id));
+  if (style) return withQualifier(identity.label, label);
+  if (clashes(NAME_INDEX.identityParts)) return `${label}（${identity.label}）`;
+  // 自分の名前の一部 (白身魚・赤身魚 の「白身魚」) はそれ自体が食品名
+  const ownParts = new Set(labelParts(identity.label).map(toKey));
+  if (clashes(NAME_INDEX.optionOwners) && !keys.every((k) => ownParts.has(k))) return withQualifier(identity.label, label);
+  return label;
+}
+
 /** 検索結果1件の表示用ラベルとサブラベル (Identity + バケット)。 */
 export function describeSearchEntry(entry: SearchEntry, uiLanguage: AppLocale = 'ja'): {
   label: string;
@@ -1100,10 +1186,9 @@ export function describeSearchEntry(entry: SearchEntry, uiLanguage: AppLocale = 
       bucketLabel: bucket?.label ?? null,
     };
   }
-  const label = entry.attribute?.label ?? entry.style?.label ?? entry.identity.label;
   const isSubEntry = !!entry.attribute || !!entry.style;
   return {
-    label,
+    label: uiLanguage === 'ja' ? searchEntryName(entry) : (entry.attribute?.label ?? entry.style?.label ?? entry.identity.label),
     identityLabel: isSubEntry ? entry.identity.label : null,
     bucketEmoji: bucket?.emoji ?? null,
     bucketLabel: bucket?.label ?? null,

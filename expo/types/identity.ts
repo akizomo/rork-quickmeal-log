@@ -184,6 +184,12 @@ export interface AttributeGroup {
 export interface AttributeOption {
   key: string;
   label: string;
+  /**
+   * 検索結果など文脈の無い場所で、この種類を1行で出すときの名前。通常は {@link Identity.nameHead} から
+   * 自動で作る (天ぷら + うどん → 天ぷらうどん) ので、その規則で不自然になるとき (ハヤシ → ハヤシライス、
+   * バインミー + サンド) だけ書く。IA spec §1.7。
+   */
+  fullLabel?: string;
   isDefault?: boolean;
   factor?: MacroFactor;
   /** 加算デルタ (factor の後・量スケールの前)。詳細は {@link MacroDelta}。 */
@@ -419,6 +425,12 @@ export interface Identity {
    * 「パスタ」は冗長。検索結果・ログ表示など文脈の無い場所は `label` のまま。
    */
   chipLabel?: string;
+  /**
+   * 種類 (attributes) の名前の後ろに付けると料理名になる語 (天ぷら + うどん → 天ぷらうどん、塩 + ラーメン)。
+   * 種類がトッピング・味・製法の名前で、単独では何の食品か分からない Identity にだけ書く。検索結果のように
+   * 種類が Identity の見出し無しで1行に出る所で使う (IA spec §1.7)。記録シートでは見出しがあるので使わない。
+   */
+  nameHead?: string;
 
   primaryHome: {
     tab: IdentityTab;
