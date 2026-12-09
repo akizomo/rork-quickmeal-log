@@ -26,24 +26,26 @@
 ### 2-1. App Name (30 chars max)
 
 ```
-Hachibu
+Hachibu: Quick Calorie Counter
 ```
 
-(7 chars)
+(30 chars. Changed 2026-11-25 from `Hachibu`: a bare brand name carries no search terms and says nothing in the results list. The on-device name in `app.json` stays `Hachibu`.)
 
 ### 2-2. Subtitle (30 chars max)
 
 ```
-Meal Log & Body Type Tracker
+Log Meals in One Tap, Roughly
 ```
 
-(28 chars)
+(29 chars. Do not use "no weighing" copy: the app has an amount input via long-press.)
 
 **Alternatives**
 
 | Option | Copy | Chars | Notes |
 |---|---|---|---|
-| A *(recommended)* | `Meal Log & Body Type Tracker` | 28 | Clear, searchable |
+| *(adopted 2026-11-25)* | `Log Meals in One Tap, Roughly` | 29 | Words not in the app name; "Roughly" sets expectations |
+| Previous | `Meal Log & Body Type Tracker` | 28 | Clear, searchable |
+| Alt | `9-Tap Meal Log, Roughly Right` | 29 | Concrete (nine buttons) |
 | B | `Quick Meal Log · Body Awareness` | 31 | ✗ over limit |
 | C | `Body & Meal Log, Roughly Right` | 31 | ✗ over limit |
 | D | `Log Meals. Know Your Body.` | 27 | Punchy, action-led |
@@ -60,10 +62,10 @@ Nine buttons to log a meal. One tap is enough. The American food list is built i
 ### 2-4. Keywords (100 chars max, comma-separated)
 
 ```
-calorie counter,macro tracker,food diary,quick log,weight loss,nutrition,diet,body type,recap
+macro,food diary,weight loss,nutrition,diet,protein,body fat,steps,meal planner,health
 ```
 
-(93 chars)
+(86 chars. Words already in the name or subtitle — calorie, counter, quick, log, meals — are left out.)
 
 > **Tip:** Do not repeat words already in the app name or subtitle — Apple's algorithm already indexes those. Rotate seasonal variants (e.g. swap "fitness" for "new year goal") without a new build.
 

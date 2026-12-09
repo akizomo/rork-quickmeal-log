@@ -251,6 +251,10 @@ C++ ライブラリ (Skia・Reanimated・Worklets・Nitro など) のネイテ�
 - **効かなかったもの** (同じ所で落ちた): Gradle のヒープを 4GB にする / 並列オフ / `workers.max=2` / `eas.json` の env で `GRADLE_OPTS` を上書き / x86・x86_64 を外す / C++ のデバッグ情報を外す。上位のビルド機 (`resourceClass: large`) は有料なので使っていない
 - **`android/` を prebuild で作り直したら、このジョブプールの設定も消える**ので付け直す (ウィジェットと同じ)
 - 実績: 2026-12-06 versionCode 92〜96 が失敗 (Skia 追加後で初めての Android production)。97 でジョブプールを入れて成功
+- **追加対策 (2026-12-08)**: 98 がジョブプール入りでも同じ所で落ちた。ログでは skia・reanimated・expo-modules-core・screens・app の CMake ビルドと、R8 (デーモン内) が同時に走っていた。ジョブプールは ninja 1回の中でしか効かないので、**ライブラリ数 × 2 本**になる (97 の成功はたまたまと見る)。そこで次の2つを足した
+  - [expo/android/gradle.properties](../expo/android/gradle.properties) に `org.gradle.workers.max=2`。EAS の `GRADLE_OPTS` が上書きするのは parallel と jvmargs だけで、workers.max は効く (`./gradlew properties` で確認)。単独では効かなかったが、ジョブプールと組み合わせると同時コンパイルは最大 2 タスク × 2 本 = 4 本に収まる
+  - ジョブプールを `com.android.application` (app モジュール) にも渡す。app の `build.ninja` に `pool = hachibu` が入ることを確認済み
+  - それでも落ちたら、次はプールを `hachibu=1` にする
 
 ### Android のリリースビルドだけ起動直後に落ちる (R8 がクラスを削る)
 

@@ -28,12 +28,17 @@ allprojects {
 // CPU 数ぶん同時に走らせ、メモリが足りずに Gradle デーモンごと落ちる (2026-12-06、ビルド 92〜96)。
 // Gradle 側の並列度 (org.gradle.workers.max) は ninja の同時実行数に効かないので、CMake の
 // ジョブプールでコンパイルとリンクの同時実行を 2 本に絞る。ビルドは遅くなるが、製品の動作は変わらない。
+// ジョブプールは ninja 1回の中でしか効かず、Gradle が複数ライブラリの CMake ビルドを同時に走らせると
+// 2 本 × ライブラリ数になる (2026-12-08 ビルド 98 が同じ所で落ちた)。そのため gradle.properties の
+// org.gradle.workers.max でタスクの同時実行数も絞り、app モジュールの CMake にも同じプールを渡す。
 subprojects { sub ->
-  sub.pluginManager.withPlugin('com.android.library') {
-    sub.android.defaultConfig.externalNativeBuild.cmake {
-      arguments '-DCMAKE_JOB_POOLS=hachibu=2',
-                '-DCMAKE_JOB_POOL_COMPILE=hachibu',
-                '-DCMAKE_JOB_POOL_LINK=hachibu'
+  ['com.android.library', 'com.android.application'].each { pluginId ->
+    sub.pluginManager.withPlugin(pluginId) {
+      sub.android.defaultConfig.externalNativeBuild.cmake {
+        arguments '-DCMAKE_JOB_POOLS=hachibu=2',
+                  '-DCMAKE_JOB_POOL_COMPILE=hachibu',
+                  '-DCMAKE_JOB_POOL_LINK=hachibu'
+      }
     }
   }
 }
